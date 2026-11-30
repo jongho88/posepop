@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.1.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -43,7 +43,7 @@
       kimchiShout: '찰칵!', cutLabel: (i) => `${i} / 4`,
       camError: '카메라를 켤 수 없어요. 설정 > Safari > 카메라에서 허용해 주세요.',
       micDenied: '마이크 권한이 없어 소리 감지는 꺼져요. 카운트다운으로 찍어요.',
-      save: '사진 앱에 저장', saveHint: '공유 메뉴가 뜨면 ‘이미지 저장’을 누르세요. 위 사진을 길게 눌러도 저장돼요.',
+      save: '사진 앨범에 저장', saveHint: '공유 메뉴가 뜨면 ‘이미지 저장’을 누르세요. 위 사진을 길게 눌러도 저장돼요.',
       share: '공유하기', combineBtn: '다른 네컷과 합쳐서 4×6 만들기', combineHome: '4×6 인화 만들기 · 네컷 두 장 합치기', combineTitle: '4×6 인화 만들기', combineHow: '사진 앱에 저장한 네컷 두 장을 골라주세요. 왼쪽·오른쪽 칸을 눌러도 돼요.', pickLeft: '왼쪽 고르기', pickRight: '오른쪽 고르기', combineSave: '4×6 인화용 저장', combineNeed: '두 장을 모두 골라주세요', combineHint: '인화 후 가운데 표시를 따라 자르면 2×6 두 장이 돼요.', print: '4×6 인화용 만들기 (같은 네컷 2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', paperW: '4인치 · 10.2cm', paperH: '6인치 · 15.2cm', cropHint: '빨간 점선 바깥(약 1.5mm)은 인화소에서 잘릴 수 있어요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
       editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
       smaller: '작게', bigger: '크게', rotL: '왼쪽 회전', rotR: '오른쪽 회전', reset: '원래대로', done: '완료',
@@ -92,7 +92,7 @@
   const overlay = { count: null, shout: 0, flash: 0 };
   let level = 0, ambientDb = -60, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
   let wakeLock = null;
-  let stripCanvas = null, stripFile = null, stripURL = null;
+  let stripCanvas = null, stripFile = null, stripURL = null, stripSaved = false;
 
   const video = $('#video');
   const preview = $('#preview'), pctx = preview.getContext('2d');
@@ -602,6 +602,7 @@
     const d = sessionDate;
     const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
     stripFile = new File([blob], `posepop-${stamp}.jpg`, { type: 'image/jpeg' });
+    stripSaved = false;
     if (stripURL) URL.revokeObjectURL(stripURL);
     stripURL = URL.createObjectURL(blob);
     $('#stripImg').src = stripURL;
@@ -624,12 +625,13 @@
     const data = { files: [file] };
     if (withTitle) data.title = 'PosePop';
     if (navigator.canShare && navigator.canShare(data)) {
-      navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { console.warn(e); download(); } });
+      navigator.share(data).then(() => { stripSaved = true; }).catch((e) => { if (e.name !== 'AbortError') { console.warn(e); download(); } });
     } else download();
   }
   function download() {
     const url = stripURL, file = stripFile;
     if (!url) return;
+    stripSaved = true;
     const a = document.createElement('a'); a.href = url; a.download = file.name;
     document.body.append(a); a.click(); a.remove();
     toast(t('downloaded'));
@@ -879,7 +881,8 @@
     if (screen === 'combine') { show(target === 'result' && shots.every(Boolean) ? 'result' : 'home'); return; }
     if (target === 'home' && screen !== 'home') {
       const hasShots = shots.some(Boolean);
-      if (shooting || (hasShots && !skipConfirm && !confirm(t('leaveConfirm')))) {
+      const askFirst = hasShots && !skipConfirm && !(screen === 'result' && stripSaved);
+      if (shooting || (askFirst && !confirm(t('leaveConfirm')))) {
         history.pushState({ s: screen }, '');   // 취소하면 제자리
         skipConfirm = false; return;
       }
@@ -894,7 +897,7 @@
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1 || shooting || $('#remoteDlg').open) return;
-    if (screen !== 'camera' && screen !== 'edit' && screen !== 'combine') return;
+    if (screen !== 'camera' && screen !== 'edit' && screen !== 'combine' && screen !== 'result') return;
     if (e.target.closest('#editCanvas, select, .colors')) return;
     const x = e.touches[0].clientX;
     if (!standalone && x < 24) return;   // 사파리 자체 뒤로 스와이프와 겹치지 않게
