@@ -4,7 +4,7 @@
  */
 (function () {
   const INK = '#4a3f55';
-  const FONT = "'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic','Helvetica Neue',Arial,sans-serif";
+  const FONT = "'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif";
   const C = {
     red: '#f4877f', redDeep: '#e46a6a', pink: '#f9b8cf', pinkLight: '#fde1ec',
     yellow: '#ffe08a', gold: '#ffd36a', blue: '#a8d4f5', blueDeep: '#8ec5ee',
