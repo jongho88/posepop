@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.4.1';
+  const APP_VERSION = '2.4.2';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -112,7 +112,12 @@
   }
   function preloadTheme(th) {
     const names = new Set(th.cuts.flat().map((p) => p.p).concat(th.icon ? [th.icon] : [], th.decor || []));
-    return Promise.all([...names].map((n) => { const im = propImg(n); return im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }); }));
+    // 같은 그림(반짝이 등)을 여러 테마가 함께 기다려도 모두 깨어나도록 addEventListener 사용
+    return Promise.all([...names].map((n) => {
+      const im = propImg(n);
+      if (im.complete) return null;
+      return new Promise((r) => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); });
+    }));
   }
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 컷 메뉴 아이콘 (선 아이콘, 소품 조정은 Lucide 'wand-sparkles' ISC 라이선스)

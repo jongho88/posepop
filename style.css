@@ -190,5 +190,5 @@ body { padding-top: 0; }
 .tools button { display: grid; place-items: center; height: 48px; padding: 0; color: var(--ink); }
 .tools button.done { background: var(--primary); color: #fff; }
 
-/* 테마 목록 위 여백 */
-#home .themes { margin-top: 8px; }
+/* 제목을 뺐지만 테마 목록은 원래 자리 그대로 (제목 높이만큼 비워둠) */
+#home .themes { margin-top: 46px; }
