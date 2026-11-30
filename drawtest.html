@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>포즈팝 드로잉 테스트</title>
+<style>
+  body { margin: 0; background: #fff6f0; color: #4a3f55; font-family: "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif; letter-spacing: -0.01em; }
+  main { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 16px 40px; }
+  h1 { font-size: 22px; margin: 4px 0 4px; } h1 b { color: #f4877f; }
+  p.s { color: #8a7f94; font-size: 13px; margin: 0 0 16px; }
+  label { display: block; font-size: 13px; color: #8a7f94; margin: 12px 0 6px; }
+  input[type=url] { width: 100%; box-sizing: border-box; padding: 12px; border: 1.5px solid #f0e4dc; border-radius: 12px; font: inherit; background: #fff; }
+  .seg { display: flex; background: #f5efea; border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 10px 4px; border-radius: 9px; font: inherit; color: #8a7f94; }
+  .seg button.on { background: #fff; color: #4a3f55; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .btn { display: block; width: 100%; border: 0; border-radius: 16px; padding: 16px; font: inherit; font-size: 17px; margin-top: 12px; cursor: pointer; }
+  .pick { background: #fff; border: 1.5px solid #f0e4dc; color: #4a3f55; }
+  .go { background: #f4877f; color: #fff; }
+  .go:disabled { opacity: .5; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .box { background: #fff; border-radius: 14px; padding: 6px; border: 1.5px solid #f0e4dc; text-align: center; font-size: 12px; color: #8a7f94; }
+  .box img { width: 100%; border-radius: 10px; display: block; margin-bottom: 4px; background: #efe6f3; min-height: 80px; object-fit: cover; }
+  #msg { margin-top: 12px; font-size: 14px; text-align: center; min-height: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pose<b>Pop</b> 드로잉 테스트</h1>
+  <p class="s">사진 한 장을 Cloudflare AI(무료 범위)로 일러스트처럼 다시 그려 봐요. 사진은 그림을 그리는 동안에만 Cloudflare로 보내지고 저장하지 않아요.</p>
+
+  <label>드로잉 서버 주소 (처음 한 번만)</label>
+  <input id="url" type="url" placeholder="https://posepop-draw.내이름.workers.dev">
+
+  <label>그림체</label>
+  <div class="seg" id="style">
+    <button data-v="line" class="on" type="button">선 드로잉</button>
+    <button data-v="watercolor" type="button">수채화</button>
+    <button data-v="comic" type="button">만화</button>
+  </div>
+
+  <button class="btn pick" id="pick" type="button">사진 고르기</button>
+  <input id="file" type="file" accept="image/*" hidden>
+  <button class="btn go" id="go" type="button" disabled>그리기</button>
+  <div id="msg"></div>
+
+  <div class="row">
+    <div class="box"><img id="before" alt="">원본</div>
+    <div class="box"><img id="after" alt="">드로잉</div>
+  </div>
+</main>
+<script>
+  const $ = (s) => document.querySelector(s);
+  let style = 'line', blob = null;
+  try { $('#url').value = localStorage.getItem('posepop.drawUrl') || ''; } catch {}
+  $('#url').addEventListener('change', () => { try { localStorage.setItem('posepop.drawUrl', $('#url').value.trim()); } catch {} });
+  document.querySelectorAll('#style button').forEach((b) => b.onclick = () => {
+    style = b.dataset.v; document.querySelectorAll('#style button').forEach((x) => x.classList.toggle('on', x === b));
+  });
+  $('#pick').onclick = () => $('#file').click();
+  // 모델은 512px 이하 사진만 받아서, 가로 4:3 컷 모양으로 잘라 512×384로 줄인다
+  $('#file').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+    const W = 512, H = 384, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const r = W / H; let sw = img.width, sh = img.width / r; if (sh > img.height) { sh = img.height; sw = sh * r; }
+    cv.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
+    blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.9));
+    $('#before').src = URL.createObjectURL(blob); $('#after').removeAttribute('src');
+    $('#go').disabled = false; $('#msg').textContent = '';
+  };
+  $('#go').onclick = async () => {
+    const url = $('#url').value.trim();
+    if (!url) { $('#msg').textContent = '드로잉 서버 주소를 넣어주세요.'; return; }
+    try { localStorage.setItem('posepop.drawUrl', url); } catch {}
+    const fd = new FormData(); fd.append('image', blob, 'photo.jpg'); fd.append('style', style);
+    $('#go').disabled = true; const t0 = Date.now();
+    const tick = setInterval(() => { $('#msg').textContent = `그리는 중… ${Math.round((Date.now() - t0) / 1000)}초`; }, 500);
+    try {
+      const res = await fetch(url, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.image) throw new Error(data.error || ('오류 ' + res.status));
+      $('#after').src = data.image.startsWith('data:') ? data.image : 'data:image/jpeg;base64,' + data.image;
+      $('#msg').textContent = `완성! ${(data.ms / 1000).toFixed(1)}초 걸렸어요.`;
+    } catch (err) {
+      $('#msg').textContent = '실패: ' + err.message;
+    } finally { clearInterval(tick); $('#go').disabled = false; }
+  };
+</script>
+</body>
+</html>
