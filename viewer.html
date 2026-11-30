@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>포즈팝 화면 보기 · PosePop Viewer</title>
+<meta name="theme-color" content="#2d2633">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #2d2633; color: #fff; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); box-sizing: border-box; }
+  .logo { font-size: 22px; font-weight: 900; margin: 10px 0; } .logo b { color: #f4877f; }
+  video { width: 100%; max-width: 900px; aspect-ratio: 4/3; background: #1d1822; border-radius: 18px; object-fit: contain; }
+  #status { margin: 14px 0; font-weight: 800; font-size: 16px; text-align: center; line-height: 1.5; }
+  .live { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #f4877f; margin-right: 6px; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+</style>
+</head>
+<body>
+  <div class="logo">Pose<b>Pop</b></div>
+  <video id="v" playsinline autoplay muted></video>
+  <div id="status"></div>
+<script src="config.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

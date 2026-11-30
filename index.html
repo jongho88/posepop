@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>포즈팝 PosePop</title>
+<meta name="theme-color" content="#fff6f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PosePop">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo"><span class="logo-mark">Pose<b>Pop</b></span><span class="logo-sub" data-t="appSub"></span></div>
+  <button id="btnLang" class="chip" type="button"></button>
+</header>
+
+<main>
+  <!-- 1. 테마 고르기 -->
+  <section id="home" class="screen">
+    <h2 data-t="pickTheme"></h2>
+    <div id="themes" class="themes"></div>
+  </section>
+
+  <!-- 2. 촬영 -->
+  <section id="camera" class="screen" hidden>
+    <div class="stage"><canvas id="preview" width="720" height="540"></canvas></div>
+    <div id="slots" class="slots"></div>
+    <div class="meter" id="meterWrap"><span data-t="kimchi"></span><div class="meter-track"><div id="meterBar"></div><div id="meterLine"></div></div></div>
+    <button id="btnStart" class="big primary" type="button"></button>
+    <div class="row">
+      <button id="btnFlip" class="chip" type="button"></button>
+      <label class="chip sel"><span data-t="timer"></span>
+        <select id="selTimer"><option value="3"></option><option value="5"></option><option value="10"></option></select></label>
+      <label class="chip sel"><span data-t="kimchi"></span>
+        <select id="selSound"><option value="off"></option><option value="low"></option><option value="mid"></option><option value="high"></option></select></label>
+    </div>
+    <div class="row">
+      <button id="btnRemote" class="chip" type="button"></button>
+      <button id="btnBack" class="chip ghost" type="button"></button>
+    </div>
+  </section>
+
+  <!-- 3. 결과 -->
+  <section id="result" class="screen" hidden>
+    <div class="strip-wrap"><img id="stripImg" alt="PosePop"></div>
+    <button id="btnSave" class="big primary" type="button"></button>
+    <p class="hint" data-t="saveHint"></p>
+    <button id="btnShare" class="big" type="button"></button>
+    <div id="cutRows" class="cut-rows"></div>
+    <button id="btnAgain" class="chip ghost wide" type="button"></button>
+  </section>
+
+  <!-- 4. 소품 조정 -->
+  <section id="edit" class="screen" hidden>
+    <p class="hint" data-t="editTitle"></p>
+    <div class="stage"><canvas id="editCanvas" width="1080" height="810"></canvas></div>
+    <div class="row">
+      <button class="chip" data-edit="smaller" type="button"></button>
+      <button class="chip" data-edit="bigger" type="button"></button>
+      <button class="chip" data-edit="rotL" type="button">⟲</button>
+      <button class="chip" data-edit="rotR" type="button">⟳</button>
+      <button class="chip ghost" data-edit="reset" type="button"></button>
+    </div>
+    <button id="btnEditDone" class="big primary" type="button"></button>
+  </section>
+</main>
+
+<dialog id="remoteDlg">
+  <h3 data-t="remoteTitle"></h3>
+  <div id="remoteBody">
+    <canvas id="qr" width="264" height="264"></canvas>
+    <p class="code"><span data-t="remoteCode"></span> <b id="roomCode"></b></p>
+    <p class="hint" data-t="remoteHow"></p>
+  </div>
+  <p id="remoteStatus" class="status"></p>
+  <button id="btnRemoteClose" class="chip wide" type="button"></button>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+<video id="video" playsinline muted autoplay></video>
+
+<script src="config.js"></script>
+<script src="qr.js"></script>
+<script src="themes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

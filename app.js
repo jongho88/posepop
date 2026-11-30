@@ -1,0 +1,695 @@
+/* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
+(() => {
+  'use strict';
+  const { PROPS, THEMES, FONT, INK } = window.PosePopArt;
+  const CFG = window.POSEPOP_CONFIG || {};
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  const CUT_W = 1080, CUT_H = 810;          // 컷 1장 (4:3)
+  const PREV_W = 720, PREV_H = 540;         // 미리보기
+  const STRIP = { W: 1200, pad: 60, top: 60, gap: 36, footer: 300 };
+  const SOUND_LEVEL = { high: 0.05, mid: 0.1, low: 0.18 };
+  const ARM_DELAY = 1200;                   // 소품이 나온 뒤 이 시간(ms)이 지나야 김치 감지
+  const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
+
+  // ---------- 저장된 설정 ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('posepop.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('posepop.' + k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } },
+  };
+  let lang = store.get('lang', (navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en');
+  let timerSec = store.get('timer', 5);
+  let soundMode = store.get('sound', 'mid');
+  let facing = store.get('facing', 'user');
+
+  // ---------- 문구 ----------
+  const TEXT = {
+    ko: {
+      appSub: '소품 보고 포즈 잡는 네컷', pickTheme: '테마를 골라주세요', props4: '컷마다 새 소품 4종',
+      start: '📸 촬영 시작', stop: '■ 멈추기', retakeN: (n) => `📸 ${n}컷 다시 찍기`,
+      flip: '🔄 카메라 전환', timer: '타이머', sec: (s) => `${s}초`, kimchi: '김치 감지',
+      off: '끄기', low: '둔하게', mid: '보통', high: '민감하게',
+      remote: '📺 다른 폰으로 보기', back: '← 테마',
+      hintIdle: '시작하면 컷마다 새 소품이 나와요', hintRetake: (n) => `${n}컷만 다시 찍어요`,
+      kimchiShout: '김치!', cutLabel: (i) => `${i} / 4`,
+      camError: '카메라를 켤 수 없어요. 설정 > Safari > 카메라에서 허용해 주세요.',
+      micDenied: '마이크 권한이 없어 김치 감지는 꺼져요. 카운트다운으로 찍어요.',
+      save: '⬇ 사진 앱에 저장', saveHint: '공유 메뉴가 뜨면 ‘이미지 저장’을 누르세요. 위 사진을 길게 눌러도 저장돼요.',
+      share: '📤 공유하기', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
+      editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
+      smaller: '－ 작게', bigger: '＋ 크게', reset: '원래대로', done: '완료',
+      remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드',
+      remoteHow: '다른 폰 카메라로 QR코드를 찍으세요. 두 폰 모두 같은 와이파이에 연결해 주세요.',
+      remoteWaiting: '다른 폰을 기다리는 중…', remoteConnected: (n) => `✅ ${n}대 연결됨`,
+      remoteReconnect: '중계 서버에 다시 연결하는 중…',
+      remoteNeedSetup: '아직 중계 서버 주소가 없어요. config.js에 Cloudflare 주소를 넣어주세요 (README 참고).',
+      close: '닫기', leaveConfirm: '찍은 사진이 사라져요. 테마 화면으로 갈까요?',
+      saved: '저장 메뉴를 열었어요', downloaded: '이미지를 내려받았어요', shareFail: '공유할 수 없는 환경이에요. 사진을 길게 눌러 저장해 주세요.',
+      langBtn: 'EN',
+    },
+    en: {
+      appSub: 'Pose with the props, four cuts', pickTheme: 'Pick a theme', props4: '4 new props, one per cut',
+      start: '📸 Start', stop: '■ Stop', retakeN: (n) => `📸 Retake cut ${n}`,
+      flip: '🔄 Flip camera', timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Say cheese',
+      off: 'Off', low: 'Low', mid: 'Normal', high: 'High',
+      remote: '📺 View on another phone', back: '← Themes',
+      hintIdle: 'A new prop pops up for every cut', hintRetake: (n) => `Retaking cut ${n}`,
+      kimchiShout: 'Cheese!', cutLabel: (i) => `${i} / 4`,
+      camError: "Can't open the camera. Allow it in Settings > Safari > Camera.",
+      micDenied: 'No microphone access, so “say cheese” is off. The countdown will take the photo.',
+      save: '⬇ Save to Photos', saveHint: 'In the share menu, tap “Save Image”. You can also long-press the photo above.',
+      share: '📤 Share', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
+      editTitle: 'Drag props to move them. Use two fingers to resize and rotate.',
+      smaller: '－ Smaller', bigger: '＋ Bigger', reset: 'Reset', done: 'Done',
+      remoteTitle: 'View on another phone', remoteCode: 'Room code',
+      remoteHow: 'Scan the QR code with the other phone. Both phones should be on the same Wi-Fi.',
+      remoteWaiting: 'Waiting for the other phone…', remoteConnected: (n) => `✅ ${n} connected`,
+      remoteReconnect: 'Reconnecting to the relay server…',
+      remoteNeedSetup: 'The relay server address is not set yet. Put your Cloudflare address in config.js (see README).',
+      close: 'Close', leaveConfirm: 'Your photos will be discarded. Go back to themes?',
+      saved: 'Save menu opened', downloaded: 'Image downloaded', shareFail: "Sharing isn't available here. Long-press the photo to save it.",
+      langBtn: '한국어',
+    },
+  };
+  const t = (k, ...a) => { const v = TEXT[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+
+  // ---------- 상태 ----------
+  let theme = THEMES[0];
+  let screen = 'home';
+  let stream = null;
+  let shots = [null, null, null, null];     // { photo: canvas, props: [...] }
+  let sessionDate = new Date();
+  let shooting = false, abortShoot = false;
+  let pendingIndices = [0, 1, 2, 3];        // 다음 '시작'에 찍을 컷
+  let curCut = 0;
+  const overlay = { count: null, shout: 0, flash: 0 };
+  let level = 0, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
+  let wakeLock = null;
+  let stripCanvas = null, stripFile = null, stripURL = null;
+
+  const video = $('#video');
+  const preview = $('#preview'), pctx = preview.getContext('2d');
+
+  // ---------- 소품 이미지 ----------
+  const imgCache = new Map();
+  function propImg(name) {
+    const key = name + '|' + lang;
+    let img = imgCache.get(key);
+    if (!img) {
+      img = new Image();
+      img.decoding = 'async';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PROPS[name].svg(lang));
+      imgCache.set(key, img);
+    }
+    return img;
+  }
+  function preloadTheme(th) {
+    const names = new Set(th.cuts.flat().map((p) => p.p).concat(th.icon));
+    return Promise.all([...names].map((n) => { const im = propImg(n); return im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }); }));
+  }
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  function drawProps(ctx, props, W, H, shadow = true) {
+    for (const pr of props) {
+      const def = PROPS[pr.p]; const img = propImg(pr.p);
+      if (!img.complete || !img.naturalWidth) continue;
+      const w = pr.w * W, h = w * def.h / def.w;
+      ctx.save();
+      ctx.translate(pr.x * W, pr.y * H);
+      ctx.rotate((pr.r || 0) * Math.PI / 180);
+      if (pr.flip) ctx.scale(-1, 1);
+      if (shadow) { ctx.shadowColor = 'rgba(60,40,80,.28)'; ctx.shadowBlur = W * 0.012; ctx.shadowOffsetY = W * 0.006; }
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+  }
+
+  // 사진 없이 보여줄 귀여운 얼굴 실루엣 (테마 카드용)
+  function drawDummy(ctx, W, H, bg) {
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#c9b6f2'; ctx.beginPath(); ctx.ellipse(W * .5, H * 1.02, W * .3, H * .3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f6dccb'; ctx.beginPath(); ctx.ellipse(W * .5, H * .47, W * .13, H * .19, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(W * .46, H * .45, W * .009, 0, 7); ctx.arc(W * .54, H * .45, W * .009, 0, 7); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = W * .006; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(W * .5, H * .53, W * .03, .2, Math.PI - .2); ctx.stroke();
+  }
+
+  // ---------- 화면 전환 ----------
+  function show(name) {
+    screen = name;
+    for (const s of ['home', 'camera', 'result', 'edit']) $('#' + s).hidden = s !== name;
+    window.scrollTo(0, 0);
+    // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
+    if (name === 'camera') { startCamera(); requestWakeLock(); } else if (!remote.active) { stopCamera(); releaseWakeLock(); }
+  }
+
+  // ---------- 문구 적용 ----------
+  function applyText() {
+    document.documentElement.lang = lang;
+    $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+    $('#btnLang').textContent = t('langBtn');
+    $('#btnFlip').textContent = t('flip');
+    $('#btnRemote').textContent = t('remote');
+    $('#btnBack').textContent = t('back');
+    $('#btnSave').textContent = t('save');
+    $('#btnShare').textContent = t('share');
+    $('#btnAgain').textContent = t('again');
+    $('#btnEditDone').textContent = t('done');
+    $('#btnRemoteClose').textContent = t('close');
+    $$('#selTimer option').forEach((o) => { o.textContent = t('sec', o.value); });
+    $$('#selSound option').forEach((o) => { o.textContent = t(o.value); });
+    $$('[data-edit]').forEach((b) => { if (!b.dataset.edit.startsWith('rot')) b.textContent = t(b.dataset.edit); });
+    $('#selTimer').value = String(timerSec);
+    $('#selSound').value = soundMode;
+    updateStartButton();
+    renderThemes();
+    if (screen === 'result') buildResult();
+    updateRemoteStatus();
+  }
+
+  // ---------- 1. 테마 ----------
+  function renderThemes() {
+    const box = $('#themes'); box.innerHTML = '';
+    for (const th of THEMES) {
+      const card = document.createElement('button');
+      card.type = 'button'; card.className = 'theme-card';
+      const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
+      const name = document.createElement('div'); name.className = 'name'; name.textContent = th.name[lang];
+      const icons = document.createElement('div'); icons.className = 'icons';
+      th.cuts.forEach((c) => { const im = document.createElement('img'); im.alt = ''; im.src = propImg(c[0].p).src; icons.append(im); });
+      card.append(cv, name, icons);
+      card.onclick = () => chooseTheme(th);
+      box.append(card);
+      preloadTheme(th).then(() => { const c = cv.getContext('2d'); drawDummy(c, 400, 300, th.bg); drawProps(c, th.cuts[0], 400, 300); });
+    }
+  }
+  async function chooseTheme(th) {
+    theme = th;
+    shots = [null, null, null, null];
+    pendingIndices = [0, 1, 2, 3];
+    sessionDate = new Date();
+    await preloadTheme(th);
+    renderSlots();
+    updateStartButton();
+    show('camera');
+  }
+
+  // ---------- 2. 카메라 ----------
+  async function startCamera() {
+    if (stream) return;
+    const wantAudio = soundMode !== 'off';
+    const vid = { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } };
+    micOK = false;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: vid, audio: wantAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false });
+      micOK = wantAudio;
+    } catch (e) {
+      if (wantAudio) {
+        try { stream = await navigator.mediaDevices.getUserMedia({ video: vid, audio: false }); toast(t('micDenied')); }
+        catch (e2) { toast(t('camError')); console.error(e2); return; }
+      } else { toast(t('camError')); console.error(e); return; }
+    }
+    if (screen !== 'camera' && !remote.active) { stopCamera(); return; }
+    video.srcObject = stream;
+    try { await video.play(); } catch { /* 자동재생은 muted라 대부분 통과 */ }
+    setupAudio();
+  }
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach((tr) => tr.stop());
+    stream = null; video.srcObject = null; analyser = null; micOK = false;
+  }
+
+  function setupAudio() {
+    analyser = null;
+    if (!micOK || !stream || !stream.getAudioTracks().length) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+      analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024;
+      src.connect(analyser);
+      audioBuf = new Float32Array(analyser.fftSize);
+    } catch (e) { console.warn('audio', e); analyser = null; }
+  }
+  function readLevel() {
+    if (!analyser) { level = 0; return; }
+    analyser.getFloatTimeDomainData(audioBuf);
+    let s = 0; for (let i = 0; i < audioBuf.length; i++) s += audioBuf[i] * audioBuf[i];
+    const rms = Math.sqrt(s / audioBuf.length);
+    level = Math.max(rms, level * 0.85);
+  }
+
+  function coverRect(vw, vh, aspect) {
+    let sw = vw, sh = vw / aspect;
+    if (sh > vh) { sh = vh; sw = vh * aspect; }
+    return [(vw - sw) / 2, (vh - sh) / 2, sw, sh];
+  }
+  function drawVideo(ctx, W, H) {
+    if (!video.videoWidth) { ctx.fillStyle = '#2d2633'; ctx.fillRect(0, 0, W, H); return false; }
+    const [sx, sy, sw, sh] = coverRect(video.videoWidth, video.videoHeight, W / H);
+    ctx.save();
+    if (facing === 'user') { ctx.translate(W, 0); ctx.scale(-1, 1); }   // 셀카는 거울처럼, 저장본도 똑같이
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
+    ctx.restore();
+    return true;
+  }
+  function propsFor(i) { return shots[i] ? shots[i].props : theme.cuts[i]; }
+
+  function outlinedText(ctx, s, x, y, size, fill) {
+    ctx.font = `900 ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.16; ctx.strokeStyle = '#fff'; ctx.strokeText(s, x, y);
+    ctx.fillStyle = fill; ctx.fillText(s, x, y);
+  }
+
+  function renderPreview() {
+    const W = PREV_W, H = PREV_H, ctx = pctx;
+    const ok = drawVideo(ctx, W, H);
+    const idx = shooting ? curCut : pendingIndices[0];
+    drawProps(ctx, propsFor(idx), W, H);
+    // 컷 번호
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(ctx, 14, 14, 92, 40, 20); ctx.fill();
+    ctx.font = `900 22px ${FONT}`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(t('cutLabel', idx + 1), 60, 35);
+    ctx.restore();
+    if (shooting && overlay.count != null) outlinedText(ctx, String(overlay.count), W / 2, H / 2, 170, theme.accent);
+    if (!shooting && ok) {
+      const msg = pendingIndices.length === 1 ? t('hintRetake', pendingIndices[0] + 1) : t('hintIdle');
+      ctx.font = `800 22px ${FONT}`; const tw = ctx.measureText(msg).width;
+      ctx.fillStyle = 'rgba(74,63,85,.72)'; roundRect(ctx, W / 2 - tw / 2 - 16, H - 58, tw + 32, 40, 20); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, H - 38);
+    }
+    const now = performance.now();
+    if (overlay.shout > now) outlinedText(ctx, t('kimchiShout') + ' 📸', W / 2, H * 0.5, 84, theme.accent);
+    if (overlay.flash > now) { ctx.fillStyle = `rgba(255,255,255,${(overlay.flash - now) / 350})`; ctx.fillRect(0, 0, W, H); }
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    readLevel();
+    if (screen === 'camera' || remote.active) renderPreview();
+    if (screen === 'camera') {
+      const th = SOUND_LEVEL[soundMode];
+      const on = micOK && soundMode !== 'off';
+      $('#meterWrap').style.opacity = on ? 1 : 0.35;
+      $('#meterBar').style.width = on ? Math.min(100, level / (th * 2) * 100) + '%' : '0%';
+      $('#meterBar').style.background = on && level > th ? '#f4877f' : '#8fd3a8';
+    }
+  }
+
+  // 썸네일 슬롯
+  function renderSlots() {
+    const box = $('#slots'); box.innerHTML = '';
+    shots.forEach((s, i) => {
+      const d = document.createElement('div'); d.className = 'slot';
+      if ((shooting && i === curCut) || (!shooting && i === pendingIndices[0])) d.classList.add('active');
+      const cv = document.createElement('canvas'); cv.width = 240; cv.height = 180;
+      const c = cv.getContext('2d');
+      if (s) { c.drawImage(s.photo, 0, 0, 240, 180); drawProps(c, s.props, 240, 180, false); }
+      else { drawDummy(c, 240, 180, theme.bg); c.globalAlpha = 0.9; drawProps(c, theme.cuts[i], 240, 180, false); }
+      const lab = document.createElement('span'); lab.textContent = i + 1;
+      d.append(cv, lab); box.append(d);
+    });
+  }
+
+  function updateStartButton() {
+    const b = $('#btnStart');
+    if (shooting) { b.textContent = t('stop'); }
+    else if (pendingIndices.length === 1 && shots.some(Boolean)) b.textContent = t('retakeN', pendingIndices[0] + 1);
+    else b.textContent = t('start');
+    for (const el of ['#btnFlip', '#btnBack']) $(el).disabled = shooting;
+    $$('.chip.sel').forEach((l) => l.classList.toggle('disabled', shooting));
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function countdown() {
+    const start = performance.now();
+    const armedAt = start + ARM_DELAY;
+    return new Promise((resolve) => {
+      const tick = () => {
+        if (abortShoot) return resolve('abort');
+        const now = performance.now();
+        const el = (now - start) / 1000;
+        overlay.count = Math.max(1, Math.ceil(timerSec - el));
+        const th = SOUND_LEVEL[soundMode];
+        if (micOK && soundMode !== 'off' && now > armedAt && level > th) {
+          overlay.count = null; overlay.shout = now + 700; return resolve('sound');
+        }
+        if (el >= timerSec) { overlay.count = null; return resolve('timer'); }
+        setTimeout(tick, 33);
+      };
+      tick();
+    });
+  }
+  function capture(i) {
+    const cv = document.createElement('canvas'); cv.width = CUT_W; cv.height = CUT_H;
+    drawVideo(cv.getContext('2d'), CUT_W, CUT_H);
+    shots[i] = { photo: cv, props: shots[i] ? shots[i].props : clone(theme.cuts[i]) };
+    overlay.flash = performance.now() + 350;
+    shutterSound();
+  }
+  function shutterSound() {
+    try {
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.value = 1400; g.gain.value = 0.15;
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.13);
+    } catch { /* 소리 없이 진행 */ }
+  }
+
+  async function runSession() {
+    if (!video.videoWidth) { toast(t('camError')); return; }
+    shooting = true; abortShoot = false; updateStartButton();
+    const list = pendingIndices.slice();
+    if (list.length === 4) sessionDate = new Date();
+    for (const i of list) {
+      curCut = i; renderSlots();
+      const how = await countdown();
+      if (how === 'abort') break;
+      capture(i);
+      renderSlots();
+      await sleep(900);
+    }
+    overlay.count = null;
+    shooting = false;
+    const missing = [0, 1, 2, 3].filter((i) => !shots[i]);
+    pendingIndices = missing.length ? missing : [0, 1, 2, 3];
+    updateStartButton(); renderSlots();
+    if (!abortShoot && !missing.length) { await buildResult(); show('result'); }
+  }
+
+  // ---------- 3. 결과 ----------
+  function seeded(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+  function drawPattern(ctx, W, H) {
+    const rnd = seeded(theme.id.length * 999 + 7);
+    ctx.save();
+    for (let k = 0; k < 140; k++) {
+      const x = rnd() * W, y = rnd() * H, s = 6 + rnd() * 10;
+      ctx.globalAlpha = 0.55;
+      switch (theme.pattern) {
+        case 'snow': ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, s / 2, 0, 7); ctx.fill(); break;
+        case 'confetti': ctx.fillStyle = ['#f4877f', '#ffe08a', '#a8d4f5', '#c9b6f2'][k % 4]; ctx.save(); ctx.translate(x, y); ctx.rotate(rnd() * 3); ctx.fillRect(-s / 2, -s / 4, s, s / 2); ctx.restore(); break;
+        case 'paws': ctx.fillStyle = '#e9cfa8'; ctx.beginPath(); ctx.arc(x, y, s * .55, 0, 7); ctx.arc(x - s * .6, y - s * .7, s * .25, 0, 7); ctx.arc(x, y - s * .95, s * .25, 0, 7); ctx.arc(x + s * .6, y - s * .7, s * .25, 0, 7); ctx.fill(); break;
+        case 'stars': ctx.fillStyle = '#fff'; ctx.font = `${s * 2}px ${FONT}`; ctx.fillText('✦', x, y); break;
+        case 'hearts': ctx.fillStyle = '#fff'; ctx.font = `${s * 2}px ${FONT}`; ctx.fillText('♥', x, y); break;
+      }
+    }
+    ctx.restore();
+  }
+  function formatDate(d) {
+    return lang === 'ko'
+      ? `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
+      : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  function composeStrip() {
+    const { W, pad, top, gap, footer } = STRIP;
+    const H = top + 4 * CUT_H + 3 * gap + footer;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, W, H);
+    drawPattern(ctx, W, H);
+    shots.forEach((s, i) => {
+      const y = top + i * (CUT_H + gap);
+      ctx.save();
+      ctx.shadowColor = 'rgba(74,63,85,.18)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+      ctx.fillStyle = '#fff'; roundRect(ctx, pad - 8, y - 8, CUT_W + 16, CUT_H + 16, 30); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      roundRect(ctx, pad, y, CUT_W, CUT_H, 24); ctx.clip();
+      ctx.translate(pad, y);
+      if (s) { ctx.drawImage(s.photo, 0, 0); drawProps(ctx, s.props, CUT_W, CUT_H); }
+      ctx.restore();
+    });
+    // 아래 글씨
+    const fy = top + 4 * CUT_H + 3 * gap;
+    const iconImg = propImg(theme.icon), idef = PROPS[theme.icon];
+    ctx.font = `900 66px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const title = theme.title[lang]; const tw = ctx.measureText(title).width;
+    const iw = 92, ih = iw * idef.h / idef.w;
+    if (iconImg.naturalWidth) {
+      ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 112 - ih / 2, iw, ih);
+      ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 112 - ih / 2, iw, ih); ctx.restore();
+    }
+    ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 112);
+    ctx.fillStyle = theme.accent; ctx.fillText(title, W / 2, fy + 112);
+    ctx.font = `800 34px ${FONT}`; ctx.fillStyle = 'rgba(74,63,85,.75)';
+    ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 200);
+    return cv;
+  }
+  async function buildResult() {
+    if (shots.some((s) => !s)) return;
+    await preloadTheme(theme);
+    stripCanvas = composeStrip();
+    const blob = await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92));
+    const d = sessionDate;
+    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+    stripFile = new File([blob], `posepop-${stamp}.jpg`, { type: 'image/jpeg' });
+    if (stripURL) URL.revokeObjectURL(stripURL);
+    stripURL = URL.createObjectURL(blob);
+    $('#stripImg').src = stripURL;
+    const rows = $('#cutRows'); rows.innerHTML = '';
+    shots.forEach((s, i) => {
+      const row = document.createElement('div'); row.className = 'cut-row';
+      const cv = document.createElement('canvas'); cv.width = 160; cv.height = 120;
+      const c = cv.getContext('2d'); c.drawImage(s.photo, 0, 0, 160, 120); drawProps(c, s.props, 160, 120, false);
+      const name = document.createElement('b'); name.textContent = t('cut', i + 1);
+      const r = document.createElement('button'); r.type = 'button'; r.className = 'chip'; r.textContent = t('retake');
+      r.onclick = () => { pendingIndices = [i]; updateStartButton(); renderSlots(); show('camera'); };
+      const a = document.createElement('button'); a.type = 'button'; a.className = 'chip'; a.textContent = t('adjust');
+      a.onclick = () => openEdit(i);
+      row.append(cv, name, r, a); rows.append(row);
+    });
+  }
+  function shareFile(withTitle) {
+    if (!stripFile) return;
+    const data = { files: [stripFile] };
+    if (withTitle) data.title = 'PosePop';
+    if (navigator.canShare && navigator.canShare(data)) {
+      navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { console.warn(e); download(); } });
+    } else download();
+  }
+  function download() {
+    if (!stripURL) return;
+    const a = document.createElement('a'); a.href = stripURL; a.download = stripFile.name;
+    document.body.append(a); a.click(); a.remove();
+    toast(t('downloaded'));
+  }
+
+  // ---------- 4. 소품 조정 ----------
+  const edit = { i: 0, sel: 0, pointers: new Map(), start: null };
+  const ecv = $('#editCanvas'), ectx = ecv.getContext('2d');
+  function openEdit(i) { edit.i = i; edit.sel = 0; show('edit'); renderEdit(); }
+  function renderEdit() {
+    const s = shots[edit.i]; if (!s) return;
+    ectx.drawImage(s.photo, 0, 0);
+    drawProps(ectx, s.props, CUT_W, CUT_H);
+    const pr = s.props[edit.sel];
+    if (pr) {
+      const def = PROPS[pr.p], w = pr.w * CUT_W, h = w * def.h / def.w;
+      ectx.save(); ectx.translate(pr.x * CUT_W, pr.y * CUT_H); ectx.rotate((pr.r || 0) * Math.PI / 180);
+      ectx.setLineDash([16, 12]); ectx.lineWidth = 5; ectx.strokeStyle = '#fff'; ectx.strokeRect(-w / 2 - 10, -h / 2 - 10, w + 20, h + 20);
+      ectx.setLineDash([16, 12]); ectx.lineDashOffset = 14; ectx.strokeStyle = '#f4877f'; ectx.strokeRect(-w / 2 - 10, -h / 2 - 10, w + 20, h + 20);
+      ectx.restore();
+    }
+  }
+  function toCut(e) {
+    const r = ecv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  }
+  function hitTest(pt) {
+    const props = shots[edit.i].props;
+    for (let k = props.length - 1; k >= 0; k--) {
+      const pr = props[k], def = PROPS[pr.p];
+      const w = pr.w * CUT_W, h = w * def.h / def.w;
+      let dx = (pt.x - pr.x) * CUT_W, dy = (pt.y - pr.y) * CUT_H;
+      const a = -(pr.r || 0) * Math.PI / 180;
+      const rx = dx * Math.cos(a) - dy * Math.sin(a), ry = dx * Math.sin(a) + dy * Math.cos(a);
+      if (Math.abs(rx) <= w / 2 + 30 && Math.abs(ry) <= h / 2 + 30) return k;
+    }
+    return -1;
+  }
+  function gestureStart() {
+    const pr = shots[edit.i].props[edit.sel]; if (!pr) { edit.start = null; return; }
+    const pts = [...edit.pointers.values()];
+    edit.start = { pr: { ...pr }, pts: pts.map((p) => ({ ...p })) };
+  }
+  ecv.addEventListener('pointerdown', (e) => {
+    ecv.setPointerCapture(e.pointerId);
+    const pt = toCut(e);
+    if (edit.pointers.size === 0) { const k = hitTest(pt); if (k >= 0) edit.sel = k; }
+    edit.pointers.set(e.pointerId, pt);
+    gestureStart(); renderEdit();
+  });
+  ecv.addEventListener('pointermove', (e) => {
+    if (!edit.pointers.has(e.pointerId) || !edit.start) return;
+    edit.pointers.set(e.pointerId, toCut(e));
+    const pr = shots[edit.i].props[edit.sel]; const st = edit.start; const now = [...edit.pointers.values()];
+    if (now.length === 1 && st.pts.length === 1) {
+      pr.x = st.pr.x + (now[0].x - st.pts[0].x); pr.y = st.pr.y + (now[0].y - st.pts[0].y);
+    } else if (now.length >= 2 && st.pts.length >= 2) {
+      const vec = (a, b) => ({ x: (b.x - a.x) * CUT_W, y: (b.y - a.y) * CUT_H });
+      const v0 = vec(st.pts[0], st.pts[1]), v1 = vec(now[0], now[1]);
+      const d0 = Math.hypot(v0.x, v0.y) || 1, d1 = Math.hypot(v1.x, v1.y);
+      pr.w = Math.min(1.4, Math.max(0.04, st.pr.w * d1 / d0));
+      pr.r = (st.pr.r || 0) + (Math.atan2(v1.y, v1.x) - Math.atan2(v0.y, v0.x)) * 180 / Math.PI;
+      const m0 = { x: (st.pts[0].x + st.pts[1].x) / 2, y: (st.pts[0].y + st.pts[1].y) / 2 };
+      const m1 = { x: (now[0].x + now[1].x) / 2, y: (now[0].y + now[1].y) / 2 };
+      pr.x = st.pr.x + (m1.x - m0.x); pr.y = st.pr.y + (m1.y - m0.y);
+    }
+    pr.x = Math.min(1.1, Math.max(-0.1, pr.x)); pr.y = Math.min(1.1, Math.max(-0.1, pr.y));
+    renderEdit();
+  });
+  const endPointer = (e) => { edit.pointers.delete(e.pointerId); gestureStart(); };
+  ecv.addEventListener('pointerup', endPointer);
+  ecv.addEventListener('pointercancel', endPointer);
+  $$('[data-edit]').forEach((b) => b.addEventListener('click', () => {
+    const s = shots[edit.i]; const pr = s.props[edit.sel];
+    switch (b.dataset.edit) {
+      case 'smaller': if (pr) pr.w = Math.max(0.04, pr.w / 1.12); break;
+      case 'bigger': if (pr) pr.w = Math.min(1.4, pr.w * 1.12); break;
+      case 'rotL': if (pr) pr.r = (pr.r || 0) - 8; break;
+      case 'rotR': if (pr) pr.r = (pr.r || 0) + 8; break;
+      case 'reset': s.props = clone(theme.cuts[edit.i]); edit.sel = 0; break;
+    }
+    renderEdit();
+  }));
+  $('#btnEditDone').onclick = async () => { await buildResult(); show('result'); };
+
+  // ---------- 원격 화면 보기 (보기 전용) ----------
+  const remote = { active: false, ws: null, room: null, peers: new Map(), stream: null, retry: null };
+  function randomCode() {
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
+    const r = crypto.getRandomValues(new Uint8Array(6)); r.forEach((n) => { s += A[n % A.length]; });
+    return s;
+  }
+  function viewerURL() { return new URL('viewer.html?room=' + remote.room, location.href).href; }
+  function drawQR(text) {
+    const m = window.PosePopQR(text), n = m.length, cv = $('#qr'), c = cv.getContext('2d');
+    const q = 4, size = n + q * 2, s = Math.floor(cv.width / size), off = Math.floor((cv.width - s * size) / 2);
+    c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = INK;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) c.fillRect(off + (x + q) * s, off + (y + q) * s, s, s);
+  }
+  function openRemote() {
+    const dlg = $('#remoteDlg');
+    if (!CFG.signalUrl) {
+      $('#remoteBody').hidden = true; $('#remoteStatus').textContent = t('remoteNeedSetup');
+      dlg.showModal(); return;
+    }
+    $('#remoteBody').hidden = false;
+    if (!remote.active) startRemote();
+    drawQR(viewerURL()); $('#roomCode').textContent = remote.room;
+    updateRemoteStatus(); dlg.showModal();
+  }
+  function startRemote() {
+    remote.active = true;
+    remote.room = remote.room || randomCode();
+    remote.stream = remote.stream || preview.captureStream(15);
+    connectSignal();
+  }
+  function connectSignal() {
+    clearTimeout(remote.retry);
+    const base = CFG.signalUrl.replace(/\/$/, '').replace(/^http/, 'ws');
+    const ws = new WebSocket(`${base}/room/${remote.room}?role=host`);
+    remote.ws = ws;
+    ws.onopen = updateRemoteStatus;
+    ws.onmessage = async (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.type === 'welcome') { for (const p of m.peers || []) if (p.role === 'viewer') offerTo(p.id); }
+      else if (m.type === 'join' && m.role === 'viewer') offerTo(m.id);
+      else if (m.type === 'hello') offerTo(m.from);
+      else if (m.type === 'leave') closePeer(m.id);
+      else if (m.type === 'answer') { const pc = remote.peers.get(m.from); if (pc) await pc.setRemoteDescription(m.sdp).catch(console.warn); }
+      else if (m.type === 'ice') { const pc = remote.peers.get(m.from); if (pc && m.candidate) await pc.addIceCandidate(m.candidate).catch(() => {}); }
+      updateRemoteStatus();
+    };
+    ws.onclose = () => { if (remote.ws === ws && remote.active) { updateRemoteStatus(); remote.retry = setTimeout(connectSignal, 2500); } };
+  }
+  const sendSignal = (o) => { if (remote.ws && remote.ws.readyState === 1) remote.ws.send(JSON.stringify(o)); };
+  async function offerTo(id) {
+    closePeer(id);
+    const pc = new RTCPeerConnection({ iceServers: ICE });
+    remote.peers.set(id, pc);
+    remote.stream.getTracks().forEach((tr) => {
+      const sender = pc.addTrack(tr, remote.stream);
+      try {   // 화질을 너무 낮추지 않도록
+        const prm = sender.getParameters(); prm.encodings = prm.encodings && prm.encodings.length ? prm.encodings : [{}];
+        prm.encodings[0].maxBitrate = 2500000; prm.degradationPreference = 'maintain-resolution';
+        sender.setParameters(prm).catch(() => {});
+      } catch { /* 지원 안 함 */ }
+    });
+    pc.onicecandidate = (e) => { if (e.candidate) sendSignal({ type: 'ice', to: id, candidate: e.candidate }); };
+    pc.onconnectionstatechange = () => {
+      if (['failed', 'closed'].includes(pc.connectionState)) closePeer(id);
+      updateRemoteStatus();
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    sendSignal({ type: 'offer', to: id, sdp: pc.localDescription });
+  }
+  function closePeer(id) { const pc = remote.peers.get(id); if (pc) { try { pc.close(); } catch { /* 이미 닫힘 */ } remote.peers.delete(id); } }
+  function updateRemoteStatus() {
+    const el = $('#remoteStatus'); if (!el || !CFG.signalUrl) return;
+    if (!remote.active) { el.textContent = ''; return; }
+    const n = [...remote.peers.values()].filter((pc) => pc.connectionState === 'connected').length;
+    el.textContent = !remote.ws || remote.ws.readyState !== 1 ? t('remoteReconnect') : n ? t('remoteConnected', n) : t('remoteWaiting');
+    $('#btnRemote').textContent = n ? `📺 ${t('remoteConnected', n)}` : t('remote');
+  }
+  setInterval(updateRemoteStatus, 1500);
+
+  // ---------- 공통 ----------
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast'); el.textContent = msg; el.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 3600);
+  }
+  async function requestWakeLock() {
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch { /* 지원 안 함 */ }
+  }
+  function releaseWakeLock() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && screen === 'camera') requestWakeLock(); });
+
+  // ---------- 버튼 ----------
+  $('#btnLang').onclick = () => { lang = lang === 'ko' ? 'en' : 'ko'; store.set('lang', lang); applyText(); renderSlots(); };
+  $('#btnStart').onclick = () => {
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (!audioCtx && micOK) setupAudio();
+    if (shooting) { abortShoot = true; return; }
+    runSession();
+  };
+  $('#btnFlip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; store.set('facing', facing); stopCamera(); startCamera(); };
+  $('#selTimer').onchange = (e) => { timerSec = Number(e.target.value); store.set('timer', timerSec); };
+  $('#selSound').onchange = (e) => {
+    const wasOff = soundMode === 'off'; soundMode = e.target.value; store.set('sound', soundMode);
+    if (wasOff !== (soundMode === 'off')) { stopCamera(); startCamera(); }   // 마이크를 켜고 끄려면 다시 연결
+  };
+  $('#btnBack').onclick = () => {
+    if (shots.some(Boolean) && !confirm(t('leaveConfirm'))) return;
+    show('home');
+  };
+  $('#btnRemote').onclick = openRemote;
+  $('#btnRemoteClose').onclick = () => $('#remoteDlg').close();
+  $('#btnSave').onclick = () => shareFile(false);
+  $('#btnShare').onclick = () => shareFile(true);
+  $('#btnAgain').onclick = () => { shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3]; show('home'); };
+
+  // 오디오는 사용자 터치 후에만 켜지는 브라우저가 많아서 첫 터치에 깨운다
+  document.addEventListener('pointerdown', () => {
+    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (micOK) setupAudio(); } catch { /* 무시 */ } }
+    else if (audioCtx.state === 'suspended') audioCtx.resume();
+  }, { capture: true });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  applyText();
+  renderSlots();
+  loop();
+
+  // 테스트용 훅
+  window.__posepop = { get shots() { return shots; }, get screen() { return screen; }, chooseTheme, THEMES };
+})();
