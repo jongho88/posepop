@@ -22,7 +22,12 @@
 | `sw.js`, `manifest.webmanifest`, `icons/` | 홈 화면 앱(PWA) 설정 |
 | `worker/` | Cloudflare 중계 서버 |
 
-## 1. GitHub Pages에 올리기
+## 주소
+
+- 앱 주소: **https://posepop.pages.dev** (Cloudflare Pages, GitHub에 올리면 자동 배포)
+- 예전 주소 https://jongho88.github.io/posepop/ 도 열리지만, 카메라 권한 창에 GitHub 아이디가 보여서 새 주소를 씁니다.
+
+## 1. GitHub Pages에 올리기 (예전 방식)
 
 1. GitHub에서 새 저장소 `posepop`을 만듭니다 (Public).
 2. `worker` 폴더를 뺀 나머지 파일을 모두 올립니다. (`worker`를 같이 올려도 문제는 없습니다.)
