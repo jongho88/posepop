@@ -291,6 +291,19 @@
       icon: null,
       cuts: [[], [], [], []],
     },
+    // 꾸밈 프레임 (frames.js). 소품 없이 프레임 그림만, 사진 창 모양이 촬영 화면에도 보인다.
+    { id: 'f-doodle', plain: true, frame: 'doodle', bg: '#fffdf8', accent: '#e8684f', pattern: 'none', icon: null, cuts: [[], [], [], []],
+      title: { ko: '오늘의 우리', en: 'Us, Today' }, name: { ko: '낙서 프레임', en: 'Doodle' } },
+    { id: 'f-comic', plain: true, frame: 'comic', bg: '#fff1a6', accent: '#f06d8f', pattern: 'none', icon: null, cuts: [[], [], [], []],
+      title: { ko: '우리 사이 최고!', en: 'Best Buds!' }, name: { ko: '만화 말풍선', en: 'Comic' } },
+    { id: 'f-floral', plain: true, frame: 'floral', bg: '#d9cff0', accent: '#6c5a8f', pattern: 'none', icon: null, cuts: [[], [], [], []],
+      title: { ko: '꽃 같은 하루', en: 'A Day in Bloom' }, name: { ko: '꽃 우표', en: 'Floral Stamp' } },
+    { id: 'f-cherry', plain: true, frame: 'cherry', bg: '#e7c3d6', accent: '#b8434f', pattern: 'none', icon: null, cuts: [[], [], [], []],
+      title: { ko: '달콤한 하루', en: 'Sweet Day' }, name: { ko: '체리 토끼', en: 'Cherry Bunny' } },
+    { id: 'f-scrap', plain: true, frame: 'scrap', bg: '#f7edd9', accent: '#e86b5e', pattern: 'none', icon: null, cuts: [[], [], [], []],
+      title: { ko: '추억 스크랩', en: 'Memory Scrap' }, name: { ko: '스크랩북', en: 'Scrapbook' } },
+    { id: 'f-film', plain: true, frame: 'film', bg: '#1f1c22', accent: '#ff9d4d', pattern: 'none', icon: null, cuts: [[], [], [], []],
+      title: { ko: 'POSEPOP FILM', en: 'POSEPOP FILM' }, name: { ko: '필름', en: 'Film' } },
   ];
 
   // '프레임만' 테마의 색상

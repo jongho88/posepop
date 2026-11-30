@@ -1,8 +1,9 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.4.4';
+  const APP_VERSION = '2.5.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
+  const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -110,14 +111,23 @@
     }
     return img;
   }
+  // 꾸밈 프레임의 손글씨 글꼴: 캔버스에 쓰기 전에 필요한 글자를 미리 받아둔다
+  const fontWait = {};
+  function loadHandFont(th) {
+    if (!th.frame || !document.fonts) return null;
+    const txt = th.title.ko + th.title.en + '찰칵!귀여워최고야사랑해SnapsoCuteBestLoveya0123456789.,·ISO';
+    if (!fontWait[th.id]) fontWait[th.id] = Promise.race([document.fonts.load('60px "Nanum Pen Script"', txt), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+    return fontWait[th.id];
+  }
   function preloadTheme(th) {
+    const handFont = loadHandFont(th);
     const names = new Set(th.cuts.flat().map((p) => p.p).concat(th.icon ? [th.icon] : [], th.decor || []));
     // 같은 그림(반짝이 등)을 여러 테마가 함께 기다려도 모두 깨어나도록 addEventListener 사용
     return Promise.all([...names].map((n) => {
       const im = propImg(n);
       if (im.complete) return null;
       return new Promise((r) => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); });
-    }));
+    }).concat(handFont ? [handFont] : []));
   }
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 컷 메뉴 아이콘 (선 아이콘, 소품 조정은 Lucide 'wand-sparkles' ISC 라이선스)
@@ -134,7 +144,7 @@
   };
   const ICON_ADJUST = svgIcon('<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>');
   function frameHex(th = theme) {
-    if (!th.plain) return th.bg;
+    if (!th.plain || th.frame) return th.bg;
     return (FRAME_COLORS.find((c) => c.id === frameColor) || FRAME_COLORS[0]).hex;
   }
   function isDark(hex) {
@@ -215,7 +225,9 @@
       const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
       const name = document.createElement('div'); name.className = 'name'; name.textContent = th.name[lang];
       const icons = document.createElement('div'); icons.className = 'icons';
-      if (th.plain) {
+      if (th.frame) {
+        FRAMES[th.frame].colors.forEach((hex) => { const d = document.createElement('span'); d.className = 'dot'; d.style.background = hex; icons.append(d); });
+      } else if (th.plain) {
         FRAME_COLORS.forEach((c) => { const d = document.createElement('span'); d.className = 'dot'; d.style.background = c.hex; icons.append(d); });
       } else {
         th.cuts.forEach((c) => { const im = document.createElement('img'); im.alt = ''; im.src = propImg(c[0].p).src; icons.append(im); });
@@ -225,7 +237,10 @@
       box.append(card);
       preloadTheme(th).then(() => {
         const c = cv.getContext('2d');
-        if (th.plain) {   // 프레임만: 색 테두리 안에 사진 자리
+        if (th.frame) {   // 꾸밈 프레임: 첫 컷 부분을 잘라서 보여주기
+          const strip = composeStrip(th, dummyShots(), new Date());
+          c.drawImage(strip, 0, 40, 1200, 900, 0, 0, 400, 300);
+        } else if (th.plain) {   // 프레임만: 색 테두리 안에 사진 자리
           c.fillStyle = frameHex(th); c.fillRect(0, 0, 400, 300);
           c.save(); roundRect(c, 28, 28, 344, 244, 14); c.clip(); c.translate(28, 28); c.scale(344 / 400, 244 / 300); drawDummy(c, 400, 300, '#efe6f3'); c.restore();
           c.strokeStyle = 'rgba(74,63,85,.15)'; c.lineWidth = 2; c.strokeRect(1, 1, 398, 298);
@@ -251,8 +266,8 @@
   // 프레임 색 고르기 (프레임만 테마)
   function renderColors() {
     for (const box of $$('.colors')) {
-      box.hidden = !theme.plain; box.innerHTML = '';
-      if (!theme.plain) continue;
+      box.hidden = !theme.plain || !!theme.frame; box.innerHTML = '';
+      if (box.hidden) continue;
       const label = document.createElement('span'); label.textContent = t('frameColor'); box.append(label);
       for (const c of FRAME_COLORS) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch' + (c.id === frameColor ? ' on' : '');
@@ -451,6 +466,12 @@
     const ok = drawVideo(ctx, W, H);
     const idx = shooting ? curCut : pendingIndices[0];
     drawProps(ctx, livePropsFor(idx), W, H);
+    if (theme.frame && FRAMES[theme.frame]) {   // 꾸밈 프레임: 사진이 들어갈 창 밖은 흐리게
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); FRAMES[theme.frame].shape(ctx, idx, 0, 0, W, H);
+      ctx.fillStyle = theme.bg; ctx.globalAlpha = 0.62; ctx.fill('evenodd');
+      ctx.globalAlpha = 1; ctx.beginPath(); FRAMES[theme.frame].shape(ctx, idx, 0, 0, W, H);
+      ctx.setLineDash([10, 8]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke(); ctx.restore();
+    }
     // 얼굴 따라가기 상태
     if (faceMode === 'on' && !theme.plain && (face.state === 'loading' || face.list.length)) {
       const label = face.state === 'loading' ? t('faceLoading') : t('faceCount', face.list.length);
@@ -518,6 +539,10 @@
       const c = cv.getContext('2d');
       if (s) { c.drawImage(s.photo, 0, 0, 240, 180); drawProps(c, s.props, 240, 180, false); }
       else { drawDummy(c, 240, 180, theme.plain ? '#efe6f3' : theme.bg); c.globalAlpha = 0.9; drawProps(c, theme.cuts[i], 240, 180, false); }
+      if (theme.frame && FRAMES[theme.frame]) {   // 꾸밈 프레임: 창 모양 미리 보기
+        c.globalAlpha = 0.7; c.beginPath(); c.rect(0, 0, 240, 180); FRAMES[theme.frame].shape(c, i, 0, 0, 240, 180);
+        c.fillStyle = theme.bg; c.fill('evenodd'); c.globalAlpha = 1;
+      }
       const lab = document.createElement('span'); lab.textContent = i + 1;
       d.append(cv, lab); box.append(d);
     });
@@ -617,7 +642,32 @@
       ? `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
       : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   }
-  function composeStrip() {
+  let dummyCache = null;
+  function dummyShots() {
+    if (!dummyCache) { const d = document.createElement('canvas'); d.width = CUT_W; d.height = CUT_H; drawDummy(d.getContext('2d'), CUT_W, CUT_H, '#efe6f3'); dummyCache = d; }
+    return [0, 1, 2, 3].map(() => ({ photo: dummyCache, props: [] }));
+  }
+  // 꾸밈 프레임 네컷 (frames.js)
+  function composeFrame(th, list, date) {
+    const { W, H, pad, top, gap } = STRIP, F = FRAMES[th.frame];
+    const cw = W - pad * 2, ch = Math.round(cw * 3 / 4), k = cw / 992;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const S = { INK, FONT, lang, title: th.title[lang], date: formatDate(date) };
+    ctx.save(); F.page(ctx, W, H, S); ctx.restore();
+    list.forEach((s, i) => {
+      const r = { x: pad, y: top + i * (ch + gap), w: cw, h: ch, k };
+      ctx.save(); F.back(ctx, i, r, S); ctx.restore();
+      ctx.save(); ctx.beginPath(); F.shape(ctx, i, r.x, r.y, r.w, r.h); ctx.clip();
+      if (s) { ctx.translate(r.x, r.y); ctx.drawImage(s.photo, 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
+      ctx.restore();
+      ctx.save(); F.front(ctx, i, r, S); ctx.restore();
+    });
+    ctx.save(); F.footer(ctx, W, top + 4 * ch + 3 * gap, S); ctx.restore();
+    return cv;
+  }
+  function composeStrip(th = theme, list = shots, date = sessionDate) {
+    if (th.frame && FRAMES[th.frame]) return composeFrame(th, list, date);
     const { W, H, pad, top, gap } = STRIP;
     const cw = W - pad * 2, ch = Math.round(cw * 3 / 4);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
