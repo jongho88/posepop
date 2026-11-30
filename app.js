@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.5.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -38,7 +38,7 @@
       camError: '카메라를 켤 수 없어요. 설정 > Safari > 카메라에서 허용해 주세요.',
       micDenied: '마이크 권한이 없어 김치 감지는 꺼져요. 카운트다운으로 찍어요.',
       save: '사진 앱에 저장', saveHint: '공유 메뉴가 뜨면 ‘이미지 저장’을 누르세요. 위 사진을 길게 눌러도 저장돼요.',
-      share: '공유하기', print: '4×6 인화용 저장 (2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
+      share: '공유하기', combineBtn: '다른 네컷과 합쳐서 4×6 만들기', combineHome: '4×6 인화 만들기 · 네컷 두 장 합치기', combineTitle: '4×6 인화 만들기', combineHow: '사진 앱에 저장한 네컷 두 장을 골라주세요. 왼쪽·오른쪽 칸을 눌러도 돼요.', pickLeft: '왼쪽 고르기', pickRight: '오른쪽 고르기', combineSave: '4×6 인화용 저장', combineNeed: '두 장을 모두 골라주세요', combineHint: '인화 후 가운데 표시를 따라 자르면 2×6 두 장이 돼요.', print: '4×6 인화용 저장 (2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
       editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
       smaller: '작게', bigger: '크게', rotL: '왼쪽 회전', rotR: '오른쪽 회전', reset: '원래대로', done: '완료',
       remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드',
@@ -60,7 +60,7 @@
       camError: "Can't open the camera. Allow it in Settings > Safari > Camera.",
       micDenied: 'No microphone access, so “say cheese” is off. The countdown will take the photo.',
       save: 'Save to Photos', saveHint: 'In the share menu, tap “Save Image”. You can also long-press the photo above.',
-      share: 'Share', print: 'Save for 4×6 print (2 strips)', printHint: 'Two strips side by side on one 4×6 print. Cut down the middle for two 2×6 strips.', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
+      share: 'Share', combineBtn: 'Combine with another strip for 4×6', combineHome: 'Make a 4×6 print · combine two strips', combineTitle: 'Make a 4×6 print', combineHow: 'Pick two strips you saved to Photos. You can also tap the left or right half.', pickLeft: 'Pick left', pickRight: 'Pick right', combineSave: 'Save for 4×6 print', combineNeed: 'Pick both strips first', combineHint: 'After printing, cut along the middle marks for two 2×6 strips.', print: 'Save for 4×6 print (2 strips)', printHint: 'Two strips side by side on one 4×6 print. Cut down the middle for two 2×6 strips.', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
       editTitle: 'Drag props to move them. Use two fingers to resize and rotate.',
       smaller: 'Smaller', bigger: 'Bigger', rotL: 'Rotate L', rotR: 'Rotate R', reset: 'Reset', done: 'Done',
       remoteTitle: 'View on another phone', remoteCode: 'Room code',
@@ -147,7 +147,7 @@
   // ---------- 화면 전환 ----------
   function show(name) {
     screen = name;
-    for (const s of ['home', 'camera', 'result', 'edit']) $('#' + s).hidden = s !== name;
+    for (const s of ['home', 'camera', 'result', 'edit', 'combine']) $('#' + s).hidden = s !== name;
     window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
     if (name === 'camera') { startCamera(); requestWakeLock(); } else if (!remote.active) { stopCamera(); releaseWakeLock(); }
@@ -163,6 +163,11 @@
     $('#btnSave').textContent = t('save');
     $('#btnShare').textContent = t('share');
     $('#btnPrint').textContent = t('print');
+    $('#btnCombineFromResult').textContent = t('combineBtn');
+    $('#btnCombineHome').textContent = t('combineHome');
+    $('#btnPickL').textContent = t('pickLeft');
+    $('#btnPickR').textContent = t('pickRight');
+    $('#btnCombineSave').textContent = t('combineSave');
     $('#btnAgain').textContent = t('again');
     $('#btnEditDone').textContent = t('done');
     $('#btnRemoteClose').textContent = t('close');
@@ -172,6 +177,7 @@
     renderThemes();
     renderColors();
     if (screen === 'result') buildResult();
+    if (screen === 'combine') drawCombine();
     updateRemoteStatus();
   }
 
@@ -533,6 +539,79 @@
     toast(t('downloaded'));
   }
 
+  // ---------- 5. 네컷 두 장 합치기 (4×6 인화) ----------
+  const combine = { imgs: [null, null], file: null, url: null, side: 0 };
+  const ccv = $('#combineCanvas'), cctx = ccv.getContext('2d');
+  function openCombine(fromResult) {
+    combine.imgs = [fromResult && stripCanvas ? stripCanvas : null, null];
+    combine.file = null;
+    history.pushState({ s: 'combine' }, '');
+    show('combine');
+    drawCombine();
+  }
+  function placeStrip(ctx, img, x, w, h) {
+    const iw = img.width, ih = img.height;
+    ctx.fillStyle = '#fff'; ctx.fillRect(x, 0, w, h);
+    const r = (iw / ih) / (w / h);
+    let sw = iw, sh = ih, sx = 0, sy = 0, dw = w, dh = h, dx = x, dy = 0;
+    if (r > 0.92 && r < 1.08) {          // 거의 같은 비율이면 꽉 채우기
+      if (r > 1) { sw = ih * (w / h); sx = (iw - sw) / 2; } else { sh = iw / (w / h); sy = (ih - sh) / 2; }
+    } else if (r > 1) { dh = w * ih / iw; dy = (h - dh) / 2; }   // 다르면 잘리지 않게 넣기
+    else { dw = h * iw / ih; dx = x + (w - dw) / 2; }
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
+  function drawCombine() {
+    const W = ccv.width, H = ccv.height, half = W / 2;
+    cctx.fillStyle = '#f3ece7'; cctx.fillRect(0, 0, W, H);
+    combine.imgs.forEach((img, i) => {
+      if (img) placeStrip(cctx, img, i * half, half, H);
+      else {
+        cctx.save();
+        cctx.strokeStyle = '#d9cdd9'; cctx.lineWidth = 16; cctx.setLineDash([60, 40]);
+        roundRect(cctx, i * half + 90, 90, half - 180, H - 180, 60); cctx.stroke();
+        cctx.fillStyle = '#9a8fa3'; cctx.font = `800 320px ${FONT}`; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
+        cctx.fillText('+', i * half + half / 2, H / 2 - 160);
+        cctx.font = `800 130px ${FONT}`; cctx.fillText(t(i ? 'pickRight' : 'pickLeft'), i * half + half / 2, H / 2 + 120);
+        cctx.restore();
+      }
+    });
+    cctx.strokeStyle = 'rgba(120,110,130,.45)'; cctx.lineWidth = 3;
+    cctx.beginPath(); cctx.moveTo(half, 0); cctx.lineTo(half, 28); cctx.moveTo(half, H - 28); cctx.lineTo(half, H); cctx.stroke();
+    const ready = combine.imgs.every(Boolean);
+    $('#btnCombineSave').classList.toggle('waiting', !ready);
+    combine.file = null;
+    if (ready) {
+      ccv.toBlob((blob) => {
+        const d = new Date();
+        const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+        combine.file = new File([blob], `posepop-${stamp}-4x6-mix.jpg`, { type: 'image/jpeg' });
+        if (combine.url) URL.revokeObjectURL(combine.url);
+        combine.url = URL.createObjectURL(blob);
+      }, 'image/jpeg', 0.92);
+    }
+  }
+  function pickSide(i) { combine.side = i; const inp = $('#filePick'); inp.value = ''; inp.click(); }
+  $('#filePick').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => { combine.imgs[combine.side] = img; drawCombine(); };
+    img.onerror = () => { URL.revokeObjectURL(url); toast(t('shareFail')); };
+    img.src = url;
+  });
+  ccv.addEventListener('click', (e) => { const r = ccv.getBoundingClientRect(); pickSide(e.clientX - r.left > r.width / 2 ? 1 : 0); });
+  $('#btnPickL').onclick = () => pickSide(0);
+  $('#btnPickR').onclick = () => pickSide(1);
+  $('#btnCombineSave').onclick = () => {
+    if (!combine.file) { toast(t('combineNeed')); return; }
+    const data = { files: [combine.file] };
+    const dl = () => { const a = document.createElement('a'); a.href = combine.url; a.download = combine.file.name; document.body.append(a); a.click(); a.remove(); toast(t('downloaded')); };
+    if (navigator.canShare && navigator.canShare(data)) navigator.share(data).catch((err) => { if (err.name !== 'AbortError') dl(); });
+    else dl();
+  };
+  $('#btnCombineHome').onclick = () => openCombine(false);
+  $('#btnCombineFromResult').onclick = () => openCombine(true);
+
   // ---------- 4. 소품 조정 ----------
   const edit = { i: 0, sel: 0, pointers: new Map(), start: null };
   const ecv = $('#editCanvas'), ectx = ecv.getContext('2d');
@@ -699,6 +778,7 @@
   window.addEventListener('popstate', async (e) => {
     const target = (e.state && e.state.s) || 'home';
     if (screen === 'edit') { await buildResult(); show('result'); return; }
+    if (screen === 'combine') { show(target === 'result' && shots.every(Boolean) ? 'result' : 'home'); return; }
     if (target === 'home' && screen !== 'home') {
       const hasShots = shots.some(Boolean);
       if (shooting || (hasShots && !skipConfirm && !confirm(t('leaveConfirm')))) {
@@ -716,7 +796,7 @@
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1 || shooting || $('#remoteDlg').open) return;
-    if (screen !== 'camera' && screen !== 'edit') return;
+    if (screen !== 'camera' && screen !== 'edit' && screen !== 'combine') return;
     if (e.target.closest('#editCanvas, select, .colors')) return;
     const x = e.touches[0].clientX;
     if (!standalone && x < 24) return;   // 사파리 자체 뒤로 스와이프와 겹치지 않게

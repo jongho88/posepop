@@ -117,3 +117,7 @@ main { overflow-x: hidden; }
 .tools { display: flex; gap: 4px; background: var(--soft); border-radius: 13px; padding: 4px; margin: 12px 0; }
 .tools button { flex: 1; border: 0; background: #fff; border-radius: 9px; padding: 10px 2px; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; white-space: nowrap; }
 .tools button:active { background: #efe6f3; }
+
+#combineCanvas { width: 72%; max-width: 340px; border-radius: 6px; box-shadow: 0 8px 24px rgba(74, 63, 85, .2); cursor: pointer; }
+.big.waiting { opacity: .45; }
+#home .link-btn.wide { margin: 16px 0 8px; }

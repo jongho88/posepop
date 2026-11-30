@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=1.4.0">
+<link rel="stylesheet" href="style.css?v=1.5.0">
 </head>
 <body>
 <header class="top">
@@ -25,6 +25,7 @@
   <section id="home" class="screen">
     <h2 data-t="pickTheme"></h2>
     <div id="themes" class="themes"></div>
+    <button id="btnCombineHome" class="link-btn wide" type="button"></button>
   </section>
 
   <!-- 2. 촬영 -->
@@ -54,8 +55,23 @@
     <button id="btnShare" class="big outline" type="button"></button>
     <button id="btnPrint" class="big outline" type="button"></button>
     <p class="hint" data-t="printHint"></p>
+    <button id="btnCombineFromResult" class="big outline" type="button"></button>
     <div id="cutRows" class="cut-rows"></div>
     <button id="btnAgain" class="link-btn wide" type="button"></button>
+  </section>
+
+  <!-- 5. 네컷 두 장 합치기 -->
+  <section id="combine" class="screen" hidden>
+    <h2 data-t="combineTitle"></h2>
+    <p class="hint" data-t="combineHow"></p>
+    <div class="strip-wrap"><canvas id="combineCanvas" width="2400" height="3600"></canvas></div>
+    <div class="links">
+      <button id="btnPickL" class="link-btn" type="button"></button>
+      <button id="btnPickR" class="link-btn" type="button"></button>
+    </div>
+    <button id="btnCombineSave" class="big dark" type="button"></button>
+    <p class="hint" data-t="combineHint"></p>
+    <input id="filePick" type="file" accept="image/*" hidden>
   </section>
 
   <!-- 4. 소품 조정 -->
@@ -100,9 +116,9 @@
     setTimeout(function () { sessionStorage.removeItem('posepop.reloaded'); }, 3000);
   });
 </script>
-<script src="config.js?v=1.4.0"></script>
-<script src="qr.js?v=1.4.0"></script>
-<script src="themes.js?v=1.4.0"></script>
-<script src="app.js?v=1.4.0"></script>
+<script src="config.js?v=1.5.0"></script>
+<script src="qr.js?v=1.5.0"></script>
+<script src="themes.js?v=1.5.0"></script>
+<script src="app.js?v=1.5.0"></script>
 </body>
 </html>
