@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '1.6.0';
+  const APP_VERSION = '1.6.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -9,7 +9,8 @@
 
   const CUT_W = 1080, CUT_H = 810;          // 컷 1장 (4:3)
   const PREV_W = 720, PREV_H = 540;         // 미리보기
-  const STRIP = { W: 1200, pad: 60, top: 60, gap: 36, footer: 192 };   // 1200×3600 = 2×6인치 (600dpi)
+  // 1200×3600 = 2×6인치 (600dpi). 위 여백 120, 양옆 84, 컷 1032×774(4:3), 컷 간격 30, 아래 글씨 294
+  const STRIP = { W: 1200, H: 3600, pad: 84, top: 120, gap: 30 };
   // 소리 감지: 주변 소음(기준)보다 몇 dB 더 커져야 찍을지. 6dB ≈ 소리 크기 2배
   //   민감 +8dB (말소리 정도) / 보통 +16dB (크게 말하기) / 둔하게 +26dB (소리 지르기)
   const SOUND_MARGIN = { high: 8, mid: 16, low: 26 };
@@ -464,41 +465,41 @@
       : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   }
   function composeStrip() {
-    const { W, pad, top, gap, footer } = STRIP;
-    const H = top + 4 * CUT_H + 3 * gap + footer;
+    const { W, H, pad, top, gap } = STRIP;
+    const cw = W - pad * 2, ch = Math.round(cw * 3 / 4);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
     const bg = frameHex(), dark = isDark(bg);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     if (theme.pattern !== 'none') drawPattern(ctx, W, H);
     shots.forEach((s, i) => {
-      const y = top + i * (CUT_H + gap);
+      const y = top + i * (ch + gap);
       if (!theme.plain) {   // 테마 프레임은 흰 테두리, 프레임만은 깔끔하게
         ctx.save();
         ctx.shadowColor = 'rgba(74,63,85,.18)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-        ctx.fillStyle = '#fff'; roundRect(ctx, pad - 8, y - 8, CUT_W + 16, CUT_H + 16, 30); ctx.fill();
+        ctx.fillStyle = '#fff'; roundRect(ctx, pad - 8, y - 8, cw + 16, ch + 16, 30); ctx.fill();
         ctx.restore();
       }
       ctx.save();
-      roundRect(ctx, pad, y, CUT_W, CUT_H, 24); ctx.clip();
+      roundRect(ctx, pad, y, cw, ch, 24); ctx.clip();
       ctx.translate(pad, y);
-      if (s) { ctx.drawImage(s.photo, 0, 0); drawProps(ctx, s.props, CUT_W, CUT_H); }
+      if (s) { ctx.drawImage(s.photo, 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
     });
     // 아래 글씨
-    const fy = top + 4 * CUT_H + 3 * gap;
+    const fy = top + 4 * ch + 3 * gap;   // 아래 글씨 영역 시작
     ctx.font = `900 58px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const title = theme.title[lang]; const tw = ctx.measureText(title).width;
     const iconImg = theme.icon ? propImg(theme.icon) : null, idef = theme.icon ? PROPS[theme.icon] : null;
     const iw = 80, ih = idef ? iw * idef.h / idef.w : 0;
     if (iconImg && iconImg.naturalWidth) {
-      ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 78 - ih / 2, iw, ih);
-      ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 78 - ih / 2, iw, ih); ctx.restore();
+      ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 112 - ih / 2, iw, ih);
+      ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 112 - ih / 2, iw, ih); ctx.restore();
     }
-    if (!theme.plain) { ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 78); }
-    ctx.fillStyle = theme.plain ? (dark ? '#fff' : INK) : theme.accent; ctx.fillText(title, W / 2, fy + 78);
+    if (!theme.plain) { ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 112); }
+    ctx.fillStyle = theme.plain ? (dark ? '#fff' : INK) : theme.accent; ctx.fillText(title, W / 2, fy + 112);
     ctx.font = `800 30px ${FONT}`; ctx.fillStyle = dark ? 'rgba(255,255,255,.75)' : 'rgba(74,63,85,.75)';
-    ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 146);
+    ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 186);
     return cv;
   }
   async function buildResult() {
