@@ -148,3 +148,10 @@ main { overflow-x: hidden; }
 /* 여행모아와 같은 글씨 규칙: 제목·버튼은 800/700 굵기에 글자 간격을 조금 좁게 */
 h2, h3, .theme-card .name, .opt > span { letter-spacing: -0.04em; }
 .shutter, .big, .link-btn { letter-spacing: -0.03em; }
+
+/* 상단 로고 고정 */
+body { padding-top: 0; }
+.top { position: sticky; top: 0; z-index: 20; background: var(--bg); padding-top: calc(env(safe-area-inset-top) + 12px); padding-bottom: 8px;
+  box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+/* 촬영 시작 버튼 그림자 없음 */
+.shutter, .shutter.stop { box-shadow: none; }
