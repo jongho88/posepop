@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '1.5.0';
+  const APP_VERSION = '1.6.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -10,8 +10,12 @@
   const CUT_W = 1080, CUT_H = 810;          // 컷 1장 (4:3)
   const PREV_W = 720, PREV_H = 540;         // 미리보기
   const STRIP = { W: 1200, pad: 60, top: 60, gap: 36, footer: 192 };   // 1200×3600 = 2×6인치 (600dpi)
-  const SOUND_LEVEL = { high: 0.05, mid: 0.1, low: 0.18 };
-  const ARM_DELAY = 1200;                   // 소품이 나온 뒤 이 시간(ms)이 지나야 김치 감지
+  // 소리 감지: 주변 소음(기준)보다 몇 dB 더 커져야 찍을지. 6dB ≈ 소리 크기 2배
+  //   민감 +8dB (말소리 정도) / 보통 +16dB (크게 말하기) / 둔하게 +26dB (소리 지르기)
+  const SOUND_MARGIN = { high: 8, mid: 16, low: 26 };
+  const METER_MAX = 34;          // 막대 끝 = 기준보다 34dB 큰 소리
+  const SOUND_HOLD = 3;          // 약 0.1초 이상 이어져야 (딸깍 소리에 안 찍히게)
+  const ARM_DELAY = 1200;                   // 소품이 나온 뒤 이 시간(ms)이 지나야 소리 감지
   const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
 
   // ---------- 저장된 설정 ----------
@@ -30,13 +34,13 @@
     ko: {
       appSub: '소품 보고 포즈 잡는 네컷', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', props4: '컷마다 새 소품 4종',
       start: '촬영 시작', stop: '멈추기', retakeN: (n) => `${n}컷 다시 찍기`,
-      camera: '카메라', front: '앞', rear: '뒤', timer: '타이머', sec: (s) => `${s}초`, kimchi: '김치 감지',
+      camera: '카메라', front: '앞', rear: '뒤', timer: '타이머', sec: (s) => `${s}초`, kimchi: '소리 감지',
       off: '끄기', low: '둔하게', mid: '보통', high: '민감',
       remote: '다른 폰으로 보기', back: '테마 선택',
       hintIdle: '시작하면 컷마다 새 소품이 나와요', hintPlain: '시작하면 4컷을 연달아 찍어요', hintRetake: (n) => `${n}컷만 다시 찍어요`,
-      kimchiShout: '김치!', cutLabel: (i) => `${i} / 4`,
+      kimchiShout: '찰칵!', cutLabel: (i) => `${i} / 4`,
       camError: '카메라를 켤 수 없어요. 설정 > Safari > 카메라에서 허용해 주세요.',
-      micDenied: '마이크 권한이 없어 김치 감지는 꺼져요. 카운트다운으로 찍어요.',
+      micDenied: '마이크 권한이 없어 소리 감지는 꺼져요. 카운트다운으로 찍어요.',
       save: '사진 앱에 저장', saveHint: '공유 메뉴가 뜨면 ‘이미지 저장’을 누르세요. 위 사진을 길게 눌러도 저장돼요.',
       share: '공유하기', combineBtn: '다른 네컷과 합쳐서 4×6 만들기', combineHome: '4×6 인화 만들기 · 네컷 두 장 합치기', combineTitle: '4×6 인화 만들기', combineHow: '사진 앱에 저장한 네컷 두 장을 골라주세요. 왼쪽·오른쪽 칸을 눌러도 돼요.', pickLeft: '왼쪽 고르기', pickRight: '오른쪽 고르기', combineSave: '4×6 인화용 저장', combineNeed: '두 장을 모두 골라주세요', combineHint: '인화 후 가운데 표시를 따라 자르면 2×6 두 장이 돼요.', print: '4×6 인화용 저장 (2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
       editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
@@ -52,13 +56,13 @@
     en: {
       appSub: 'Pose with the props, four cuts', frameColor: 'Frame color', pickTheme: 'Pick a theme', props4: '4 new props, one per cut',
       start: 'Start', stop: 'Stop', retakeN: (n) => `Retake cut ${n}`,
-      camera: 'Camera', front: 'Front', rear: 'Back', timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Say cheese',
+      camera: 'Camera', front: 'Front', rear: 'Back', timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Sound trigger',
       off: 'Off', low: 'Low', mid: 'Mid', high: 'High',
       remote: 'Live view', back: 'Themes',
       hintIdle: 'A new prop pops up for every cut', hintPlain: 'Press start to take four shots in a row', hintRetake: (n) => `Retaking cut ${n}`,
-      kimchiShout: 'Cheese!', cutLabel: (i) => `${i} / 4`,
+      kimchiShout: 'Snap!', cutLabel: (i) => `${i} / 4`,
       camError: "Can't open the camera. Allow it in Settings > Safari > Camera.",
-      micDenied: 'No microphone access, so “say cheese” is off. The countdown will take the photo.',
+      micDenied: 'No microphone access, so the sound trigger is off. The countdown will take the photo.',
       save: 'Save to Photos', saveHint: 'In the share menu, tap “Save Image”. You can also long-press the photo above.',
       share: 'Share', combineBtn: 'Combine with another strip for 4×6', combineHome: 'Make a 4×6 print · combine two strips', combineTitle: 'Make a 4×6 print', combineHow: 'Pick two strips you saved to Photos. You can also tap the left or right half.', pickLeft: 'Pick left', pickRight: 'Pick right', combineSave: 'Save for 4×6 print', combineNeed: 'Pick both strips first', combineHint: 'After printing, cut along the middle marks for two 2×6 strips.', print: 'Save for 4×6 print (2 strips)', printHint: 'Two strips side by side on one 4×6 print. Cut down the middle for two 2×6 strips.', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
       editTitle: 'Drag props to move them. Use two fingers to resize and rotate.',
@@ -84,7 +88,7 @@
   let pendingIndices = [0, 1, 2, 3];        // 다음 '시작'에 찍을 컷
   let curCut = 0;
   const overlay = { count: null, shout: 0, flash: 0 };
-  let level = 0, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
+  let level = 0, ambientDb = -60, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
   let wakeLock = null;
   let stripCanvas = null, stripFile = null, stripURL = null, printFile = null, printURL = null;
 
@@ -280,7 +284,13 @@
     analyser.getFloatTimeDomainData(audioBuf);
     let s = 0; for (let i = 0; i < audioBuf.length; i++) s += audioBuf[i] * audioBuf[i];
     const rms = Math.sqrt(s / audioBuf.length);
-    level = Math.max(rms, level * 0.85);
+    const db = 20 * Math.log10(Math.max(rms, 1e-5));          // -100 ~ 0 dBFS
+    // 주변 소음은 천천히 따라가고, 큰 소리는 기준에 섞지 않는다
+    if (db < ambientDb + 6) ambientDb += (db - ambientDb) * 0.03;
+    else ambientDb += 0.02;
+    ambientDb = Math.max(-75, Math.min(-20, ambientDb));
+    const over = Math.max(0, db - ambientDb);
+    level = Math.max(over, level - 1.2);                       // 막대가 부드럽게 내려가도록
   }
 
   function coverRect(vw, vh, aspect) {
@@ -324,7 +334,7 @@
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, H - 38);
     }
     const now = performance.now();
-    if (overlay.shout > now) outlinedText(ctx, t('kimchiShout') + ' 📸', W / 2, H * 0.5, 84, theme.accent);
+    if (overlay.shout > now) outlinedText(ctx, t('kimchiShout'), W / 2, H * 0.5, 96, theme.accent);
     if (overlay.flash > now) { ctx.fillStyle = `rgba(255,255,255,${(overlay.flash - now) / 350})`; ctx.fillRect(0, 0, W, H); }
   }
   function roundRect(ctx, x, y, w, h, r) {
@@ -337,11 +347,12 @@
     readLevel();
     if (screen === 'camera' || remote.active) renderPreview();
     if (screen === 'camera') {
-      const th = SOUND_LEVEL[soundMode];
+      const th = SOUND_MARGIN[soundMode] || METER_MAX;
       const on = micOK && soundMode !== 'off';
       $('#meterWrap').style.opacity = on ? 1 : 0.35;
-      $('#meterBar').style.width = on ? Math.min(100, level / (th * 2) * 100) + '%' : '0%';
+      $('#meterBar').style.width = on ? Math.min(100, level / METER_MAX * 100) + '%' : '0%';
       $('#meterBar').style.background = on && level > th ? '#f4877f' : '#8fd3a8';
+      $('#meterLine').style.left = (th / METER_MAX * 100) + '%';
     }
   }
 
@@ -373,14 +384,16 @@
   function countdown() {
     const start = performance.now();
     const armedAt = start + ARM_DELAY;
+    let held = 0;
     return new Promise((resolve) => {
       const tick = () => {
         if (abortShoot) return resolve('abort');
         const now = performance.now();
         const el = (now - start) / 1000;
         overlay.count = Math.max(1, Math.ceil(timerSec - el));
-        const th = SOUND_LEVEL[soundMode];
-        if (micOK && soundMode !== 'off' && now > armedAt && level > th) {
+        const th = SOUND_MARGIN[soundMode];
+        held = micOK && th && now > armedAt && level > th ? held + 1 : 0;
+        if (held >= SOUND_HOLD) {
           overlay.count = null; overlay.shout = now + 700; return resolve('sound');
         }
         if (el >= timerSec) { overlay.count = null; return resolve('timer'); }
@@ -891,5 +904,5 @@
   loop();
 
   // 테스트용 훅
-  window.__posepop = { get shots() { return shots; }, get screen() { return screen; }, chooseTheme, THEMES };
+  window.__posepop = { get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES };
 })();
