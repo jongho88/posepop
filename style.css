@@ -158,3 +158,6 @@ body { padding-top: 0; }
 
 /* 촬영 화면은 모든 글씨를 일반 굵기로 */
 #camera, #camera * { font-weight: 400 !important; }
+
+/* 결과 화면 컷 목록은 일반 굵기 */
+.cut-row b, .cut-row .chip { font-weight: 400; }
