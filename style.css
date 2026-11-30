@@ -167,9 +167,10 @@ body { padding-top: 0; }
 #cutHits { position: absolute; inset: 0; }
 .cut-hit { position: absolute; border-radius: 4%; cursor: pointer; transition: box-shadow .15s, background .15s; }
 .cut-hit.on { box-shadow: 0 0 0 3px var(--primary); background: rgba(43, 39, 48, .35); }
-.cut-menu { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.cut-menu { position: absolute; inset: 0; display: none; flex-direction: row; align-items: center; justify-content: center; gap: 16px; }
 .cut-hit.on .cut-menu { display: flex; }
-.cut-menu button { border: 0; border-radius: 999px; background: #fff; color: var(--ink); font-size: 13px; padding: 7px 14px; min-width: 96px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); cursor: pointer; }
+.cut-menu button { border: 0; border-radius: 50%; width: 52px; height: 52px; padding: 0; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); cursor: pointer; }
+.cut-menu button:active { transform: scale(.94); }
 
 /* 진한 버튼(완료, 사진 앨범에 저장, 4×6 저장) 그림자 없음 */
 .big.dark { box-shadow: none; }

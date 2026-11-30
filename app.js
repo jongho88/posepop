@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.2.4';
+  const APP_VERSION = '2.2.5';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -115,6 +115,10 @@
     return Promise.all([...names].map((n) => { const im = propImg(n); return im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }); }));
   }
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  // 컷 메뉴 아이콘 (선 아이콘, 소품 조정은 Lucide 'wand-sparkles' ISC 라이선스)
+  const svgIcon = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON_RETAKE = svgIcon('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M15.2 15.5a3.4 3.4 0 1 1-.5-4.2"/><path d="M15 9.6v1.9h-1.9"/>');
+  const ICON_ADJUST = svgIcon('<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>');
   function frameHex(th = theme) {
     if (!th.plain) return th.bg;
     return (FRAME_COLORS.find((c) => c.id === frameColor) || FRAME_COLORS[0]).hex;
@@ -614,11 +618,13 @@
       const hit = document.createElement('div'); hit.className = 'cut-hit';
       Object.assign(hit.style, { left: pad / W * 100 + '%', top: (top + i * (ch + gap)) / H * 100 + '%', width: cw / W * 100 + '%', height: ch / H * 100 + '%' });
       const menu = document.createElement('div'); menu.className = 'cut-menu';
-      const r = document.createElement('button'); r.type = 'button'; r.textContent = t('retake');
+      const r = document.createElement('button'); r.type = 'button'; r.innerHTML = ICON_RETAKE;
+      r.setAttribute('aria-label', t('retake')); r.title = t('retake');
       r.onclick = (e) => { e.stopPropagation(); pendingIndices = [i]; updateStartButton(); renderSlots(); history.replaceState({ s: 'camera' }, ''); show('camera'); };
       menu.append(r);
       if (!theme.plain) {
-        const ad = document.createElement('button'); ad.type = 'button'; ad.textContent = t('adjust');
+        const ad = document.createElement('button'); ad.type = 'button'; ad.innerHTML = ICON_ADJUST;
+        ad.setAttribute('aria-label', t('adjust')); ad.title = t('adjust');
         ad.onclick = (e) => { e.stopPropagation(); openEdit(i); };
         menu.append(ad);
       }
