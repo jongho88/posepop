@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.4.2';
+  const APP_VERSION = '2.4.3';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -268,7 +268,12 @@
 
   // ---------- 2. 카메라 ----------
   async function startCamera() {
-    if (stream) return;
+    if (stream) {
+      // 켜둔 카메라가 살아 있으면 다시 재생만, 멈췄거나 끊겼으면 새로 연결
+      const tr = stream.getVideoTracks()[0];
+      if (tr && tr.readyState === 'live' && !tr.muted) { video.play().catch(() => {}); return; }
+      stopCamera();
+    }
     const wantAudio = soundMode !== 'off';
     const vid = { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } };
     micOK = false;
@@ -475,8 +480,21 @@
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
+  // 화면이 멈춘 채로 찍히지 않게: 카메라 영상이 2초 넘게 안 움직이면 다시 연결
+  const freeze = { t: 0, at: 0, restarting: false };
+  function watchFreeze(now) {
+    if (screen !== 'camera' || !stream || !video.videoWidth || freeze.restarting) { freeze.at = now; return; }
+    if (video.paused) video.play().catch(() => {});
+    if (video.currentTime !== freeze.t) { freeze.t = video.currentTime; freeze.at = now; return; }
+    if (now - freeze.at > 2000) {
+      freeze.restarting = true; freeze.at = now;
+      stopCamera();
+      startCamera().finally(() => { freeze.restarting = false; freeze.at = performance.now(); });
+    }
+  }
   function loop() {
     requestAnimationFrame(loop);
+    watchFreeze(performance.now());
     readLevel();
     if (screen === 'camera' || remote.active) updateFaces(performance.now());
     if (screen === 'camera' || remote.active) renderPreview();
@@ -1000,7 +1018,7 @@
     try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch { /* 지원 안 함 */ }
   }
   function releaseWakeLock() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && screen === 'camera') requestWakeLock(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && screen === 'camera') { requestWakeLock(); video.play().catch(() => {}); } });
 
   // ---------- 버튼 ----------
   $$('[data-lang]').forEach((b) => { b.onclick = () => { if (lang === b.dataset.lang) return; lang = b.dataset.lang; store.set('lang', lang); applyText(); renderSlots(); }; });
