@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '1.3.1';
+  const APP_VERSION = '1.4.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -9,7 +9,7 @@
 
   const CUT_W = 1080, CUT_H = 810;          // 컷 1장 (4:3)
   const PREV_W = 720, PREV_H = 540;         // 미리보기
-  const STRIP = { W: 1200, pad: 60, top: 60, gap: 36, footer: 300 };
+  const STRIP = { W: 1200, pad: 60, top: 60, gap: 36, footer: 192 };   // 1200×3600 = 2×6인치 (600dpi)
   const SOUND_LEVEL = { high: 0.05, mid: 0.1, low: 0.18 };
   const ARM_DELAY = 1200;                   // 소품이 나온 뒤 이 시간(ms)이 지나야 김치 감지
   const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
@@ -38,7 +38,7 @@
       camError: '카메라를 켤 수 없어요. 설정 > Safari > 카메라에서 허용해 주세요.',
       micDenied: '마이크 권한이 없어 김치 감지는 꺼져요. 카운트다운으로 찍어요.',
       save: '사진 앱에 저장', saveHint: '공유 메뉴가 뜨면 ‘이미지 저장’을 누르세요. 위 사진을 길게 눌러도 저장돼요.',
-      share: '공유하기', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
+      share: '공유하기', print: '4×6 인화용 저장 (2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
       editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
       smaller: '작게', bigger: '크게', rotL: '왼쪽 회전', rotR: '오른쪽 회전', reset: '원래대로', done: '완료',
       remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드',
@@ -60,7 +60,7 @@
       camError: "Can't open the camera. Allow it in Settings > Safari > Camera.",
       micDenied: 'No microphone access, so “say cheese” is off. The countdown will take the photo.',
       save: 'Save to Photos', saveHint: 'In the share menu, tap “Save Image”. You can also long-press the photo above.',
-      share: 'Share', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
+      share: 'Share', print: 'Save for 4×6 print (2 strips)', printHint: 'Two strips side by side on one 4×6 print. Cut down the middle for two 2×6 strips.', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
       editTitle: 'Drag props to move them. Use two fingers to resize and rotate.',
       smaller: 'Smaller', bigger: 'Bigger', rotL: 'Rotate L', rotR: 'Rotate R', reset: 'Reset', done: 'Done',
       remoteTitle: 'View on another phone', remoteCode: 'Room code',
@@ -86,7 +86,7 @@
   const overlay = { count: null, shout: 0, flash: 0 };
   let level = 0, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
   let wakeLock = null;
-  let stripCanvas = null, stripFile = null, stripURL = null;
+  let stripCanvas = null, stripFile = null, stripURL = null, printFile = null, printURL = null;
 
   const video = $('#video');
   const preview = $('#preview'), pctx = preview.getContext('2d');
@@ -162,6 +162,7 @@
     $('#btnBack').textContent = t('back');
     $('#btnSave').textContent = t('save');
     $('#btnShare').textContent = t('share');
+    $('#btnPrint').textContent = t('print');
     $('#btnAgain').textContent = t('again');
     $('#btnEditDone').textContent = t('done');
     $('#btnRemoteClose').textContent = t('close');
@@ -467,18 +468,18 @@
     });
     // 아래 글씨
     const fy = top + 4 * CUT_H + 3 * gap;
-    ctx.font = `900 66px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `900 58px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const title = theme.title[lang]; const tw = ctx.measureText(title).width;
     const iconImg = theme.icon ? propImg(theme.icon) : null, idef = theme.icon ? PROPS[theme.icon] : null;
-    const iw = 92, ih = idef ? iw * idef.h / idef.w : 0;
+    const iw = 80, ih = idef ? iw * idef.h / idef.w : 0;
     if (iconImg && iconImg.naturalWidth) {
-      ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 112 - ih / 2, iw, ih);
-      ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 112 - ih / 2, iw, ih); ctx.restore();
+      ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 78 - ih / 2, iw, ih);
+      ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 78 - ih / 2, iw, ih); ctx.restore();
     }
-    if (!theme.plain) { ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 112); }
-    ctx.fillStyle = theme.plain ? (dark ? '#fff' : INK) : theme.accent; ctx.fillText(title, W / 2, fy + 112);
-    ctx.font = `800 34px ${FONT}`; ctx.fillStyle = dark ? 'rgba(255,255,255,.75)' : 'rgba(74,63,85,.75)';
-    ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 200);
+    if (!theme.plain) { ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 78); }
+    ctx.fillStyle = theme.plain ? (dark ? '#fff' : INK) : theme.accent; ctx.fillText(title, W / 2, fy + 78);
+    ctx.font = `800 30px ${FONT}`; ctx.fillStyle = dark ? 'rgba(255,255,255,.75)' : 'rgba(74,63,85,.75)';
+    ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 146);
     return cv;
   }
   async function buildResult() {
@@ -491,6 +492,16 @@
     stripFile = new File([blob], `posepop-${stamp}.jpg`, { type: 'image/jpeg' });
     if (stripURL) URL.revokeObjectURL(stripURL);
     stripURL = URL.createObjectURL(blob);
+    // 4×6 인화용: 같은 스트립 2장을 나란히 (가운데를 자르면 2×6 두 장)
+    const pc = document.createElement('canvas'); pc.width = stripCanvas.width * 2; pc.height = stripCanvas.height;
+    const px = pc.getContext('2d');
+    px.drawImage(stripCanvas, 0, 0); px.drawImage(stripCanvas, stripCanvas.width, 0);
+    px.strokeStyle = 'rgba(120,110,130,.45)'; px.lineWidth = 3;   // 자르는 곳 표시 (위아래 끝에만 짧게)
+    px.beginPath(); px.moveTo(stripCanvas.width, 0); px.lineTo(stripCanvas.width, 28); px.moveTo(stripCanvas.width, pc.height - 28); px.lineTo(stripCanvas.width, pc.height); px.stroke();
+    const pblob = await new Promise((r) => pc.toBlob(r, 'image/jpeg', 0.92));
+    printFile = new File([pblob], `posepop-${stamp}-4x6.jpg`, { type: 'image/jpeg' });
+    if (printURL) URL.revokeObjectURL(printURL);
+    printURL = URL.createObjectURL(pblob);
     $('#stripImg').src = stripURL;
     const rows = $('#cutRows'); rows.innerHTML = '';
     shots.forEach((s, i) => {
@@ -505,17 +516,19 @@
       row.append(cv, name, r, a); rows.append(row);
     });
   }
-  function shareFile(withTitle) {
-    if (!stripFile) return;
-    const data = { files: [stripFile] };
+  function shareFile(withTitle, forPrint) {
+    const file = forPrint ? printFile : stripFile;
+    if (!file) return;
+    const data = { files: [file] };
     if (withTitle) data.title = 'PosePop';
     if (navigator.canShare && navigator.canShare(data)) {
-      navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { console.warn(e); download(); } });
-    } else download();
+      navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { console.warn(e); download(forPrint); } });
+    } else download(forPrint);
   }
-  function download() {
-    if (!stripURL) return;
-    const a = document.createElement('a'); a.href = stripURL; a.download = stripFile.name;
+  function download(forPrint) {
+    const url = forPrint ? printURL : stripURL, file = forPrint ? printFile : stripFile;
+    if (!url) return;
+    const a = document.createElement('a'); a.href = url; a.download = file.name;
     document.body.append(a); a.click(); a.remove();
     toast(t('downloaded'));
   }
@@ -780,6 +793,7 @@
   $('#btnRemoteClose').onclick = () => $('#remoteDlg').close();
   $('#btnSave').onclick = () => shareFile(false);
   $('#btnShare').onclick = () => shareFile(true);
+  $('#btnPrint').onclick = () => shareFile(false, true);
   $('#btnAgain').onclick = () => { skipConfirm = true; history.back(); };
 
   // 오디오는 사용자 터치 후에만 켜지는 브라우저가 많아서 첫 터치에 깨운다
