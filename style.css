@@ -155,3 +155,6 @@ body { padding-top: 0; }
   box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
 /* 촬영 시작 버튼 그림자 없음 */
 .shutter, .shutter.stop { box-shadow: none; }
+
+/* 촬영 화면은 모든 글씨를 일반 굵기로 */
+#camera, #camera * { font-weight: 400 !important; }

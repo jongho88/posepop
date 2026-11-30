@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.0.5';
+  const APP_VERSION = '2.0.6';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -324,13 +324,13 @@
     // 컷 번호
     ctx.save();
     ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(ctx, 14, 14, 92, 40, 20); ctx.fill();
-    ctx.font = `900 22px ${FONT}`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `400 22px ${FONT}`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(t('cutLabel', idx + 1), 60, 35);
     ctx.restore();
     if (shooting && overlay.count != null) outlinedText(ctx, String(overlay.count), W / 2, H / 2, 170, theme.accent);
     if (!shooting && ok) {
       const msg = pendingIndices.length === 1 ? t('hintRetake', pendingIndices[0] + 1) : t(theme.plain ? 'hintPlain' : 'hintIdle');
-      ctx.font = `800 22px ${FONT}`; const tw = ctx.measureText(msg).width;
+      ctx.font = `400 22px ${FONT}`; const tw = ctx.measureText(msg).width;
       ctx.fillStyle = 'rgba(74,63,85,.72)'; roundRect(ctx, W / 2 - tw / 2 - 16, H - 58, tw + 32, 40, 20); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, H - 38);
     }
