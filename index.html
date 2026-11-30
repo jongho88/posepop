@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=1.6.2">
+<link rel="stylesheet" href="style.css?v=1.7.0">
 </head>
 <body>
 <header class="top">
@@ -64,7 +64,14 @@
   <section id="combine" class="screen" hidden>
     <h2 data-t="combineTitle"></h2>
     <p class="hint" data-t="combineHow"></p>
-    <div class="strip-wrap"><canvas id="combineCanvas" width="2400" height="3600"></canvas></div>
+    <div class="paper-stage">
+      <div class="dim-h"><span data-t="paperH"></span></div>
+      <div class="paper-col">
+        <div class="dim-w"><span data-t="paperW"></span></div>
+        <div class="paper"><canvas id="combineCanvas" width="2400" height="3600"></canvas><div class="crop-guide"></div></div>
+      </div>
+    </div>
+    <p class="hint" data-t="cropHint"></p>
     <div class="links">
       <button id="btnPickL" class="link-btn" type="button"></button>
       <button id="btnPickR" class="link-btn" type="button"></button>
@@ -116,9 +123,9 @@
     setTimeout(function () { sessionStorage.removeItem('posepop.reloaded'); }, 3000);
   });
 </script>
-<script src="config.js?v=1.6.2"></script>
-<script src="qr.js?v=1.6.2"></script>
-<script src="themes.js?v=1.6.2"></script>
-<script src="app.js?v=1.6.2"></script>
+<script src="config.js?v=1.7.0"></script>
+<script src="qr.js?v=1.7.0"></script>
+<script src="themes.js?v=1.7.0"></script>
+<script src="app.js?v=1.7.0"></script>
 </body>
 </html>

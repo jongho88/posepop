@@ -118,6 +118,19 @@ main { overflow-x: hidden; }
 .tools button { flex: 1; border: 0; background: #fff; border-radius: 9px; padding: 10px 2px; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; white-space: nowrap; }
 .tools button:active { background: #efe6f3; }
 
-#combineCanvas { width: 72%; max-width: 340px; border-radius: 6px; box-shadow: 0 8px 24px rgba(74, 63, 85, .2); cursor: pointer; }
+
 .big.waiting { opacity: .45; }
 #home .link-btn.wide { margin: 16px 0 8px; }
+
+/* 4×6 용지 위에 앉혀서 보기 */
+.paper-stage { display: flex; justify-content: center; gap: 10px; background: linear-gradient(160deg, #3a3340, #2b2730); border-radius: 22px; padding: 18px 22px 26px 12px; margin: 10px 0 6px; }
+.paper-col { display: flex; flex-direction: column; align-items: center; width: 66%; max-width: 320px; }
+.paper { position: relative; width: 100%; background: #fff; box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3); }
+.paper canvas { display: block; width: 100%; cursor: pointer; }
+.crop-guide { position: absolute; left: 1.48%; right: 1.48%; top: .98%; bottom: .98%; border: 1.5px dashed rgba(244, 135, 127, .9); pointer-events: none; }
+.dim-w, .dim-h { color: #d8cfe0; font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dim-w { width: 100%; margin-bottom: 8px; }
+.dim-w::before, .dim-w::after { content: ''; flex: 1; height: 1px; background: rgba(216, 207, 224, .5); }
+.dim-h { flex-direction: column; margin-top: 26px; }
+.dim-h span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.dim-h::before, .dim-h::after { content: ''; flex: 1; width: 1px; background: rgba(216, 207, 224, .5); }

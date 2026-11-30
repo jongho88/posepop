@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '1.6.2';
+  const APP_VERSION = '1.7.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -43,7 +43,7 @@
       camError: '카메라를 켤 수 없어요. 설정 > Safari > 카메라에서 허용해 주세요.',
       micDenied: '마이크 권한이 없어 소리 감지는 꺼져요. 카운트다운으로 찍어요.',
       save: '사진 앱에 저장', saveHint: '공유 메뉴가 뜨면 ‘이미지 저장’을 누르세요. 위 사진을 길게 눌러도 저장돼요.',
-      share: '공유하기', combineBtn: '다른 네컷과 합쳐서 4×6 만들기', combineHome: '4×6 인화 만들기 · 네컷 두 장 합치기', combineTitle: '4×6 인화 만들기', combineHow: '사진 앱에 저장한 네컷 두 장을 골라주세요. 왼쪽·오른쪽 칸을 눌러도 돼요.', pickLeft: '왼쪽 고르기', pickRight: '오른쪽 고르기', combineSave: '4×6 인화용 저장', combineNeed: '두 장을 모두 골라주세요', combineHint: '인화 후 가운데 표시를 따라 자르면 2×6 두 장이 돼요.', print: '4×6 인화용 저장 (2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
+      share: '공유하기', combineBtn: '다른 네컷과 합쳐서 4×6 만들기', combineHome: '4×6 인화 만들기 · 네컷 두 장 합치기', combineTitle: '4×6 인화 만들기', combineHow: '사진 앱에 저장한 네컷 두 장을 골라주세요. 왼쪽·오른쪽 칸을 눌러도 돼요.', pickLeft: '왼쪽 고르기', pickRight: '오른쪽 고르기', combineSave: '4×6 인화용 저장', combineNeed: '두 장을 모두 골라주세요', combineHint: '인화 후 가운데 표시를 따라 자르면 2×6 두 장이 돼요.', print: '4×6 인화용 만들기 (같은 네컷 2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', paperW: '4인치 · 10.2cm', paperH: '6인치 · 15.2cm', cropHint: '빨간 점선 바깥(약 1.5mm)은 인화소에서 잘릴 수 있어요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
       editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
       smaller: '작게', bigger: '크게', rotL: '왼쪽 회전', rotR: '오른쪽 회전', reset: '원래대로', done: '완료',
       remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드',
@@ -65,7 +65,7 @@
       camError: "Can't open the camera. Allow it in Settings > Safari > Camera.",
       micDenied: 'No microphone access, so the sound trigger is off. The countdown will take the photo.',
       save: 'Save to Photos', saveHint: 'In the share menu, tap “Save Image”. You can also long-press the photo above.',
-      share: 'Share', combineBtn: 'Combine with another strip for 4×6', combineHome: 'Make a 4×6 print · combine two strips', combineTitle: 'Make a 4×6 print', combineHow: 'Pick two strips you saved to Photos. You can also tap the left or right half.', pickLeft: 'Pick left', pickRight: 'Pick right', combineSave: 'Save for 4×6 print', combineNeed: 'Pick both strips first', combineHint: 'After printing, cut along the middle marks for two 2×6 strips.', print: 'Save for 4×6 print (2 strips)', printHint: 'Two strips side by side on one 4×6 print. Cut down the middle for two 2×6 strips.', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
+      share: 'Share', combineBtn: 'Combine with another strip for 4×6', combineHome: 'Make a 4×6 print · combine two strips', combineTitle: 'Make a 4×6 print', combineHow: 'Pick two strips you saved to Photos. You can also tap the left or right half.', pickLeft: 'Pick left', pickRight: 'Pick right', combineSave: 'Save for 4×6 print', combineNeed: 'Pick both strips first', combineHint: 'After printing, cut along the middle marks for two 2×6 strips.', print: 'Make a 4×6 print (same strip ×2)', paperW: '4 in · 10.2 cm', paperH: '6 in · 15.2 cm', cropHint: 'The area outside the red dashed line (~1.5 mm) may be trimmed by the photo lab.', printHint: 'Two strips side by side on one 4×6 print. Cut down the middle for two 2×6 strips.', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
       editTitle: 'Drag props to move them. Use two fingers to resize and rotate.',
       smaller: 'Smaller', bigger: 'Bigger', rotL: 'Rotate L', rotR: 'Rotate R', reset: 'Reset', done: 'Done',
       remoteTitle: 'View on another phone', remoteCode: 'Room code',
@@ -91,7 +91,7 @@
   const overlay = { count: null, shout: 0, flash: 0 };
   let level = 0, ambientDb = -60, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
   let wakeLock = null;
-  let stripCanvas = null, stripFile = null, stripURL = null, printFile = null, printURL = null;
+  let stripCanvas = null, stripFile = null, stripURL = null;
 
   const video = $('#video');
   const preview = $('#preview'), pctx = preview.getContext('2d');
@@ -512,16 +512,6 @@
     stripFile = new File([blob], `posepop-${stamp}.jpg`, { type: 'image/jpeg' });
     if (stripURL) URL.revokeObjectURL(stripURL);
     stripURL = URL.createObjectURL(blob);
-    // 4×6 인화용: 같은 스트립 2장을 나란히 (가운데를 자르면 2×6 두 장)
-    const pc = document.createElement('canvas'); pc.width = stripCanvas.width * 2; pc.height = stripCanvas.height;
-    const px = pc.getContext('2d');
-    px.drawImage(stripCanvas, 0, 0); px.drawImage(stripCanvas, stripCanvas.width, 0);
-    px.strokeStyle = 'rgba(120,110,130,.45)'; px.lineWidth = 3;   // 자르는 곳 표시 (위아래 끝에만 짧게)
-    px.beginPath(); px.moveTo(stripCanvas.width, 0); px.lineTo(stripCanvas.width, 28); px.moveTo(stripCanvas.width, pc.height - 28); px.lineTo(stripCanvas.width, pc.height); px.stroke();
-    const pblob = await new Promise((r) => pc.toBlob(r, 'image/jpeg', 0.92));
-    printFile = new File([pblob], `posepop-${stamp}-4x6.jpg`, { type: 'image/jpeg' });
-    if (printURL) URL.revokeObjectURL(printURL);
-    printURL = URL.createObjectURL(pblob);
     $('#stripImg').src = stripURL;
     const rows = $('#cutRows'); rows.innerHTML = '';
     shots.forEach((s, i) => {
@@ -536,17 +526,17 @@
       row.append(cv, name, r, a); rows.append(row);
     });
   }
-  function shareFile(withTitle, forPrint) {
-    const file = forPrint ? printFile : stripFile;
+  function shareFile(withTitle) {
+    const file = stripFile;
     if (!file) return;
     const data = { files: [file] };
     if (withTitle) data.title = 'PosePop';
     if (navigator.canShare && navigator.canShare(data)) {
-      navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { console.warn(e); download(forPrint); } });
-    } else download(forPrint);
+      navigator.share(data).catch((e) => { if (e.name !== 'AbortError') { console.warn(e); download(); } });
+    } else download();
   }
-  function download(forPrint) {
-    const url = forPrint ? printURL : stripURL, file = forPrint ? printFile : stripFile;
+  function download() {
+    const url = stripURL, file = stripFile;
     if (!url) return;
     const a = document.createElement('a'); a.href = url; a.download = file.name;
     document.body.append(a); a.click(); a.remove();
@@ -556,8 +546,10 @@
   // ---------- 5. 네컷 두 장 합치기 (4×6 인화) ----------
   const combine = { imgs: [null, null], file: null, url: null, side: 0 };
   const ccv = $('#combineCanvas'), cctx = ccv.getContext('2d');
-  function openCombine(fromResult) {
-    combine.imgs = [fromResult && stripCanvas ? stripCanvas : null, null];
+  // mode: 'none' 둘 다 비움 / 'left' 방금 찍은 네컷을 왼쪽에 / 'both' 같은 네컷 2장
+  function openCombine(mode) {
+    const cur = stripCanvas && shots.every(Boolean) ? stripCanvas : null;
+    combine.imgs = [mode !== 'none' ? cur : null, mode === 'both' ? cur : null];
     combine.file = null;
     history.pushState({ s: 'combine' }, '');
     show('combine');
@@ -623,8 +615,8 @@
     if (navigator.canShare && navigator.canShare(data)) navigator.share(data).catch((err) => { if (err.name !== 'AbortError') dl(); });
     else dl();
   };
-  $('#btnCombineHome').onclick = () => openCombine(false);
-  $('#btnCombineFromResult').onclick = () => openCombine(true);
+  $('#btnCombineHome').onclick = () => openCombine('none');
+  $('#btnCombineFromResult').onclick = () => openCombine('left');
 
   // ---------- 4. 소품 조정 ----------
   const edit = { i: 0, sel: 0, pointers: new Map(), start: null };
@@ -887,7 +879,7 @@
   $('#btnRemoteClose').onclick = () => $('#remoteDlg').close();
   $('#btnSave').onclick = () => shareFile(false);
   $('#btnShare').onclick = () => shareFile(true);
-  $('#btnPrint').onclick = () => shareFile(false, true);
+  $('#btnPrint').onclick = () => openCombine('both');
   $('#btnAgain').onclick = () => { skipConfirm = true; history.back(); };
 
   // 오디오는 사용자 터치 후에만 켜지는 브라우저가 많아서 첫 터치에 깨운다
