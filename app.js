@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.4.3';
+  const APP_VERSION = '2.4.4';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -52,7 +52,7 @@
       remoteWaiting: '다른 폰을 기다리는 중…', remoteConnected: (n) => `${n}대 연결됨`,
       remoteReconnect: '중계 서버에 다시 연결하는 중…',
       remoteNeedSetup: '아직 중계 서버 주소가 없어요. config.js에 Cloudflare 주소를 넣어주세요 (README 참고).',
-      close: '닫기', leaveConfirm: '찍은 사진이 사라져요. 테마 화면으로 갈까요?',
+      close: '닫기', leaveConfirm: '찍은 사진이 사라져요. 테마 화면으로 갈까요?', leaveTitle: '찍은 사진이 사라져요', leaveBody: '테마 화면으로 가면 지금까지 찍은 컷이 지워져요.', leaveStay: '계속 찍기', leaveGo: '나가기', unsavedTitle: '아직 저장하지 않았어요', unsavedBody: '나가면 이 네컷이 사라져요.', unsavedSave: '저장 및 공유', unsavedGo: '그냥 나가기',
       saved: '저장 메뉴를 열었어요', downloaded: '이미지를 내려받았어요', shareFail: '공유할 수 없는 환경이에요. 사진을 길게 눌러 저장해 주세요.',
     },
     en: {
@@ -74,7 +74,7 @@
       remoteWaiting: 'Waiting for the other phone…', remoteConnected: (n) => `${n} connected`,
       remoteReconnect: 'Reconnecting to the relay server…',
       remoteNeedSetup: 'The relay server address is not set yet. Put your Cloudflare address in config.js (see README).',
-      close: 'Close', leaveConfirm: 'Your photos will be discarded. Go back to themes?',
+      close: 'Close', leaveConfirm: 'Your photos will be discarded. Go back to themes?', leaveTitle: 'Your photos will be lost', leaveBody: 'Going back to themes clears the cuts you took.', leaveStay: 'Keep shooting', leaveGo: 'Leave', unsavedTitle: "You haven't saved yet", unsavedBody: 'This strip will be lost if you leave.', unsavedSave: 'Save & Share', unsavedGo: 'Leave anyway',
       saved: 'Save menu opened', downloaded: 'Image downloaded', shareFail: "Sharing isn't available here. Long-press the photo to save it.",
     },
   };
@@ -952,16 +952,32 @@
 
   // ---------- 뒤로 가기 (뒤로 버튼 · 사파리 뒤로 · 스와이프 모두 여기로) ----------
   let skipConfirm = false;
+  function needLeaveAsk() {
+    return !skipConfirm && shots.some(Boolean) && !(screen === 'result' && stripSaved);
+  }
+  // 앱 안에서 띄우는 확인 창 (아이폰 기본 알림창 대신)
+  function askLeave() {
+    const dlg = $('#leaveDlg');
+    const unsaved = screen === 'result';
+    $('#leaveTitle').textContent = t(unsaved ? 'unsavedTitle' : 'leaveTitle');
+    $('#leaveBody').textContent = t(unsaved ? 'unsavedBody' : 'leaveBody');
+    const stay = $('#leaveStay'), go = $('#leaveGo');
+    stay.textContent = t(unsaved ? 'unsavedSave' : 'leaveStay');
+    go.textContent = t(unsaved ? 'unsavedGo' : 'leaveGo');
+    stay.onclick = () => { dlg.close(); if (unsaved) shareFile(false); };
+    go.onclick = () => { dlg.close(); skipConfirm = true; history.back(); };
+    if (!dlg.open) dlg.showModal();
+  }
   window.addEventListener('popstate', async (e) => {
     const target = (e.state && e.state.s) || 'home';
     if (screen === 'edit') { await buildResult(); show('result'); return; }
     if (screen === 'combine') { show(target === 'result' && shots.every(Boolean) ? 'result' : 'home'); return; }
     if (target === 'home' && screen !== 'home') {
-      const hasShots = shots.some(Boolean);
-      const askFirst = hasShots && !skipConfirm && !(screen === 'result' && stripSaved);
-      if (shooting || (askFirst && !confirm(t('leaveConfirm')))) {
-        history.pushState({ s: screen }, '');   // 취소하면 제자리
-        skipConfirm = false; return;
+      if (shooting) { history.pushState({ s: screen }, ''); return; }
+      if (needLeaveAsk()) {
+        history.pushState({ s: screen }, '');   // 일단 제자리에 두고, 앱 안의 확인 창으로 묻기
+        askLeave();
+        return;
       }
       skipConfirm = false;
       shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3];
@@ -1000,6 +1016,11 @@
     const el = swipe.el, v = swipe.dx / Math.max(1, performance.now() - swipe.t0);
     const go = swipe.dx > 90 || (swipe.dx > 40 && v > 0.5);
     el.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
+    if (go && (screen === 'camera' || screen === 'result') && needLeaveAsk()) {   // 사진이 사라질 땐 화면은 제자리, 확인 창 먼저
+      el.style.transform = ''; el.style.opacity = '';
+      askLeave();
+      return;
+    }
     if (go) {
       el.style.transform = 'translateX(100%)'; el.style.opacity = '0';
       setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; history.back(); }, 180);

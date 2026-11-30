@@ -192,3 +192,14 @@ body { padding-top: 0; }
 
 /* 제목을 뺐지만 테마 목록은 원래 자리 그대로 (제목 높이만큼 비워둠) */
 #home .themes { margin-top: 46px; }
+
+/* 앱 안 확인 창 */
+dialog.ask { width: min(86vw, 330px); padding: 22px 18px 16px; border-radius: 24px; text-align: center; }
+dialog.ask h3 { margin: 2px 0 6px; font-size: 18px; font-weight: 700; }
+dialog.ask p { margin: 0 0 18px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.ask-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ask-btns button { border: 0; border-radius: 14px; padding: 13px 6px; font-size: 15px; cursor: pointer; }
+.ask-stay { background: var(--soft, #f5efea); color: var(--ink); }
+.ask-go { background: var(--primary); color: #fff; }
+dialog.ask[open] { animation: askIn .16s ease-out; }
+@keyframes askIn { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
