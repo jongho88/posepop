@@ -138,7 +138,8 @@ main { overflow-x: hidden; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand-icon { width: 42px; height: 42px; border-radius: 11px; box-shadow: 0 3px 10px rgba(244, 135, 127, .35); }
 
-/* 촬영 시작 버튼: 하늘색 → 파란색 그라데이션 */
-.shutter { background: linear-gradient(135deg, #5BBDFF 0%, #3B8CF7 55%, #2F6EF0 100%); box-shadow: 0 8px 20px rgba(47, 110, 240, .35); }
-.shutter .dot { background: #fff; box-shadow: 0 0 0 3px #3B8CF7, 0 0 0 5px #fff; }
-.shutter.stop { background: linear-gradient(135deg, #3B8CF7 0%, #2459D8 100%); }
+/* 촬영 시작 버튼: 로고 'Pop' 색 */
+.shutter { background: var(--primary); box-shadow: 0 8px 20px rgba(244, 135, 127, .45); }
+.shutter .dot { background: #fff; box-shadow: 0 0 0 3px var(--primary), 0 0 0 5px #fff; }
+.shutter.stop { background: #e46a6a; }
+.shutter.stop .dot { box-shadow: 0 0 0 3px #e46a6a, 0 0 0 5px #fff; }
