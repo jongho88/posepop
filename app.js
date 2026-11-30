@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '1.7.0';
+  const APP_VERSION = '1.7.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -9,8 +9,8 @@
 
   const CUT_W = 1080, CUT_H = 810;          // 컷 1장 (4:3)
   const PREV_W = 720, PREV_H = 540;         // 미리보기
-  // 1200×3600 = 2×6인치 (600dpi). 위 여백 236(=1cm), 양옆 104, 컷 992×744(4:3), 컷 간격 30, 아래 글씨 298
-  const STRIP = { W: 1200, H: 3600, pad: 104, top: 236, gap: 30 };
+  // 1200×3600 = 2×6인치 (600dpi). 위 여백 165(=7mm), 양옆 104, 컷 992×744(4:3), 컷 간격 30, 아래 글씨 369(=15.6mm)
+  const STRIP = { W: 1200, H: 3600, pad: 104, top: 165, gap: 30 };
   // 소리 감지: 주변 소음(기준)보다 몇 dB 더 커져야 찍을지. 6dB ≈ 소리 크기 2배
   //   민감 +8dB (말소리 정도) / 보통 +16dB (크게 말하기) / 둔하게 +26dB (소리 지르기)
   const SOUND_MARGIN = { high: 8, mid: 16, low: 26 };
@@ -493,13 +493,13 @@
     const iconImg = theme.icon ? propImg(theme.icon) : null, idef = theme.icon ? PROPS[theme.icon] : null;
     const iw = 80, ih = idef ? iw * idef.h / idef.w : 0;
     if (iconImg && iconImg.naturalWidth) {
-      ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 112 - ih / 2, iw, ih);
-      ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 112 - ih / 2, iw, ih); ctx.restore();
+      ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 140 - ih / 2, iw, ih);
+      ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 140 - ih / 2, iw, ih); ctx.restore();
     }
-    if (!theme.plain) { ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 112); }
-    ctx.fillStyle = theme.plain ? (dark ? '#fff' : INK) : theme.accent; ctx.fillText(title, W / 2, fy + 112);
+    if (!theme.plain) { ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 140); }
+    ctx.fillStyle = theme.plain ? (dark ? '#fff' : INK) : theme.accent; ctx.fillText(title, W / 2, fy + 140);
     ctx.font = `800 30px ${FONT}`; ctx.fillStyle = dark ? 'rgba(255,255,255,.75)' : 'rgba(74,63,85,.75)';
-    ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 186);
+    ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 218);
     return cv;
   }
   async function buildResult() {
