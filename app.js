@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.3.1';
+  const APP_VERSION = '2.3.2';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -91,7 +91,7 @@
   let curCut = 0;
   const overlay = { count: null, shout: 0, flash: 0 };
   let level = 0, ambientDb = -60, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
-  let wakeLock = null;
+  let wakeLock = null, camIdleTimer = null;
   let stripCanvas = null, stripFile = null, stripURL = null, stripSaved = false;
 
   const video = $('#video');
@@ -169,7 +169,10 @@
     for (const s of ['home', 'camera', 'result', 'edit', 'combine']) $('#' + s).hidden = s !== name;
     window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
-    if (name === 'camera') { startCamera(); requestWakeLock(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); } else if (!remote.active) { stopCamera(); releaseWakeLock(); }
+    // 카메라는 화면을 떠나도 1분 동안 켜둔다. 다시 들어올 때 아이폰이 권한을 또 묻지 않게.
+    clearTimeout(camIdleTimer);
+    if (name === 'camera') { startCamera(); requestWakeLock(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); }
+    else if (!remote.active) { releaseWakeLock(); camIdleTimer = setTimeout(() => { if (screen !== 'camera' && !remote.active) stopCamera(); }, 60000); }
   }
 
   // ---------- 문구 적용 ----------
