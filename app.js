@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const { PROPS, THEMES, FONT, INK } = window.PosePopArt;
+  const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -22,16 +22,17 @@
   let timerSec = store.get('timer', 5);
   let soundMode = store.get('sound', 'mid');
   let facing = store.get('facing', 'user');
+  let frameColor = store.get('frameColor', 'white');
 
   // ---------- 문구 ----------
   const TEXT = {
     ko: {
-      appSub: '소품 보고 포즈 잡는 네컷', pickTheme: '테마를 골라주세요', props4: '컷마다 새 소품 4종',
+      appSub: '소품 보고 포즈 잡는 네컷', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', props4: '컷마다 새 소품 4종',
       start: '📸 촬영 시작', stop: '■ 멈추기', retakeN: (n) => `📸 ${n}컷 다시 찍기`,
       flip: '🔄 카메라 전환', timer: '타이머', sec: (s) => `${s}초`, kimchi: '김치 감지',
       off: '끄기', low: '둔하게', mid: '보통', high: '민감하게',
       remote: '📺 다른 폰으로 보기', back: '← 테마',
-      hintIdle: '시작하면 컷마다 새 소품이 나와요', hintRetake: (n) => `${n}컷만 다시 찍어요`,
+      hintIdle: '시작하면 컷마다 새 소품이 나와요', hintPlain: '시작하면 4컷을 연달아 찍어요', hintRetake: (n) => `${n}컷만 다시 찍어요`,
       kimchiShout: '김치!', cutLabel: (i) => `${i} / 4`,
       camError: '카메라를 켤 수 없어요. 설정 > Safari > 카메라에서 허용해 주세요.',
       micDenied: '마이크 권한이 없어 김치 감지는 꺼져요. 카운트다운으로 찍어요.',
@@ -49,12 +50,12 @@
       langBtn: 'EN',
     },
     en: {
-      appSub: 'Pose with the props, four cuts', pickTheme: 'Pick a theme', props4: '4 new props, one per cut',
+      appSub: 'Pose with the props, four cuts', frameColor: 'Frame color', pickTheme: 'Pick a theme', props4: '4 new props, one per cut',
       start: '📸 Start', stop: '■ Stop', retakeN: (n) => `📸 Retake cut ${n}`,
       flip: '🔄 Flip camera', timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Say cheese',
       off: 'Off', low: 'Low', mid: 'Normal', high: 'High',
       remote: '📺 View on another phone', back: '← Themes',
-      hintIdle: 'A new prop pops up for every cut', hintRetake: (n) => `Retaking cut ${n}`,
+      hintIdle: 'A new prop pops up for every cut', hintPlain: 'Press start to take four shots in a row', hintRetake: (n) => `Retaking cut ${n}`,
       kimchiShout: 'Cheese!', cutLabel: (i) => `${i} / 4`,
       camError: "Can't open the camera. Allow it in Settings > Safari > Camera.",
       micDenied: 'No microphone access, so “say cheese” is off. The countdown will take the photo.',
@@ -105,10 +106,18 @@
     return img;
   }
   function preloadTheme(th) {
-    const names = new Set(th.cuts.flat().map((p) => p.p).concat(th.icon));
+    const names = new Set(th.cuts.flat().map((p) => p.p).concat(th.icon ? [th.icon] : []));
     return Promise.all([...names].map((n) => { const im = propImg(n); return im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }); }));
   }
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  function frameHex(th = theme) {
+    if (!th.plain) return th.bg;
+    return (FRAME_COLORS.find((c) => c.id === frameColor) || FRAME_COLORS[0]).hex;
+  }
+  function isDark(hex) {
+    const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return 0.299 * r + 0.587 * g + 0.114 * b < 110;
+  }
 
   function drawProps(ctx, props, W, H, shadow = true) {
     for (const pr of props) {
@@ -165,6 +174,7 @@
     $('#selSound').value = soundMode;
     updateStartButton();
     renderThemes();
+    renderColors();
     if (screen === 'result') buildResult();
     updateRemoteStatus();
   }
@@ -178,11 +188,22 @@
       const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
       const name = document.createElement('div'); name.className = 'name'; name.textContent = th.name[lang];
       const icons = document.createElement('div'); icons.className = 'icons';
-      th.cuts.forEach((c) => { const im = document.createElement('img'); im.alt = ''; im.src = propImg(c[0].p).src; icons.append(im); });
+      if (th.plain) {
+        FRAME_COLORS.forEach((c) => { const d = document.createElement('span'); d.className = 'dot'; d.style.background = c.hex; icons.append(d); });
+      } else {
+        th.cuts.forEach((c) => { const im = document.createElement('img'); im.alt = ''; im.src = propImg(c[0].p).src; icons.append(im); });
+      }
       card.append(cv, name, icons);
       card.onclick = () => chooseTheme(th);
       box.append(card);
-      preloadTheme(th).then(() => { const c = cv.getContext('2d'); drawDummy(c, 400, 300, th.bg); drawProps(c, th.cuts[0], 400, 300); });
+      preloadTheme(th).then(() => {
+        const c = cv.getContext('2d');
+        if (th.plain) {   // 프레임만: 색 테두리 안에 사진 자리
+          c.fillStyle = frameHex(th); c.fillRect(0, 0, 400, 300);
+          c.save(); roundRect(c, 28, 28, 344, 244, 14); c.clip(); c.translate(28, 28); c.scale(344 / 400, 244 / 300); drawDummy(c, 400, 300, '#efe6f3'); c.restore();
+          c.strokeStyle = 'rgba(74,63,85,.15)'; c.lineWidth = 2; c.strokeRect(1, 1, 398, 298);
+        } else { drawDummy(c, 400, 300, th.bg); drawProps(c, th.cuts[0], 400, 300); }
+      });
     }
   }
   async function chooseTheme(th) {
@@ -192,8 +213,27 @@
     sessionDate = new Date();
     await preloadTheme(th);
     renderSlots();
+    renderColors();
     updateStartButton();
     show('camera');
+  }
+
+  // 프레임 색 고르기 (프레임만 테마)
+  function renderColors() {
+    for (const box of $$('.colors')) {
+      box.hidden = !theme.plain; box.innerHTML = '';
+      if (!theme.plain) continue;
+      const label = document.createElement('span'); label.textContent = t('frameColor'); box.append(label);
+      for (const c of FRAME_COLORS) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch' + (c.id === frameColor ? ' on' : '');
+        b.style.background = c.hex; b.title = c.name[lang]; b.setAttribute('aria-label', c.name[lang]);
+        b.onclick = async () => {
+          frameColor = c.id; store.set('frameColor', frameColor); renderColors();
+          if (screen === 'result') await buildResult();
+        };
+        box.append(b);
+      }
+    }
   }
 
   // ---------- 2. 카메라 ----------
@@ -275,7 +315,7 @@
     ctx.restore();
     if (shooting && overlay.count != null) outlinedText(ctx, String(overlay.count), W / 2, H / 2, 170, theme.accent);
     if (!shooting && ok) {
-      const msg = pendingIndices.length === 1 ? t('hintRetake', pendingIndices[0] + 1) : t('hintIdle');
+      const msg = pendingIndices.length === 1 ? t('hintRetake', pendingIndices[0] + 1) : t(theme.plain ? 'hintPlain' : 'hintIdle');
       ctx.font = `800 22px ${FONT}`; const tw = ctx.measureText(msg).width;
       ctx.fillStyle = 'rgba(74,63,85,.72)'; roundRect(ctx, W / 2 - tw / 2 - 16, H - 58, tw + 32, 40, 20); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, H - 38);
@@ -311,7 +351,7 @@
       const cv = document.createElement('canvas'); cv.width = 240; cv.height = 180;
       const c = cv.getContext('2d');
       if (s) { c.drawImage(s.photo, 0, 0, 240, 180); drawProps(c, s.props, 240, 180, false); }
-      else { drawDummy(c, 240, 180, theme.bg); c.globalAlpha = 0.9; drawProps(c, theme.cuts[i], 240, 180, false); }
+      else { drawDummy(c, 240, 180, theme.plain ? '#efe6f3' : theme.bg); c.globalAlpha = 0.9; drawProps(c, theme.cuts[i], 240, 180, false); }
       const lab = document.createElement('span'); lab.textContent = i + 1;
       d.append(cv, lab); box.append(d);
     });
@@ -412,14 +452,17 @@
     const H = top + 4 * CUT_H + 3 * gap + footer;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, W, H);
-    drawPattern(ctx, W, H);
+    const bg = frameHex(), dark = isDark(bg);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    if (theme.pattern !== 'none') drawPattern(ctx, W, H);
     shots.forEach((s, i) => {
       const y = top + i * (CUT_H + gap);
-      ctx.save();
-      ctx.shadowColor = 'rgba(74,63,85,.18)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-      ctx.fillStyle = '#fff'; roundRect(ctx, pad - 8, y - 8, CUT_W + 16, CUT_H + 16, 30); ctx.fill();
-      ctx.restore();
+      if (!theme.plain) {   // 테마 프레임은 흰 테두리, 프레임만은 깔끔하게
+        ctx.save();
+        ctx.shadowColor = 'rgba(74,63,85,.18)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+        ctx.fillStyle = '#fff'; roundRect(ctx, pad - 8, y - 8, CUT_W + 16, CUT_H + 16, 30); ctx.fill();
+        ctx.restore();
+      }
       ctx.save();
       roundRect(ctx, pad, y, CUT_W, CUT_H, 24); ctx.clip();
       ctx.translate(pad, y);
@@ -428,17 +471,17 @@
     });
     // 아래 글씨
     const fy = top + 4 * CUT_H + 3 * gap;
-    const iconImg = propImg(theme.icon), idef = PROPS[theme.icon];
     ctx.font = `900 66px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const title = theme.title[lang]; const tw = ctx.measureText(title).width;
-    const iw = 92, ih = iw * idef.h / idef.w;
-    if (iconImg.naturalWidth) {
+    const iconImg = theme.icon ? propImg(theme.icon) : null, idef = theme.icon ? PROPS[theme.icon] : null;
+    const iw = 92, ih = idef ? iw * idef.h / idef.w : 0;
+    if (iconImg && iconImg.naturalWidth) {
       ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 112 - ih / 2, iw, ih);
       ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 112 - ih / 2, iw, ih); ctx.restore();
     }
-    ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 112);
-    ctx.fillStyle = theme.accent; ctx.fillText(title, W / 2, fy + 112);
-    ctx.font = `800 34px ${FONT}`; ctx.fillStyle = 'rgba(74,63,85,.75)';
+    if (!theme.plain) { ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 112); }
+    ctx.fillStyle = theme.plain ? (dark ? '#fff' : INK) : theme.accent; ctx.fillText(title, W / 2, fy + 112);
+    ctx.font = `800 34px ${FONT}`; ctx.fillStyle = dark ? 'rgba(255,255,255,.75)' : 'rgba(74,63,85,.75)';
     ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 200);
     return cv;
   }

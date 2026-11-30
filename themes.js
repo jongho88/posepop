@@ -267,7 +267,26 @@
         [{ p: 'familyHeart', x: 0.5, y: 0.84, w: 0.22 }, { p: 'smallHeart', x: 0.15, y: 0.2, w: 0.07, r: -15 }, { p: 'smallHeart', x: 0.86, y: 0.26, w: 0.06, r: 12 }],
       ],
     },
+    {
+      // 소품 없이 프레임만. 프레임 색은 사용자가 고른다.
+      id: 'plain', plain: true, bg: '#ffffff', accent: INK, pattern: 'none',
+      title: { ko: '오늘의 네컷', en: "Today's Four Cuts" }, name: { ko: '프레임만', en: 'Frame only' },
+      icon: null,
+      cuts: [[], [], [], []],
+    },
   ];
 
-  window.PosePopArt = { PROPS, THEMES, INK, FONT };
+  // '프레임만' 테마의 색상
+  const FRAME_COLORS = [
+    { id: 'white', hex: '#ffffff', name: { ko: '흰색', en: 'White' } },
+    { id: 'black', hex: '#2b2730', name: { ko: '검정', en: 'Black' } },
+    { id: 'pink', hex: '#f9c9d6', name: { ko: '핑크', en: 'Pink' } },
+    { id: 'mint', hex: '#cdeedd', name: { ko: '민트', en: 'Mint' } },
+    { id: 'sky', hex: '#cfe5f7', name: { ko: '하늘', en: 'Sky' } },
+    { id: 'lavender', hex: '#ddd3f5', name: { ko: '라벤더', en: 'Lavender' } },
+    { id: 'yellow', hex: '#fff0b3', name: { ko: '노랑', en: 'Yellow' } },
+    { id: 'beige', hex: '#efe3d0', name: { ko: '베이지', en: 'Beige' } },
+  ];
+
+  window.PosePopArt = { PROPS, THEMES, FRAME_COLORS, INK, FONT };
 })();
