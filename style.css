@@ -4,7 +4,7 @@
   font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', -apple-system, 'Helvetica Neue', Arial, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); }
+html, body { margin: 0; background: var(--bg); color: var(--ink); overscroll-behavior-x: none; }
 body { min-height: 100vh; padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 16px) env(safe-area-inset-left); }
 button, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
@@ -77,3 +77,6 @@ dialog h3 { margin: 4px 0 10px; }
 .colors span { margin-right: 2px; }
 .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #e4d8d0; padding: 0; cursor: pointer; }
 .swatch.on { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+main { overflow-x: hidden; }
+

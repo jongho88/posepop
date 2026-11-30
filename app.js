@@ -1,6 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
+  const APP_VERSION = '1.2.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -215,6 +216,7 @@
     renderSlots();
     renderColors();
     updateStartButton();
+    history.pushState({ s: 'camera' }, '');
     show('camera');
   }
 
@@ -421,7 +423,7 @@
     const missing = [0, 1, 2, 3].filter((i) => !shots[i]);
     pendingIndices = missing.length ? missing : [0, 1, 2, 3];
     updateStartButton(); renderSlots();
-    if (!abortShoot && !missing.length) { await buildResult(); show('result'); }
+    if (!abortShoot && !missing.length) { await buildResult(); history.replaceState({ s: 'result' }, ''); show('result'); }
   }
 
   // ---------- 3. 결과 ----------
@@ -503,7 +505,7 @@
       const c = cv.getContext('2d'); c.drawImage(s.photo, 0, 0, 160, 120); drawProps(c, s.props, 160, 120, false);
       const name = document.createElement('b'); name.textContent = t('cut', i + 1);
       const r = document.createElement('button'); r.type = 'button'; r.className = 'chip'; r.textContent = t('retake');
-      r.onclick = () => { pendingIndices = [i]; updateStartButton(); renderSlots(); show('camera'); };
+      r.onclick = () => { pendingIndices = [i]; updateStartButton(); renderSlots(); history.replaceState({ s: 'camera' }, ''); show('camera'); };
       const a = document.createElement('button'); a.type = 'button'; a.className = 'chip'; a.textContent = t('adjust');
       a.onclick = () => openEdit(i);
       row.append(cv, name, r, a); rows.append(row);
@@ -527,7 +529,7 @@
   // ---------- 4. 소품 조정 ----------
   const edit = { i: 0, sel: 0, pointers: new Map(), start: null };
   const ecv = $('#editCanvas'), ectx = ecv.getContext('2d');
-  function openEdit(i) { edit.i = i; edit.sel = 0; show('edit'); renderEdit(); }
+  function openEdit(i) { edit.i = i; edit.sel = 0; history.pushState({ s: 'edit' }, ''); show('edit'); renderEdit(); }
   function renderEdit() {
     const s = shots[edit.i]; if (!s) return;
     ectx.drawImage(s.photo, 0, 0);
@@ -602,7 +604,7 @@
     }
     renderEdit();
   }));
-  $('#btnEditDone').onclick = async () => { await buildResult(); show('result'); };
+  $('#btnEditDone').onclick = () => history.back();
 
   // ---------- 원격 화면 보기 (보기 전용) ----------
   const remote = { active: false, ws: null, room: null, peers: new Map(), stream: null, retry: null };
@@ -685,6 +687,62 @@
   }
   setInterval(updateRemoteStatus, 1500);
 
+  // ---------- 뒤로 가기 (뒤로 버튼 · 사파리 뒤로 · 스와이프 모두 여기로) ----------
+  let skipConfirm = false;
+  window.addEventListener('popstate', async (e) => {
+    const target = (e.state && e.state.s) || 'home';
+    if (screen === 'edit') { await buildResult(); show('result'); return; }
+    if (target === 'home' && screen !== 'home') {
+      const hasShots = shots.some(Boolean);
+      if (shooting || (hasShots && !skipConfirm && !confirm(t('leaveConfirm')))) {
+        history.pushState({ s: screen }, '');   // 취소하면 제자리
+        skipConfirm = false; return;
+      }
+      skipConfirm = false;
+      shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3];
+      show('home');
+    }
+  });
+
+  // 오른쪽으로 밀어서 뒤로 가기 (촬영 화면 → 테마, 소품 조정 → 결과)
+  const swipe = { on: false, x0: 0, y0: 0, t0: 0, dx: 0, el: null, decided: false };
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || shooting || $('#remoteDlg').open) return;
+    if (screen !== 'camera' && screen !== 'edit') return;
+    if (e.target.closest('#editCanvas, select, .colors')) return;
+    const x = e.touches[0].clientX;
+    if (!standalone && x < 24) return;   // 사파리 자체 뒤로 스와이프와 겹치지 않게
+    Object.assign(swipe, { on: true, x0: x, y0: e.touches[0].clientY, t0: performance.now(), dx: 0, el: $('#' + screen), decided: false });
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!swipe.on) return;
+    const dx = e.touches[0].clientX - swipe.x0, dy = e.touches[0].clientY - swipe.y0;
+    if (!swipe.decided) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      swipe.decided = true;
+      if (Math.abs(dy) > Math.abs(dx) || dx < 0) { swipe.on = false; return; }   // 세로 스크롤은 그대로
+    }
+    e.preventDefault();   // 브라우저 자체 뒤로 가기와 겹치지 않게
+    swipe.dx = Math.max(0, dx);
+    swipe.el.style.transition = 'none';
+    swipe.el.style.transform = `translateX(${swipe.dx}px)`;
+    swipe.el.style.opacity = String(1 - Math.min(0.5, swipe.dx / 600));
+  }, { passive: false });
+  const swipeEnd = () => {
+    if (!swipe.on) return;
+    swipe.on = false;
+    const el = swipe.el, v = swipe.dx / Math.max(1, performance.now() - swipe.t0);
+    const go = swipe.dx > 90 || (swipe.dx > 40 && v > 0.5);
+    el.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
+    if (go) {
+      el.style.transform = 'translateX(100%)'; el.style.opacity = '0';
+      setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; history.back(); }, 180);
+    } else { el.style.transform = ''; el.style.opacity = ''; }
+  };
+  document.addEventListener('touchend', swipeEnd);
+  document.addEventListener('touchcancel', swipeEnd);
+
   // ---------- 공통 ----------
   let toastTimer = null;
   function toast(msg) {
@@ -711,15 +769,12 @@
     const wasOff = soundMode === 'off'; soundMode = e.target.value; store.set('sound', soundMode);
     if (wasOff !== (soundMode === 'off')) { stopCamera(); startCamera(); }   // 마이크를 켜고 끄려면 다시 연결
   };
-  $('#btnBack').onclick = () => {
-    if (shots.some(Boolean) && !confirm(t('leaveConfirm'))) return;
-    show('home');
-  };
+  $('#btnBack').onclick = () => history.back();
   $('#btnRemote').onclick = openRemote;
   $('#btnRemoteClose').onclick = () => $('#remoteDlg').close();
   $('#btnSave').onclick = () => shareFile(false);
   $('#btnShare').onclick = () => shareFile(true);
-  $('#btnAgain').onclick = () => { shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3]; show('home'); };
+  $('#btnAgain').onclick = () => { skipConfirm = true; history.back(); };
 
   // 오디오는 사용자 터치 후에만 켜지는 브라우저가 많아서 첫 터치에 깨운다
   document.addEventListener('pointerdown', () => {
@@ -729,6 +784,8 @@
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+  history.replaceState({ s: 'home' }, '');
+  $('#ver').textContent = 'v' + APP_VERSION;
   applyText();
   renderSlots();
   loop();
