@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.1.1';
+  const APP_VERSION = '2.2.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -606,17 +606,29 @@
     if (stripURL) URL.revokeObjectURL(stripURL);
     stripURL = URL.createObjectURL(blob);
     $('#stripImg').src = stripURL;
-    const rows = $('#cutRows'); rows.innerHTML = '';
+    // 네컷 위에서 바로: 컷을 누르면 그 자리에 '다시 찍기 / 소품 조정'
+    const box = $('#cutHits'); box.innerHTML = '';
+    const { W, H, pad, top, gap } = STRIP, cw = W - pad * 2, ch = Math.round(cw * 3 / 4);
     shots.forEach((s, i) => {
-      const row = document.createElement('div'); row.className = 'cut-row';
-      const cv = document.createElement('canvas'); cv.width = 160; cv.height = 120;
-      const c = cv.getContext('2d'); c.drawImage(s.photo, 0, 0, 160, 120); drawProps(c, s.props, 160, 120, false);
-      const name = document.createElement('b'); name.textContent = t('cut', i + 1);
-      const r = document.createElement('button'); r.type = 'button'; r.className = 'chip'; r.textContent = t('retake');
-      r.onclick = () => { pendingIndices = [i]; updateStartButton(); renderSlots(); history.replaceState({ s: 'camera' }, ''); show('camera'); };
-      const a = document.createElement('button'); a.type = 'button'; a.className = 'chip'; a.textContent = t('adjust');
-      a.onclick = () => openEdit(i);
-      row.append(cv, name, r, a); rows.append(row);
+      const hit = document.createElement('div'); hit.className = 'cut-hit';
+      Object.assign(hit.style, { left: pad / W * 100 + '%', top: (top + i * (ch + gap)) / H * 100 + '%', width: cw / W * 100 + '%', height: ch / H * 100 + '%' });
+      const menu = document.createElement('div'); menu.className = 'cut-menu';
+      const r = document.createElement('button'); r.type = 'button'; r.textContent = t('retake');
+      r.onclick = (e) => { e.stopPropagation(); pendingIndices = [i]; updateStartButton(); renderSlots(); history.replaceState({ s: 'camera' }, ''); show('camera'); };
+      menu.append(r);
+      if (!theme.plain) {
+        const ad = document.createElement('button'); ad.type = 'button'; ad.textContent = t('adjust');
+        ad.onclick = (e) => { e.stopPropagation(); openEdit(i); };
+        menu.append(ad);
+      }
+      hit.append(menu);
+      hit.onclick = (e) => {
+        e.stopPropagation();
+        const was = hit.classList.contains('on');
+        box.querySelectorAll('.cut-hit').forEach((h) => h.classList.remove('on'));
+        if (!was) hit.classList.add('on');
+      };
+      box.append(hit);
     });
   }
   function shareFile(withTitle) {
@@ -971,6 +983,7 @@
     make($('#segFace'), [['off', t('off')], ['on', t('on')]], faceMode, (v) => { faceMode = v; store.set('face', v); if (v === 'on' && !theme.plain) loadFaceDetector(); });
     $('#optFace').hidden = theme.plain;
   }
+  document.addEventListener('click', () => { $$('#cutHits .cut-hit.on').forEach((h) => h.classList.remove('on')); });
   $('#btnBack').onclick = () => history.back();
   $('#btnRemote').onclick = openRemote;
   $('#btnRemoteClose').onclick = () => $('#remoteDlg').close();
