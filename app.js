@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.0.7';
+  const APP_VERSION = '2.1.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -28,6 +28,7 @@
   let timerSec = store.get('timer', 5);
   let soundMode = store.get('sound', 'mid');
   let facing = store.get('facing', 'user');
+  let faceMode = store.get('face', 'on');
   let frameColor = store.get('frameColor', 'white');
 
   // ---------- 문구 ----------
@@ -35,7 +36,7 @@
     ko: {
       appSub: '소품 보고 포즈 잡는 네컷', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', props4: '컷마다 새 소품 4종',
       start: '촬영 시작', stop: '멈추기', retakeN: (n) => `${n}컷 다시 찍기`,
-      camera: '카메라', front: '앞', rear: '뒤', timer: '타이머', sec: (s) => `${s}초`, kimchi: '소리 감지',
+      camera: '카메라', front: '앞', rear: '뒤', faceFollow: '얼굴 따라가기', on: '켜기', faceLoading: '얼굴 인식 준비 중…', faceCount: (n) => `얼굴 ${n}명`, faceFail: '얼굴 인식을 불러오지 못했어요. 소품은 정해진 자리에 나와요.', timer: '타이머', sec: (s) => `${s}초`, kimchi: '소리 감지',
       off: '끄기', low: '둔하게', mid: '보통', high: '민감',
       remote: '다른 폰으로 보기', back: '테마 선택',
       hintIdle: '시작하면 컷마다 새 소품이 나와요', hintPlain: '시작하면 4컷을 연달아 찍어요', hintRetake: (n) => `${n}컷만 다시 찍어요`,
@@ -57,7 +58,7 @@
     en: {
       appSub: 'Pose with the props, four cuts', frameColor: 'Frame color', pickTheme: 'Pick a theme', props4: '4 new props, one per cut',
       start: 'Start', stop: 'Stop', retakeN: (n) => `Retake cut ${n}`,
-      camera: 'Camera', front: 'Front', rear: 'Back', timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Sound trigger',
+      camera: 'Camera', front: 'Front', rear: 'Back', faceFollow: 'Face tracking', on: 'On', faceLoading: 'Loading face tracking…', faceCount: (n) => `${n} face${n > 1 ? 's' : ''}`, faceFail: "Couldn't load face tracking. Props will stay in place.", timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Sound trigger',
       off: 'Off', low: 'Low', mid: 'Mid', high: 'High',
       remote: 'Live view', back: 'Themes',
       hintIdle: 'A new prop pops up for every cut', hintPlain: 'Press start to take four shots in a row', hintRetake: (n) => `Retaking cut ${n}`,
@@ -155,7 +156,7 @@
     for (const s of ['home', 'camera', 'result', 'edit', 'combine']) $('#' + s).hidden = s !== name;
     window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
-    if (name === 'camera') { startCamera(); requestWakeLock(); } else if (!remote.active) { stopCamera(); releaseWakeLock(); }
+    if (name === 'camera') { startCamera(); requestWakeLock(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); } else if (!remote.active) { stopCamera(); releaseWakeLock(); }
   }
 
   // ---------- 문구 적용 ----------
@@ -221,6 +222,7 @@
     await preloadTheme(th);
     renderSlots();
     renderColors();
+    renderSegs();
     updateStartButton();
     history.pushState({ s: 'camera' }, '');
     show('camera');
@@ -310,6 +312,87 @@
   }
   function propsFor(i) { return shots[i] ? shots[i].props : theme.cuts[i]; }
 
+  // ---------- 얼굴 따라가기 (MediaPipe Face Detector, 폰 안에서만 처리) ----------
+  // 얼굴에 붙는 소품. 나머지(선물상자, 풍선, 말풍선 등)는 정해진 자리에 그대로 둔다.
+  const FACE_PROPS = new Set(['santaHat', 'antlers', 'redNose', 'earmuffs', 'partyHat', 'crown', 'catEars', 'dogEars', 'dogNose',
+    'bunnyEars', 'bearEars', 'mustache', 'bigGlasses', 'afro', 'halo', 'wing']);
+  // 테마 소품 위치를 정할 때 기준으로 삼은 얼굴 (카드 그림 속 얼굴): 얼굴 상자 가운데와 너비, 컷 비율 기준
+  const REF_FACE = { x: 0.5, y: 0.5, w: 0.22 };
+  const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+  const FACE_LIBS = ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1', 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'];
+  const face = { det: null, state: 'idle', list: [], lastSeen: 0, lastRun: 0 };
+  async function loadFaceDetector() {
+    if (face.state !== 'idle') return;
+    face.state = 'loading';
+    for (const base of FACE_LIBS) {
+      try {
+        const v = await import(base + '/vision_bundle.mjs');
+        const files = await v.FilesetResolver.forVisionTasks(base + '/wasm');
+        const opts = (delegate) => ({ baseOptions: { modelAssetPath: FACE_MODEL, delegate }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 });
+        try { face.det = await v.FaceDetector.createFromOptions(files, opts('GPU')); }
+        catch { face.det = await v.FaceDetector.createFromOptions(files, opts('CPU')); }
+        face.state = 'ready';
+        return;
+      } catch (e) { console.warn('face tracking', base, e); }
+    }
+    face.state = 'failed';
+    if (screen === 'camera') toast(t('faceFail'));
+  }
+  function faceActive() { return faceMode === 'on' && !theme.plain && face.list.length > 0; }
+  function updateFaces(now) {
+    if (window.__posepopFakeFaces) { face.list = window.__posepopFakeFaces; return; }   // 테스트용
+    if (faceMode !== 'on' || theme.plain || face.state !== 'ready' || !video.videoWidth) { face.list = []; return; }
+    if (now - face.lastRun < 66) return;
+    face.lastRun = now;
+    let res;
+    try { res = face.det.detectForVideo(video, now); } catch { return; }
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const [sx, sy, sw, sh] = coverRect(vw, vh, CUT_W / CUT_H);
+    const mirror = facing === 'user';
+    const toCut = (px, py) => { let x = (px - sx) / sw; const y = (py - sy) / sh; if (mirror) x = 1 - x; return { x, y }; };
+    const found = [];
+    for (const d of (res && res.detections) || []) {
+      const b = d.boundingBox; if (!b) continue;
+      const c = toCut(b.originX + b.width / 2, b.originY + b.height / 2);
+      if (c.x < -0.05 || c.x > 1.05 || c.y < -0.05 || c.y > 1.05) continue;
+      let roll = 0;
+      const k = d.keypoints;
+      if (k && k.length >= 2) {   // 두 눈을 이은 선의 기울기 = 고개 기울기
+        const e1 = toCut(k[0].x * vw, k[0].y * vh), e2 = toCut(k[1].x * vw, k[1].y * vh);
+        const L = e1.x < e2.x ? e1 : e2, R = e1.x < e2.x ? e2 : e1;
+        roll = Math.atan2((R.y - L.y) * CUT_H, (R.x - L.x) * CUT_W) * 180 / Math.PI;
+        if (Math.abs(roll) > 40) roll = 0;
+      }
+      found.push({ x: c.x, y: c.y, w: b.width / sw, roll });
+    }
+    found.sort((p, q) => q.w - p.w); found.length = Math.min(found.length, 4);   // 큰 얼굴 4명까지
+    found.sort((p, q) => p.x - q.x);
+    if (found.length) {
+      const same = face.list.length === found.length;
+      face.list = found.map((f, i) => {   // 떨림을 줄이도록 부드럽게 따라가기
+        const o = same ? face.list[i] : null; if (!o) return f;
+        const s = 0.55;
+        return { x: o.x + (f.x - o.x) * s, y: o.y + (f.y - o.y) * s, w: o.w + (f.w - o.w) * s, roll: o.roll + (f.roll - o.roll) * s };
+      });
+      face.lastSeen = now;
+    } else if (now - face.lastSeen > 600) face.list = [];
+  }
+  // 얼굴마다 소품을 붙인 배치 (얼굴이 없으면 원래 자리)
+  function livePropsFor(i) {
+    if (!faceActive()) return propsFor(i);
+    const ratio = CUT_H / CUT_W, out = [];
+    for (const pr of theme.cuts[i]) {
+      if (!FACE_PROPS.has(pr.p)) { out.push({ ...pr }); continue; }
+      const ox = (pr.x - REF_FACE.x) / REF_FACE.w, oy = (pr.y - REF_FACE.y) * ratio / REF_FACE.w, sc = pr.w / REF_FACE.w;
+      for (const f of face.list) {
+        const a = f.roll * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
+        const rx = ox * cos - oy * sin, ry = ox * sin + oy * cos;
+        out.push({ ...pr, x: f.x + rx * f.w, y: f.y + ry * f.w / ratio, w: sc * f.w, r: (pr.r || 0) + f.roll });
+      }
+    }
+    return out;
+  }
+
   function outlinedText(ctx, s, x, y, size, fill) {
     ctx.font = `900 ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.16; ctx.strokeStyle = '#fff'; ctx.strokeText(s, x, y);
@@ -320,7 +403,14 @@
     const W = PREV_W, H = PREV_H, ctx = pctx;
     const ok = drawVideo(ctx, W, H);
     const idx = shooting ? curCut : pendingIndices[0];
-    drawProps(ctx, propsFor(idx), W, H);
+    drawProps(ctx, livePropsFor(idx), W, H);
+    // 얼굴 따라가기 상태
+    if (faceMode === 'on' && !theme.plain && (face.state === 'loading' || face.list.length)) {
+      const label = face.state === 'loading' ? t('faceLoading') : t('faceCount', face.list.length);
+      ctx.save(); ctx.font = `400 20px ${FONT}`; const lw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(ctx, W - lw - 46, 14, lw + 32, 40, 20); ctx.fill();
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, W - lw / 2 - 30, 35); ctx.restore();
+    }
     // 컷 번호
     ctx.save();
     ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(ctx, 14, 14, 92, 40, 20); ctx.fill();
@@ -346,6 +436,7 @@
   function loop() {
     requestAnimationFrame(loop);
     readLevel();
+    if (screen === 'camera' || remote.active) updateFaces(performance.now());
     if (screen === 'camera' || remote.active) renderPreview();
     if (screen === 'camera') {
       const th = SOUND_MARGIN[soundMode] || METER_MAX;
@@ -406,7 +497,8 @@
   function capture(i) {
     const cv = document.createElement('canvas'); cv.width = CUT_W; cv.height = CUT_H;
     drawVideo(cv.getContext('2d'), CUT_W, CUT_H);
-    shots[i] = { photo: cv, props: shots[i] ? shots[i].props : clone(theme.cuts[i]) };
+    const props = faceActive() ? livePropsFor(i) : (shots[i] ? shots[i].props : clone(theme.cuts[i]));
+    shots[i] = { photo: cv, props: clone(props) };
     overlay.flash = performance.now() + 350;
     shutterSound();
   }
@@ -873,6 +965,8 @@
       if (wasOff !== (v === 'off')) { stopCamera(); startCamera(); }   // 마이크를 켜고 끄려면 다시 연결
     });
     make($('#segCam'), [['user', t('front')], ['environment', t('rear')]], facing, (v) => { facing = v; store.set('facing', v); stopCamera(); startCamera(); });
+    make($('#segFace'), [['off', t('off')], ['on', t('on')]], faceMode, (v) => { faceMode = v; store.set('face', v); if (v === 'on' && !theme.plain) loadFaceDetector(); });
+    $('#optFace').hidden = theme.plain;
   }
   $('#btnBack').onclick = () => history.back();
   $('#btnRemote').onclick = openRemote;
@@ -897,5 +991,5 @@
   loop();
 
   // 테스트용 훅
-  window.__posepop = { get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES };
+  window.__posepop = { get face() { return face; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES };
 })();
