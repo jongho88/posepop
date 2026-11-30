@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '1.6.1';
+  const APP_VERSION = '1.6.2';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -9,8 +9,8 @@
 
   const CUT_W = 1080, CUT_H = 810;          // 컷 1장 (4:3)
   const PREV_W = 720, PREV_H = 540;         // 미리보기
-  // 1200×3600 = 2×6인치 (600dpi). 위 여백 120, 양옆 84, 컷 1032×774(4:3), 컷 간격 30, 아래 글씨 294
-  const STRIP = { W: 1200, H: 3600, pad: 84, top: 120, gap: 30 };
+  // 1200×3600 = 2×6인치 (600dpi). 위 여백 236(=1cm), 양옆 104, 컷 992×744(4:3), 컷 간격 30, 아래 글씨 298
+  const STRIP = { W: 1200, H: 3600, pad: 104, top: 236, gap: 30 };
   // 소리 감지: 주변 소음(기준)보다 몇 dB 더 커져야 찍을지. 6dB ≈ 소리 크기 2배
   //   민감 +8dB (말소리 정도) / 보통 +16dB (크게 말하기) / 둔하게 +26dB (소리 지르기)
   const SOUND_MARGIN = { high: 8, mid: 16, low: 26 };
