@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.3.2';
+  const APP_VERSION = '2.4.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -111,7 +111,7 @@
     return img;
   }
   function preloadTheme(th) {
-    const names = new Set(th.cuts.flat().map((p) => p.p).concat(th.icon ? [th.icon] : []));
+    const names = new Set(th.cuts.flat().map((p) => p.p).concat(th.icon ? [th.icon] : [], th.decor || []));
     return Promise.all([...names].map((n) => { const im = propImg(n); return im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }); }));
   }
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -233,6 +233,7 @@
     shots = [null, null, null, null];
     pendingIndices = [0, 1, 2, 3];
     sessionDate = new Date();
+    scatterDecor();
     await preloadTheme(th);
     renderSlots();
     renderColors();
@@ -324,7 +325,29 @@
     ctx.restore();
     return true;
   }
-  function propsFor(i) { return shots[i] ? shots[i].props : theme.cuts[i]; }
+  // ---------- 장식 흩뿌리기: 컷마다 작은 장식을 가장자리 쪽 무작위 자리에 (얼굴 자리와 기존 소품은 피해서) ----------
+  let decor = [[], [], [], []];
+  function scatterDecor() {
+    decor = [0, 1, 2, 3].map((i) => {
+      const kinds = theme.decor || [];
+      if (!kinds.length) return [];
+      const placed = [], fixed = theme.cuts[i];
+      const n = 3 + Math.floor(Math.random() * 3);   // 3~5개
+      for (let tries = 0; placed.length < n && tries < 200; tries++) {
+        const x = 0.05 + Math.random() * 0.9, y = 0.06 + Math.random() * 0.88;
+        if (Math.abs(x - 0.5) < 0.27 && y > 0.12) continue;                         // 가운데(얼굴 자리)는 비우기
+        const near = (p, gap) => Math.hypot((p.x - x), (p.y - y) * 0.75) < gap;
+        if (fixed.some((p) => near(p, p.w * 0.6 + 0.06))) continue;                  // 원래 소품과 겹치지 않게
+        if (placed.some((p) => near(p, 0.12))) continue;                              // 장식끼리 붙지 않게
+        const kind = kinds[Math.floor(Math.random() * kinds.length)];
+        const size = (0.05 + Math.random() * 0.04) * (kind === 'confetti' ? 1.6 : 1);   // 꽃가루는 조각이 작아서 조금 크게
+        placed.push({ p: kind, x, y, w: size, r: Math.round(Math.random() * 60 - 30) });
+      }
+      return placed;
+    });
+  }
+  function baseProps(i) { return theme.cuts[i].concat(decor[i] || []); }
+  function propsFor(i) { return shots[i] ? shots[i].props : baseProps(i); }
 
   // ---------- 얼굴 따라가기 (MediaPipe Face Detector, 폰 안에서만 처리) ----------
   // 얼굴에 붙는 소품. 나머지(선물상자, 풍선, 말풍선 등)는 정해진 자리에 그대로 둔다.
@@ -395,7 +418,7 @@
   function livePropsFor(i) {
     if (!faceActive()) return propsFor(i);
     const ratio = CUT_H / CUT_W, out = [];
-    for (const pr of theme.cuts[i]) {
+    for (const pr of baseProps(i)) {
       if (!FACE_PROPS.has(pr.p)) { out.push({ ...pr }); continue; }
       const ox = (pr.x - REF_FACE.x) / REF_FACE.w, oy = (pr.y - REF_FACE.y) * ratio / REF_FACE.w, sc = pr.w / REF_FACE.w;
       for (const f of face.list) {
@@ -511,7 +534,7 @@
   function capture(i) {
     const cv = document.createElement('canvas'); cv.width = CUT_W; cv.height = CUT_H;
     drawVideo(cv.getContext('2d'), CUT_W, CUT_H);
-    const props = faceActive() ? livePropsFor(i) : (shots[i] ? shots[i].props : clone(theme.cuts[i]));
+    const props = faceActive() ? livePropsFor(i) : (shots[i] ? shots[i].props : clone(baseProps(i)));
     shots[i] = { photo: cv, props: clone(props) };
     overlay.flash = performance.now() + 350;
     shutterSound();
@@ -544,7 +567,8 @@
     const missing = [0, 1, 2, 3].filter((i) => !shots[i]);
     pendingIndices = missing.length ? missing : [0, 1, 2, 3];
     updateStartButton(); renderSlots();
-    if (!abortShoot && !missing.length) { await buildResult(); history.replaceState({ s: 'result' }, ''); show('result'); }
+    if (!abortShoot && !missing.length) { scatterDecor();   // 다음에 다시 찍을 때는 새 자리에
+      await buildResult(); history.replaceState({ s: 'result' }, ''); show('result'); }
   }
 
   // ---------- 3. 결과 ----------
@@ -816,7 +840,7 @@
       case 'bigger': if (pr) pr.w = Math.min(1.4, pr.w * 1.12); break;
       case 'rotL': if (pr) pr.r = (pr.r || 0) - 8; break;
       case 'rotR': if (pr) pr.r = (pr.r || 0) + 8; break;
-      case 'reset': s.props = clone(theme.cuts[edit.i]); edit.sel = 0; break;
+      case 'reset': s.props = clone(baseProps(edit.i)); edit.sel = 0; break;
     }
     renderEdit();
   }));

@@ -205,6 +205,23 @@
       (lang === 'ko' ? text(110, 100, 34, '#fff', '우리 가족') : text(110, 100, 36, '#fff', 'Family')) +
       `<ellipse cx="54" cy="46" rx="14" ry="9" fill="#fff" opacity=".45" transform="rotate(-30 54 46)"/>`) },
 
+    sparkle: { w: 100, h: 100, svg: () => sticker(100, 100,
+      `<path fill="${C.yellow}" d="M50 8 C55 38 62 45 92 50 C62 55 55 62 50 92 C45 62 38 55 8 50 C38 45 45 38 50 8 Z"/>`, '', 12, 3.5) },
+
+    star: { w: 100, h: 96, svg: () => sticker(100, 96,
+      `<path fill="${C.yellow}" d="M50 8 L61 36 L91 37 L67 55 L76 85 L50 68 L24 85 L33 55 L9 37 L39 36 Z"/>`, '', 12, 3.5) },
+
+    confetti: { w: 120, h: 100, svg: () => sticker(120, 100,
+      `<rect fill="${C.red}" x="14" y="20" width="26" height="12" rx="5" transform="rotate(-25 27 26)"/>` +
+      `<rect fill="${C.blue}" x="66" y="12" width="26" height="12" rx="5" transform="rotate(30 79 18)"/>` +
+      `<circle fill="${C.yellow}" cx="58" cy="60" r="9"/>` +
+      `<rect fill="${C.lavender}" x="78" y="66" width="24" height="12" rx="5" transform="rotate(-15 90 72)"/>` +
+      `<circle fill="${C.mint}" cx="26" cy="74" r="8"/>`, '', 10, 3) },
+
+    pawPrint: { w: 100, h: 100, svg: () => sticker(100, 100,
+      `<ellipse fill="${C.brown}" cx="50" cy="64" rx="22" ry="19"/>` +
+      [[24, 38], [40, 22], [60, 22], [76, 38]].map(([x, y]) => `<circle fill="${C.brown}" cx="${x}" cy="${y}" r="9"/>`).join(''), '', 10, 3.5) },
+
     smallHeart: { w: 100, h: 92, svg: () => sticker(100, 92,
       `<path fill="${C.pink}" d="M50 84 C18 62 6 46 6 30 C6 16 17 8 29 8 C39 8 46 14 50 22 C54 14 61 8 71 8 C83 8 94 16 94 30 C94 46 82 62 50 84 Z"/>`, '', 12, 3.5) },
   };
@@ -213,7 +230,7 @@
   // cuts: 컷 1~4의 소품 배치
   const THEMES = [
     {
-      id: 'christmas', bg: '#dff3e8', accent: '#e46a6a', pattern: 'snow',
+      id: 'christmas', bg: '#dff3e8', accent: '#e46a6a', pattern: 'snow', decor: ['snowflake', 'snowflake', 'sparkle'],
       title: { ko: '메리 크리스마스', en: 'Merry Christmas' }, name: { ko: '크리스마스', en: 'Christmas' },
       icon: 'santaHat',
       cuts: [
@@ -224,7 +241,7 @@
       ],
     },
     {
-      id: 'birthday', bg: '#fde4ec', accent: '#e46a6a', pattern: 'confetti',
+      id: 'birthday', bg: '#fde4ec', accent: '#e46a6a', pattern: 'confetti', decor: ['confetti', 'sparkle', 'star'],
       title: { ko: '생일 축하해!', en: 'Happy Birthday!' }, name: { ko: '생일 파티', en: 'Birthday' },
       icon: 'cake',
       cuts: [
@@ -235,7 +252,7 @@
       ],
     },
     {
-      id: 'animals', bg: '#fff3d6', accent: '#c8a07a', pattern: 'paws',
+      id: 'animals', bg: '#fff3d6', accent: '#c8a07a', pattern: 'paws', decor: ['pawPrint', 'pawPrint', 'sparkle'],
       title: { ko: '동물 친구들', en: 'Animal Friends' }, name: { ko: '동물 친구', en: 'Animals' },
       icon: 'bearPaw',
       cuts: [
@@ -246,7 +263,7 @@
       ],
     },
     {
-      id: 'silly', bg: '#ece6fb', accent: '#8b6fd6', pattern: 'stars',
+      id: 'silly', bg: '#ece6fb', accent: '#8b6fd6', pattern: 'stars', decor: ['star', 'sparkle', 'confetti'],
       title: { ko: '엽기 네컷', en: 'Silly Faces' }, name: { ko: '엽기 얼굴', en: 'Silly Faces' },
       icon: 'mustache',
       cuts: [
@@ -257,7 +274,7 @@
       ],
     },
     {
-      id: 'church', bg: '#e3effb', accent: '#e0a53b', pattern: 'hearts',
+      id: 'church', bg: '#e3effb', accent: '#e0a53b', pattern: 'hearts', decor: ['smallHeart', 'sparkle', 'smallHeart'],
       title: { ko: '은혜로운 우리', en: 'Blessed Together' }, name: { ko: '교회·가족 행사', en: 'Church & Family' },
       icon: 'dove',
       cuts: [
