@@ -189,3 +189,6 @@ body { padding-top: 0; }
 /* 소품 조정 도구: 아이콘 한 줄, 맨 끝 코랄 체크가 '완료' */
 .tools button { display: grid; place-items: center; height: 48px; padding: 0; color: var(--ink); }
 .tools button.done { background: var(--primary); color: #fff; }
+
+/* 테마 목록 위 여백 */
+#home .themes { margin-top: 8px; }
