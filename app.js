@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.2.5';
+  const APP_VERSION = '2.3.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -118,6 +118,15 @@
   // 컷 메뉴 아이콘 (선 아이콘, 소품 조정은 Lucide 'wand-sparkles' ISC 라이선스)
   const svgIcon = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON_RETAKE = svgIcon('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M15.2 15.5a3.4 3.4 0 1 1-.5-4.2"/><path d="M15 9.6v1.9h-1.9"/>');
+  // 소품 조정 도구 아이콘 (Lucide, ISC 라이선스)
+  const EDIT_ICONS = {
+    smaller: svgIcon('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>'),
+    bigger: svgIcon('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>'),
+    rotL: svgIcon('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
+    rotR: svgIcon('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+    reset: svgIcon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>'),
+    done: svgIcon('<path d="M20 6 9 17l-5-5"/>'),
+  };
   const ICON_ADJUST = svgIcon('<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>');
   function frameHex(th = theme) {
     if (!th.plain) return th.bg;
@@ -178,11 +187,10 @@
     $('#btnPickL').textContent = t('pickLeft');
     $('#btnPickR').textContent = t('pickRight');
     $('#btnCombineSave').textContent = t('combineSave');
-    $('#btnAgain').textContent = t('again');
-    $('#btnEditDone').textContent = t('done');
+    $('#btnEditDone').setAttribute('aria-label', t('done')); $('#btnEditDone').title = t('done');
     $('#btnRemoteClose').textContent = t('close');
     renderSegs();
-    $$('[data-edit]').forEach((b) => { b.textContent = t(b.dataset.edit); });
+    $$('[data-edit]').forEach((b) => { b.setAttribute('aria-label', t(b.dataset.edit)); b.title = t(b.dataset.edit); });
     updateStartButton();
     renderThemes();
     renderColors();
@@ -998,7 +1006,6 @@
   $('#btnSave').onclick = () => shareFile(false);
   $('#btnShare').onclick = () => shareFile(true);
   $('#btnPrint').onclick = () => openCombine('both');
-  $('#btnAgain').onclick = () => { skipConfirm = true; history.back(); };
 
   // 오디오는 사용자 터치 후에만 켜지는 브라우저가 많아서 첫 터치에 깨운다
   document.addEventListener('pointerdown', () => {
@@ -1008,6 +1015,8 @@
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+  $$('[data-edit]').forEach((b) => { b.innerHTML = EDIT_ICONS[b.dataset.edit]; });
+  $('#btnEditDone').innerHTML = EDIT_ICONS.done;
   history.replaceState({ s: 'home' }, '');
   $('#ver').textContent = 'v' + APP_VERSION;
   applyText();
