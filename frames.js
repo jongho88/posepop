@@ -74,9 +74,9 @@
     }
   }
   const doodle = {
-    bg: '#fffdf8', colors: DOODLE_COLORS,
+    bg: '#fffdf8', colors: DOODLE_COLORS, bgs: ['#fffdf8', '#fde9e4', '#fdf3cf', '#e3f3e6', '#e2eefb'],
     shape(ctx, i, x, y, w, h) { const p = blobPts(i, x, y, w, h); ctx.moveTo(p[0][0], p[0][1]); p.forEach(([a, b]) => ctx.lineTo(a, b)); ctx.closePath(); },
-    page(ctx, W, H) { ctx.fillStyle = this.bg; ctx.fillRect(0, 0, W, H); },
+    page(ctx, W, H, S) { ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H); },
     back(ctx, i, r) {
       const { x, y, w, h, k } = r, col = DOODLE_COLORS[i];
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -146,11 +146,11 @@
   }
   const COMIC_TEXT = { ko: ['찰칵!', '귀여워!!', '최고야', '사랑해!'], en: ['Snap!', 'So cute!!', 'Best!', 'Love ya!'] };
   const comic = {
-    bg: '#fff1a6', colors: ['#f06d8f', '#222', '#ffd84a', '#7cc6f0'],
+    bg: '#fff1a6', bgs: ['#fff1a6', '#ffd6e2', '#c9f0dc', '#cde8fb', '#e2d8fb'], colors: ['#f06d8f', '#222', '#ffd84a', '#7cc6f0'],
     shape(ctx, i, x, y, w, h) { ctx.rect(x, y, w, h); },
-    page(ctx, W, H) {
-      ctx.fillStyle = this.bg; ctx.fillRect(0, 0, W, H);
-      ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = '#f5c400';   // 망점 무늬
+    page(ctx, W, H, S) {
+      ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.globalAlpha = 0.07; ctx.fillStyle = '#000';   // 망점 무늬
       for (let yy = 20; yy < H; yy += 34) for (let xx = (yy / 34 % 2) * 17 + 10; xx < W; xx += 34) { ctx.beginPath(); ctx.arc(xx, yy, 4, 0, 7); ctx.fill(); }
       ctx.restore();
     },
@@ -218,14 +218,14 @@
     else rrect(ctx, x + w * insetX * 1.5, y + h * insetY, w - w * insetX * 3, h - h * insetY * 2.3, w * 0.02);
   }
   const floral = {
-    bg: '#d9cff0', colors: ['#d9cff0', '#fbf7ec', '#e9a7b8', '#b9cfa4'],
+    bg: '#d9cff0', bgs: ['#d9cff0', '#f3d3dc', '#d3e6cc', '#cfe0f2', '#efe3cf'], colors: ['#d9cff0', '#fbf7ec', '#e9a7b8', '#b9cfa4'],
     shape(ctx, i, x, y, w, h) { stampWindow(ctx, i, x, y, w, h, 0.07, 0.09); },
-    page(ctx, W, H) { ctx.fillStyle = this.bg; ctx.fillRect(0, 0, W, H); },
-    back(ctx, i, r) {
+    page(ctx, W, H, S) { ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H); },
+    back(ctx, i, r, S) {
       const { x, y, w, h, k } = r;
       ctx.save(); ctx.shadowColor = 'rgba(74,63,85,.15)'; ctx.shadowBlur = 14 * k; ctx.shadowOffsetY = 4 * k;
       ctx.fillStyle = '#fbf7ec'; ctx.fillRect(x - 14 * k, y - 10 * k, w + 28 * k, h + 20 * k); ctx.restore();
-      perforate(ctx, x - 14 * k, y - 10 * k, w + 28 * k, h + 20 * k, this.bg, 9 * k);
+      perforate(ctx, x - 14 * k, y - 10 * k, w + 28 * k, h + 20 * k, S.bg, 9 * k);
       ctx.save(); ctx.beginPath(); ctx.rect(x + 4 * k, y + 8 * k, w - 8 * k, h - 16 * k); ctx.setLineDash([3 * k, 7 * k]); ctx.lineWidth = 3 * k; ctx.strokeStyle = 'rgba(74,63,85,.45)'; ctx.stroke(); ctx.restore();
       ctx.save(); ctx.beginPath(); this.shape(ctx, i, x, y, w, h); ctx.fillStyle = '#e4dcf6'; ctx.fill(); ctx.restore();
     },
@@ -285,9 +285,9 @@
   }
   const CHERRY_SPOTS = [[0.06, 0.12], [0.2, 0.04], [0.82, 0.05], [0.95, 0.2], [0.04, 0.55], [0.96, 0.6], [0.08, 0.93], [0.3, 0.96], [0.7, 0.95], [0.93, 0.92], [0.5, 0.03]];
   const cherryFrame = {
-    bg: '#e7c3d6', colors: ['#e7c3d6', '#e5535f', '#fff', '#f6d77a'],
+    bg: '#e7c3d6', bgs: ['#e7c3d6', '#f6d4cf', '#d7e9d2', '#d4e3f3', '#f4ead7'], colors: ['#e7c3d6', '#e5535f', '#fff', '#f6d77a'],
     shape(ctx, i, x, y, w, h) { stampWindow(ctx, i, x, y, w, h, 0.07, 0.09); },
-    page(ctx, W, H) { ctx.fillStyle = this.bg; ctx.fillRect(0, 0, W, H); },
+    page(ctx, W, H, S) { ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H); },
     back(ctx, i, r) {
       const { x, y, w, h, k } = r;
       ctx.fillStyle = '#fffaf1'; ctx.fillRect(x - 12 * k, y - 10 * k, w + 24 * k, h + 20 * k);
@@ -340,10 +340,10 @@
     ctx.closePath(); fillStroke(ctx, fill, 5 * k); face(ctx, 0, s * 0.08, s * 0.45); ctx.restore();
   }
   const scrap = {
-    bg: '#f7edd9', colors: ['#f6b3a9', '#a9d3f0', '#f9da7d', '#bde0b2'],
+    bg: '#f7edd9', bgs: ['#f7edd9', '#fbe3e3', '#e4f0df', '#e1ecf7', '#ffffff'], colors: ['#f6b3a9', '#a9d3f0', '#f9da7d', '#bde0b2'],
     shape(ctx, i, x, y, w, h) { rrect(ctx, x + w * 0.05, y + h * 0.065, w * 0.9, h * 0.87, w * 0.015); },
-    page(ctx, W, H) {
-      ctx.fillStyle = this.bg; ctx.fillRect(0, 0, W, H);
+    page(ctx, W, H, S) {
+      ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(160,130,90,.18)';
       for (let yy = 24; yy < H; yy += 48) for (let xx = 24; xx < W; xx += 48) { ctx.beginPath(); ctx.arc(xx, yy, 3, 0, 7); ctx.fill(); }
     },
@@ -377,10 +377,10 @@
 
   // ---------- 6. 필름 ----------
   const film = {
-    bg: '#1f1c22', colors: ['#1f1c22', '#f3efe6', '#ff9d4d', '#555'],
+    bg: '#1f1c22', bgs: ['#1f1c22', '#2a3550', '#4a3427', '#26402f', '#5a2730'], colors: ['#1f1c22', '#f3efe6', '#ff9d4d', '#555'],
     shape(ctx, i, x, y, w, h) { rrect(ctx, x, y, w, h, Math.max(2, w * 0.006)); },
-    page(ctx, W, H) {
-      ctx.fillStyle = this.bg; ctx.fillRect(0, 0, W, H);
+    page(ctx, W, H, S) {
+      ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#f3efe6';
       for (let yy = 30; yy < H - 30; yy += 92) { ctx.beginPath(); rrect(ctx, 34, yy, 40, 56, 9); rrect(ctx, W - 74, yy, 40, 56, 9); ctx.fill(); }
     },
