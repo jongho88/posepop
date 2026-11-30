@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '1.8.0';
+  const APP_VERSION = '1.9.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -208,7 +208,7 @@
         if (th.plain) {   // 프레임만: 색 테두리 안에 사진 자리
           c.fillStyle = frameHex(th); c.fillRect(0, 0, 400, 300);
           c.save(); roundRect(c, 28, 28, 344, 244, 14); c.clip(); c.translate(28, 28); c.scale(344 / 400, 244 / 300); drawDummy(c, 400, 300, '#efe6f3'); c.restore();
-          c.strokeStyle = 'rgba(74,63,85,.15)'; c.lineWidth = 2; c.strokeRect(1, 1, 398, 298);
+          c.strokeStyle = 'rgba(34,29,41,.15)'; c.lineWidth = 2; c.strokeRect(1, 1, 398, 298);
         } else { drawDummy(c, 400, 300, th.bg); drawProps(c, th.cuts[0], 400, 300); }
       });
     }
@@ -331,7 +331,7 @@
     if (!shooting && ok) {
       const msg = pendingIndices.length === 1 ? t('hintRetake', pendingIndices[0] + 1) : t(theme.plain ? 'hintPlain' : 'hintIdle');
       ctx.font = `800 22px ${FONT}`; const tw = ctx.measureText(msg).width;
-      ctx.fillStyle = 'rgba(74,63,85,.72)'; roundRect(ctx, W / 2 - tw / 2 - 16, H - 58, tw + 32, 40, 20); ctx.fill();
+      ctx.fillStyle = 'rgba(34,29,41,.72)'; roundRect(ctx, W / 2 - tw / 2 - 16, H - 58, tw + 32, 40, 20); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, H - 38);
     }
     const now = performance.now();
@@ -352,7 +352,7 @@
       const on = micOK && soundMode !== 'off';
       $('#meterWrap').style.opacity = on ? 1 : 0.35;
       $('#meterBar').style.width = on ? Math.min(100, level / METER_MAX * 100) + '%' : '0%';
-      $('#meterBar').style.background = on && level > th ? '#f4877f' : '#8fd3a8';
+      $('#meterBar').style.background = on && level > th ? '#FF6F61' : '#8fd3a8';
       $('#meterLine').style.left = (th / METER_MAX * 100) + '%';
     }
   }
@@ -505,6 +505,7 @@
   async function buildResult() {
     if (shots.some((s) => !s)) return;
     await preloadTheme(theme);
+    try { await document.fonts.ready; } catch { /* 지원 안 함 */ }
     stripCanvas = composeStrip();
     const blob = await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92));
     const d = sessionDate;
@@ -631,7 +632,7 @@
       const def = PROPS[pr.p], w = pr.w * CUT_W, h = w * def.h / def.w;
       ectx.save(); ectx.translate(pr.x * CUT_W, pr.y * CUT_H); ectx.rotate((pr.r || 0) * Math.PI / 180);
       ectx.setLineDash([16, 12]); ectx.lineWidth = 5; ectx.strokeStyle = '#fff'; ectx.strokeRect(-w / 2 - 10, -h / 2 - 10, w + 20, h + 20);
-      ectx.setLineDash([16, 12]); ectx.lineDashOffset = 14; ectx.strokeStyle = '#f4877f'; ectx.strokeRect(-w / 2 - 10, -h / 2 - 10, w + 20, h + 20);
+      ectx.setLineDash([16, 12]); ectx.lineDashOffset = 14; ectx.strokeStyle = '#FF6F61'; ectx.strokeRect(-w / 2 - 10, -h / 2 - 10, w + 20, h + 20);
       ectx.restore();
     }
   }
