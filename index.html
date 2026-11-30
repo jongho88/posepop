@@ -17,7 +17,7 @@
 <body>
 <header class="top">
   <div class="logo"><span class="logo-mark">Pose<b>Pop</b></span><span class="logo-sub"><span data-t="appSub"></span> · <span id="ver"></span></span></div>
-  <button id="btnLang" class="chip" type="button"></button>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="ko" aria-label="한국어">🇰🇷</button><button type="button" data-lang="en" aria-label="English">🇺🇸</button></div>
 </header>
 
 <main>
@@ -33,17 +33,15 @@
     <div id="slots" class="slots"></div>
     <div class="colors" hidden></div>
     <div class="meter" id="meterWrap"><span data-t="kimchi"></span><div class="meter-track"><div id="meterBar"></div><div id="meterLine"></div></div></div>
-    <button id="btnStart" class="big primary" type="button"></button>
-    <div class="row">
-      <button id="btnFlip" class="chip" type="button"></button>
-      <label class="chip sel"><span data-t="timer"></span>
-        <select id="selTimer"><option value="3"></option><option value="5"></option><option value="10"></option></select></label>
-      <label class="chip sel"><span data-t="kimchi"></span>
-        <select id="selSound"><option value="off"></option><option value="low"></option><option value="mid"></option><option value="high"></option></select></label>
+    <button id="btnStart" class="shutter" type="button"><span class="dot"></span><span class="label"></span></button>
+    <div class="panel">
+      <div class="opt"><span data-t="timer"></span><div class="seg" id="segTimer"></div></div>
+      <div class="opt"><span data-t="kimchi"></span><div class="seg" id="segSound"></div></div>
+      <div class="opt"><span data-t="camera"></span><div class="seg" id="segCam"></div></div>
     </div>
-    <div class="row">
-      <button id="btnRemote" class="chip" type="button"></button>
-      <button id="btnBack" class="chip ghost" type="button"></button>
+    <div class="links">
+      <button id="btnRemote" class="link-btn" type="button"></button>
+      <button id="btnBack" class="link-btn" type="button"></button>
     </div>
   </section>
 
@@ -51,25 +49,25 @@
   <section id="result" class="screen" hidden>
     <div class="strip-wrap"><img id="stripImg" alt="PosePop"></div>
     <div class="colors" hidden></div>
-    <button id="btnSave" class="big primary" type="button"></button>
+    <button id="btnSave" class="big dark" type="button"></button>
     <p class="hint" data-t="saveHint"></p>
-    <button id="btnShare" class="big" type="button"></button>
+    <button id="btnShare" class="big outline" type="button"></button>
     <div id="cutRows" class="cut-rows"></div>
-    <button id="btnAgain" class="chip ghost wide" type="button"></button>
+    <button id="btnAgain" class="link-btn wide" type="button"></button>
   </section>
 
   <!-- 4. 소품 조정 -->
   <section id="edit" class="screen" hidden>
     <p class="hint" data-t="editTitle"></p>
     <div class="stage"><canvas id="editCanvas" width="1080" height="810"></canvas></div>
-    <div class="row">
-      <button class="chip" data-edit="smaller" type="button"></button>
-      <button class="chip" data-edit="bigger" type="button"></button>
-      <button class="chip" data-edit="rotL" type="button">⟲</button>
-      <button class="chip" data-edit="rotR" type="button">⟳</button>
-      <button class="chip ghost" data-edit="reset" type="button"></button>
+    <div class="tools">
+      <button data-edit="smaller" type="button"></button>
+      <button data-edit="bigger" type="button"></button>
+      <button data-edit="rotL" type="button"></button>
+      <button data-edit="rotR" type="button"></button>
+      <button data-edit="reset" type="button"></button>
     </div>
-    <button id="btnEditDone" class="big primary" type="button"></button>
+    <button id="btnEditDone" class="big dark" type="button"></button>
   </section>
 </main>
 

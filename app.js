@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const CFG = window.POSEPOP_CONFIG || {};
   const $ = (s) => document.querySelector(s);
@@ -29,49 +29,47 @@
   const TEXT = {
     ko: {
       appSub: '소품 보고 포즈 잡는 네컷', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', props4: '컷마다 새 소품 4종',
-      start: '📸 촬영 시작', stop: '■ 멈추기', retakeN: (n) => `📸 ${n}컷 다시 찍기`,
-      flip: '🔄 카메라 전환', timer: '타이머', sec: (s) => `${s}초`, kimchi: '김치 감지',
-      off: '끄기', low: '둔하게', mid: '보통', high: '민감하게',
-      remote: '📺 다른 폰으로 보기', back: '← 테마',
+      start: '촬영 시작', stop: '멈추기', retakeN: (n) => `${n}컷 다시 찍기`,
+      camera: '카메라', front: '앞', rear: '뒤', timer: '타이머', sec: (s) => `${s}초`, kimchi: '김치 감지',
+      off: '끄기', low: '둔하게', mid: '보통', high: '민감',
+      remote: '다른 폰으로 보기', back: '테마 선택',
       hintIdle: '시작하면 컷마다 새 소품이 나와요', hintPlain: '시작하면 4컷을 연달아 찍어요', hintRetake: (n) => `${n}컷만 다시 찍어요`,
       kimchiShout: '김치!', cutLabel: (i) => `${i} / 4`,
       camError: '카메라를 켤 수 없어요. 설정 > Safari > 카메라에서 허용해 주세요.',
       micDenied: '마이크 권한이 없어 김치 감지는 꺼져요. 카운트다운으로 찍어요.',
-      save: '⬇ 사진 앱에 저장', saveHint: '공유 메뉴가 뜨면 ‘이미지 저장’을 누르세요. 위 사진을 길게 눌러도 저장돼요.',
-      share: '📤 공유하기', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
+      save: '사진 앱에 저장', saveHint: '공유 메뉴가 뜨면 ‘이미지 저장’을 누르세요. 위 사진을 길게 눌러도 저장돼요.',
+      share: '공유하기', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
       editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
-      smaller: '－ 작게', bigger: '＋ 크게', reset: '원래대로', done: '완료',
+      smaller: '작게', bigger: '크게', rotL: '왼쪽 회전', rotR: '오른쪽 회전', reset: '원래대로', done: '완료',
       remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드',
       remoteHow: '다른 폰 카메라로 QR코드를 찍으세요. 두 폰 모두 같은 와이파이에 연결해 주세요.',
-      remoteWaiting: '다른 폰을 기다리는 중…', remoteConnected: (n) => `✅ ${n}대 연결됨`,
+      remoteWaiting: '다른 폰을 기다리는 중…', remoteConnected: (n) => `${n}대 연결됨`,
       remoteReconnect: '중계 서버에 다시 연결하는 중…',
       remoteNeedSetup: '아직 중계 서버 주소가 없어요. config.js에 Cloudflare 주소를 넣어주세요 (README 참고).',
       close: '닫기', leaveConfirm: '찍은 사진이 사라져요. 테마 화면으로 갈까요?',
       saved: '저장 메뉴를 열었어요', downloaded: '이미지를 내려받았어요', shareFail: '공유할 수 없는 환경이에요. 사진을 길게 눌러 저장해 주세요.',
-      langBtn: 'EN',
     },
     en: {
       appSub: 'Pose with the props, four cuts', frameColor: 'Frame color', pickTheme: 'Pick a theme', props4: '4 new props, one per cut',
-      start: '📸 Start', stop: '■ Stop', retakeN: (n) => `📸 Retake cut ${n}`,
-      flip: '🔄 Flip camera', timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Say cheese',
-      off: 'Off', low: 'Low', mid: 'Normal', high: 'High',
-      remote: '📺 View on another phone', back: '← Themes',
+      start: 'Start', stop: 'Stop', retakeN: (n) => `Retake cut ${n}`,
+      camera: 'Camera', front: 'Front', rear: 'Back', timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Say cheese',
+      off: 'Off', low: 'Low', mid: 'Mid', high: 'High',
+      remote: 'Live view', back: 'Themes',
       hintIdle: 'A new prop pops up for every cut', hintPlain: 'Press start to take four shots in a row', hintRetake: (n) => `Retaking cut ${n}`,
       kimchiShout: 'Cheese!', cutLabel: (i) => `${i} / 4`,
       camError: "Can't open the camera. Allow it in Settings > Safari > Camera.",
       micDenied: 'No microphone access, so “say cheese” is off. The countdown will take the photo.',
-      save: '⬇ Save to Photos', saveHint: 'In the share menu, tap “Save Image”. You can also long-press the photo above.',
-      share: '📤 Share', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
+      save: 'Save to Photos', saveHint: 'In the share menu, tap “Save Image”. You can also long-press the photo above.',
+      share: 'Share', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
       editTitle: 'Drag props to move them. Use two fingers to resize and rotate.',
-      smaller: '－ Smaller', bigger: '＋ Bigger', reset: 'Reset', done: 'Done',
+      smaller: 'Smaller', bigger: 'Bigger', rotL: 'Rotate L', rotR: 'Rotate R', reset: 'Reset', done: 'Done',
       remoteTitle: 'View on another phone', remoteCode: 'Room code',
       remoteHow: 'Scan the QR code with the other phone. Both phones should be on the same Wi-Fi.',
-      remoteWaiting: 'Waiting for the other phone…', remoteConnected: (n) => `✅ ${n} connected`,
+      remoteWaiting: 'Waiting for the other phone…', remoteConnected: (n) => `${n} connected`,
       remoteReconnect: 'Reconnecting to the relay server…',
       remoteNeedSetup: 'The relay server address is not set yet. Put your Cloudflare address in config.js (see README).',
       close: 'Close', leaveConfirm: 'Your photos will be discarded. Go back to themes?',
       saved: 'Save menu opened', downloaded: 'Image downloaded', shareFail: "Sharing isn't available here. Long-press the photo to save it.",
-      langBtn: '한국어',
     },
   };
   const t = (k, ...a) => { const v = TEXT[lang][k]; return typeof v === 'function' ? v(...a) : v; };
@@ -159,8 +157,7 @@
   function applyText() {
     document.documentElement.lang = lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-    $('#btnLang').textContent = t('langBtn');
-    $('#btnFlip').textContent = t('flip');
+    $$('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
     $('#btnRemote').textContent = t('remote');
     $('#btnBack').textContent = t('back');
     $('#btnSave').textContent = t('save');
@@ -168,11 +165,8 @@
     $('#btnAgain').textContent = t('again');
     $('#btnEditDone').textContent = t('done');
     $('#btnRemoteClose').textContent = t('close');
-    $$('#selTimer option').forEach((o) => { o.textContent = t('sec', o.value); });
-    $$('#selSound option').forEach((o) => { o.textContent = t(o.value); });
-    $$('[data-edit]').forEach((b) => { if (!b.dataset.edit.startsWith('rot')) b.textContent = t(b.dataset.edit); });
-    $('#selTimer').value = String(timerSec);
-    $('#selSound').value = soundMode;
+    renderSegs();
+    $$('[data-edit]').forEach((b) => { b.textContent = t(b.dataset.edit); });
     updateStartButton();
     renderThemes();
     renderColors();
@@ -361,11 +355,11 @@
 
   function updateStartButton() {
     const b = $('#btnStart');
-    if (shooting) { b.textContent = t('stop'); }
-    else if (pendingIndices.length === 1 && shots.some(Boolean)) b.textContent = t('retakeN', pendingIndices[0] + 1);
-    else b.textContent = t('start');
-    for (const el of ['#btnFlip', '#btnBack']) $(el).disabled = shooting;
-    $$('.chip.sel').forEach((l) => l.classList.toggle('disabled', shooting));
+    const label = shooting ? t('stop') : (pendingIndices.length === 1 && shots.some(Boolean)) ? t('retakeN', pendingIndices[0] + 1) : t('start');
+    b.querySelector('.label').textContent = label;
+    b.classList.toggle('stop', shooting);
+    $('#btnBack').disabled = shooting;
+    $('.panel').classList.toggle('disabled', shooting);
   }
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -683,7 +677,7 @@
     if (!remote.active) { el.textContent = ''; return; }
     const n = [...remote.peers.values()].filter((pc) => pc.connectionState === 'connected').length;
     el.textContent = !remote.ws || remote.ws.readyState !== 1 ? t('remoteReconnect') : n ? t('remoteConnected', n) : t('remoteWaiting');
-    $('#btnRemote').textContent = n ? `📺 ${t('remoteConnected', n)}` : t('remote');
+    $('#btnRemote').textContent = n ? t('remoteConnected', n) : t('remote');
   }
   setInterval(updateRemoteStatus, 1500);
 
@@ -756,19 +750,31 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && screen === 'camera') requestWakeLock(); });
 
   // ---------- 버튼 ----------
-  $('#btnLang').onclick = () => { lang = lang === 'ko' ? 'en' : 'ko'; store.set('lang', lang); applyText(); renderSlots(); };
+  $$('[data-lang]').forEach((b) => { b.onclick = () => { if (lang === b.dataset.lang) return; lang = b.dataset.lang; store.set('lang', lang); applyText(); renderSlots(); }; });
   $('#btnStart').onclick = () => {
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     if (!audioCtx && micOK) setupAudio();
     if (shooting) { abortShoot = true; return; }
     runSession();
   };
-  $('#btnFlip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; store.set('facing', facing); stopCamera(); startCamera(); };
-  $('#selTimer').onchange = (e) => { timerSec = Number(e.target.value); store.set('timer', timerSec); };
-  $('#selSound').onchange = (e) => {
-    const wasOff = soundMode === 'off'; soundMode = e.target.value; store.set('sound', soundMode);
-    if (wasOff !== (soundMode === 'off')) { stopCamera(); startCamera(); }   // 마이크를 켜고 끄려면 다시 연결
-  };
+  // 설정 (세그먼트 버튼)
+  function renderSegs() {
+    const make = (box, items, current, onPick) => {
+      box.innerHTML = '';
+      for (const [val, label] of items) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+        if (val === current) b.className = 'on';
+        b.onclick = () => { if (val !== current) { onPick(val); renderSegs(); } };
+        box.append(b);
+      }
+    };
+    make($('#segTimer'), [3, 5, 10].map((v) => [v, t('sec', v)]), timerSec, (v) => { timerSec = v; store.set('timer', v); });
+    make($('#segSound'), ['off', 'low', 'mid', 'high'].map((v) => [v, t(v)]), soundMode, (v) => {
+      const wasOff = soundMode === 'off'; soundMode = v; store.set('sound', v);
+      if (wasOff !== (v === 'off')) { stopCamera(); startCamera(); }   // 마이크를 켜고 끄려면 다시 연결
+    });
+    make($('#segCam'), [['user', t('front')], ['environment', t('rear')]], facing, (v) => { facing = v; store.set('facing', v); stopCamera(); startCamera(); });
+  }
   $('#btnBack').onclick = () => history.back();
   $('#btnRemote').onclick = openRemote;
   $('#btnRemoteClose').onclick = () => $('#remoteDlg').close();
