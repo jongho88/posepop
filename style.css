@@ -238,32 +238,7 @@ dialog.ask[open] { animation: askIn .16s ease-out; }
 #home .theme-tabs .tab-pill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; z-index: 0; background: #fff; border-radius: 999px; box-shadow: 0 2px 8px rgba(74, 63, 85, .14); transform-origin: center; pointer-events: none; }
 #home .theme-tabs { border-radius: 999px; }
 
-/* v2.12.4 탭 물방울: 바닷물처럼 맑은 하늘색 */
-#home .theme-tabs .tab-pill {
-  background: linear-gradient(180deg, #d4f4ff 0%, #9ee3fb 45%, #6fcff4 100%);
-  box-shadow: inset 0 2px 3px rgba(255, 255, 255, .9), inset 0 -3px 6px rgba(20, 140, 200, .22), 0 3px 10px rgba(70, 180, 230, .35);
-}
-#home .theme-tabs .tab-pill::after {   /* 물방울 윗부분 반짝임 */
-  content: ''; position: absolute; left: 14%; right: 14%; top: 3px; height: 34%;
-  border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0));
-}
+/* v2.13.1 탭 물방울: 맑은 하늘색, 입체감 줄여 납작하게 */
+#home .theme-tabs .tab-pill { background: #a9e4fa; box-shadow: 0 1px 3px rgba(70, 170, 220, .18); }
 #home .theme-tabs button.on { color: #0b5d85; }
 #home .theme-tabs button.on .n { opacity: .75; }
-
-/* 미리보기(?fx=water): 로고 부분 아래 물결 수면 + 잠기는 카드 하늘색 물빛 */
-.fx-surface {
-  position: fixed; left: 0; right: 0; top: 0; height: 14px; z-index: 19; pointer-events: none;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14' viewBox='0 0 120 14'%3E%3Cpath d='M0 6 C20 0 40 0 60 6 C80 12 100 12 120 6 L120 0 L0 0 Z' fill='%23fff6f0'/%3E%3Cpath d='M0 6 C20 0 40 0 60 6 C80 12 100 12 120 6' fill='none' stroke='%2393dcf7' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 120px 14px;
-  animation: fxWave 5s linear infinite;
-}
-.fx-surface::after {   /* 수면 바로 아래 은은한 물빛 */
-  content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 22px;
-  background: linear-gradient(180deg, rgba(147, 220, 247, .22), rgba(147, 220, 247, 0));
-}
-@keyframes fxWave { to { background-position: 120px 0; } }
-body.fx-water .theme-card { position: relative; transition: none; will-change: transform, opacity; transform-origin: 50% 30%; }
-body.fx-water .theme-card::after {
-  content: ''; position: absolute; inset: -2px; border-radius: var(--radius); pointer-events: none;
-  background: linear-gradient(180deg, rgba(120, 205, 240, .55), rgba(160, 225, 250, .25)); opacity: var(--sink, 0);
-}

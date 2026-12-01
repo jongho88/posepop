@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.13.0';
+  const APP_VERSION = '2.13.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1243,43 +1243,6 @@
   };
   document.addEventListener('touchend', homeSwipeEnd);
   document.addEventListener('touchcancel', homeSwipeEnd);
-
-  // ---------- 미리보기: 물속으로 잠기고 퐁 떠오르는 카드 (주소에 ?fx=water 일 때만) ----------
-  const FX_WATER = new URLSearchParams(location.search).get('fx') === 'water';
-  if (FX_WATER) {
-    document.body.classList.add('fx-water');
-    const surfaceEl = document.createElement('div'); surfaceEl.className = 'fx-surface'; document.body.append(surfaceEl);
-    const clamp01 = (x) => Math.min(1, Math.max(0, x));
-    const backOut = (t) => { const c = 2.2; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // 살짝 넘쳤다 돌아오는 곡선
-    let fxRaf = 0;
-    const fxUpdate = () => {
-      fxRaf = 0;
-      surfaceEl.hidden = screen !== 'home';
-      if (screen !== 'home') return;
-      const surface = $('.top').getBoundingClientRect().bottom;   // 수면 = 로고 부분 아래 물결선
-      surfaceEl.style.top = (surface - 7) + 'px';
-      const pane = $(`#themesTrack > .themes[data-tab="${homeTab}"]`); if (!pane) return;
-      [...pane.children].forEach((card, n) => {
-        const r = card.getBoundingClientRect(), h = r.height || 1;
-        // 1. 잠기기: 카드 윗부분이 수면 아래로 들어가기 시작하면 0 → 1
-        const sink = clamp01((surface + 40 - r.top) / (h * 0.85));
-        // 2. 떠오르기: 화면 아래에서 들어오는 동안 1 → 0 (오른쪽 칸은 조금 늦게)
-        const lag = (n % 2) * 0.12;
-        const rise = clamp01((r.top - (innerHeight - h * 1.05)) / (h * 0.95) + lag);
-        let sc = 1, ty = 0, op = 1, blur = 0;
-        if (sink > 0) { sc = 1 - sink * 0.1; ty = sink * 14; op = 1 - sink * 0.85; blur = sink * 3; }
-        else if (rise > 0) { const e = backOut(1 - rise); sc = 0.78 + 0.22 * e; ty = rise * 34; op = Math.min(1, 0.2 + (1 - rise) * 1.3); }
-        card.style.transform = sc === 1 && ty === 0 ? '' : `translateY(${ty.toFixed(1)}px) scale(${sc.toFixed(3)})`;
-        card.style.opacity = op === 1 ? '' : op.toFixed(3);
-        card.style.filter = blur ? `blur(${blur.toFixed(2)}px)` : '';
-        card.style.setProperty('--sink', sink.toFixed(3));
-      });
-    };
-    const fxKick = () => { if (!fxRaf) fxRaf = requestAnimationFrame(fxUpdate); };
-    window.addEventListener('scroll', fxKick, { passive: true });
-    window.addEventListener('resize', fxKick);
-    setInterval(() => { if (screen === 'home') fxKick(); }, 400);   // 탭 이동·다시 그리기 뒤에도 맞추기
-  }
 
   // ---------- 공통 ----------
   let toastTimer = null;
