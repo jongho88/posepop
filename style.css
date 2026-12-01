@@ -250,3 +250,4 @@ dialog.ask[open] { animation: askIn .16s ease-out; }
 
 /* 미리보기(?fx=sea): 홍해 갈라지기 */
 body.fx-sea .theme-card { transition: none; will-change: transform, opacity; transform-origin: 50% 100%; }
+body.fx-rough .theme-card { transition: none; will-change: transform; }

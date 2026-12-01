@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.15.0';
+  const APP_VERSION = '2.15.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1273,6 +1273,30 @@
     window.addEventListener('scroll', seaKick, { passive: true });
     window.addEventListener('resize', seaKick);
     setInterval(() => { if (screen === 'home') seaKick(); }, 400);
+  }
+
+  // ---------- 미리보기: 거친 바닥 위를 끌리듯 덜컹 (주소에 ?fx=rough 일 때만) ----------
+  // 스크롤 위치에 묶인 울퉁불퉁한 '바닥'을 카드마다 다르게 밟는다. 빠르게 밀수록 더 덜컹이고, 멈추면 스르르 가라앉는다.
+  if (new URLSearchParams(location.search).get('fx') === 'rough') {
+    document.body.classList.add('fx-rough');
+    const hash = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+    const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; };
+    let amp = 0, lastY = scrollY, lastT = performance.now(), roughRaf = 0;
+    const frame = (now) => {
+      const y = scrollY, dt = Math.max(1, now - lastT), v = Math.abs(y - lastY) / dt;   // 픽셀/ms
+      lastY = y; lastT = now;
+      const target = Math.min(1, v / 1.1);
+      amp = target > amp ? amp + (target - amp) * 0.5 : amp * 0.88;   // 빨리 올라가고 천천히 가라앉음
+      const pane = screen === 'home' && $(`#themesTrack > .themes[data-tab="${homeTab}"]`);
+      if (pane) [...pane.children].forEach((card, n) => {
+        if (amp < 0.004) { card.style.transform = ''; return; }
+        const sd = n * 9.73, k = y * 0.06;   // 카드마다 다른 자리의 바닥을 밟음
+        const tx = noise(k + sd) * 4 * amp, ty = noise(k * 1.3 + sd + 40) * 2.6 * amp, rot = noise(k * 0.9 + sd + 80) * 2 * amp;
+        card.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) rotate(${rot.toFixed(3)}deg)`;
+      });
+      roughRaf = amp >= 0.004 ? requestAnimationFrame(frame) : 0;
+    };
+    window.addEventListener('scroll', () => { if (!roughRaf) { lastT = performance.now(); roughRaf = requestAnimationFrame(frame); } }, { passive: true });
   }
 
   // 탭 버튼을 로고 바로 아래에 붙여 두기 위해 로고 부분 높이를 알려준다
