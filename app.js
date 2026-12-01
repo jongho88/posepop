@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.13.1';
+  const APP_VERSION = '2.14.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1243,6 +1243,10 @@
   };
   document.addEventListener('touchend', homeSwipeEnd);
   document.addEventListener('touchcancel', homeSwipeEnd);
+
+  // 탭 버튼을 로고 바로 아래에 붙여 두기 위해 로고 부분 높이를 알려준다
+  const setTopH = () => document.documentElement.style.setProperty('--topH', $('.top').offsetHeight + 'px');
+  setTopH(); window.addEventListener('resize', setTopH); requestAnimationFrame(setTopH);
 
   // ---------- 공통 ----------
   let toastTimer = null;

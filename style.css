@@ -79,7 +79,7 @@ dialog h3 { margin: 4px 0 10px; }
 .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #e4d8d0; padding: 0; cursor: pointer; }
 .swatch.on { outline: 3px solid var(--primary); outline-offset: 2px; }
 
-main { overflow-x: hidden; }
+main { overflow-x: hidden; overflow-x: clip; }   /* clip: 가로 넘침만 자르고 탭 고정(sticky)은 살림 */
 
 
 /* ---- v1.3 깔끔한 버튼 ---- */
@@ -242,3 +242,8 @@ dialog.ask[open] { animation: askIn .16s ease-out; }
 #home .theme-tabs .tab-pill { background: #a9e4fa; box-shadow: 0 1px 3px rgba(70, 170, 220, .18); }
 #home .theme-tabs button.on { color: #0b5d85; }
 #home .theme-tabs button.on .n { opacity: .75; }
+
+/* v2.14.0 위로 올려도 탭 버튼은 로고 아래에 고정 */
+#home .tabs-bar { position: sticky; top: var(--topH, 64px); z-index: 15; background: var(--bg); margin: 0 -16px 4px; padding: 10px 16px 10px;
+  box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+#home .tabs-bar .theme-tabs { margin: 0; }
