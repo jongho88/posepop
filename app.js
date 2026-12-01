@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.23.0';
+  const APP_VERSION = '2.23.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -811,10 +811,41 @@
     const flip = center < corner;
     const small = document.createElement('canvas'); small.width = w; small.height = h;
     const sx = small.getContext('2d'), img = sx.createImageData(w, h);
+    let p = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) p[i] = flip ? 1 - data[i] : data[i];
+    // 1) 부드럽게: 가로·세로 상자 흐림 두 번 (계단 모양 가장자리 없애기)
+    const blur = (src, r) => {
+      const tmp = new Float32Array(w * h), out = new Float32Array(w * h), n = r * 2 + 1;
+      for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x <= r; x++) s += src[y * w + Math.min(w - 1, Math.max(0, x))];
+        for (let x = 0; x < w; x++) { tmp[y * w + x] = s / n; s += src[y * w + Math.min(w - 1, x + r + 1)] - src[y * w + Math.max(0, x - r)]; } }
+      for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+        for (let y = 0; y < h; y++) { out[y * w + x] = s / n; s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x]; } }
+      return out;
+    };
+    p = blur(blur(p, 2), 1);
+    // 2) 떨어진 작은 조각(배경 얼룩) 지우기: 가장 큰 사람 덩어리와, 그 15% 이상인 덩어리만 남김
+    const lab = new Int32Array(w * h), sizes = [0], stack = [];
     for (let i = 0; i < w * h; i++) {
-      let p = flip ? 1 - data[i] : data[i];
-      p = Math.min(1, Math.max(0, (p - 0.35) / 0.3));          // 가장자리를 부드럽게
-      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = Math.round(p * 255);
+      if (lab[i] || p[i] < 0.5) continue;
+      const id = sizes.length; let n = 0; lab[i] = id; stack.push(i);
+      while (stack.length) {
+        const j = stack.pop(); n++; const x = j % w, y = (j / w) | 0;
+        for (const k of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, y > 0 ? j - w : -1, y < h - 1 ? j + w : -1]) {
+          if (k >= 0 && !lab[k] && p[k] >= 0.5) { lab[k] = id; stack.push(k); }
+        }
+      }
+      sizes.push(n);
+    }
+    const maxN = Math.max(0, ...sizes.slice(1));
+    const keep = sizes.map((n, id) => id > 0 && n >= maxN * 0.15);
+    // 남긴 덩어리 주변의 부드러운 가장자리는 살리고, 지운 덩어리는 통째로 0
+    const kept = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) kept[i] = lab[i] && keep[lab[i]] ? 1 : 0;
+    const near = blur(blur(kept, 3), 2);          // 남긴 덩어리 근처만 살리기 (지운 얼룩의 흐린 테두리까지 없애기)
+    for (let i = 0; i < w * h; i++) p[i] *= Math.min(1, near[i] * 4);
+    for (let i = 0; i < w * h; i++) {
+      const v = Math.min(1, Math.max(0, (p[i] - 0.3) / 0.4)), s = v * v * (3 - 2 * v);   // 부드러운 계단 없는 경계
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = Math.round(s * 255);
     }
     sx.putImageData(img, 0, 0);
     const big = document.createElement('canvas'); big.width = photo.width; big.height = photo.height;
@@ -840,8 +871,8 @@
     o.fillStyle = col; o.fillRect(0, 0, W, H);
     if (!th.frame && !th.plain && th.pattern && th.pattern !== 'none') drawPattern(o, W, H, 40);
     const ring = document.createElement('canvas'); ring.width = W; ring.height = H;   // 흰 테두리
-    const rx = ring.getContext('2d'), R = Math.round(W * 0.012);
-    for (let a = 0; a < 20; a++) { const t2 = a / 20 * Math.PI * 2; rx.drawImage(mask, Math.cos(t2) * R, Math.sin(t2) * R); }
+    const rx = ring.getContext('2d'), R = Math.round(W * 0.016);
+    for (let a = 0; a < 32; a++) { const t2 = a / 32 * Math.PI * 2; rx.drawImage(mask, Math.cos(t2) * R, Math.sin(t2) * R); }
     rx.globalCompositeOperation = 'source-in'; rx.fillStyle = '#fff'; rx.fillRect(0, 0, W, H);
     o.save(); o.shadowColor = 'rgba(74,63,85,.18)'; o.shadowBlur = W * 0.012; o.shadowOffsetY = W * 0.004; o.drawImage(ring, 0, 0); o.restore();
     o.drawImage(person, 0, 0);
