@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.18.0';
+  const APP_VERSION = '2.18.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -254,6 +254,10 @@
       card.type = 'button'; card.className = 'theme-card';
       const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
       const name = document.createElement('div'); name.className = 'name'; name.textContent = th.name[lang];
+      if (th.plain && th.title) {   // 꾸밈 프레임 탭: 네컷 아래에 들어가는 제목도 함께 보여주기
+        const sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = `(${th.title[lang]})`;
+        name.append(' ', sub);
+      }
       const icons = document.createElement('div'); icons.className = 'icons';
       if (th.frame) {
         FRAMES[th.frame].bgs.forEach((hex) => { const d = document.createElement('span'); d.className = 'dot'; d.style.background = hex; icons.append(d); });
