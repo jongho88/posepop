@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.10.1';
+  const APP_VERSION = '2.11.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -183,6 +183,7 @@
   // ---------- 화면 전환 ----------
   function show(name) {
     screen = name;
+    if (typeof sendRemoteState === 'function') sendRemoteState();
     for (const s of ['home', 'camera', 'result', 'edit', 'combine']) $('#' + s).hidden = s !== name;
     window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
@@ -604,6 +605,7 @@
     b.classList.toggle('stop', shooting);
     $('#btnBack').disabled = shooting;
     $('.panel').classList.toggle('disabled', shooting);
+    sendRemoteState();
   }
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1007,8 +1009,9 @@
     ws.onopen = updateRemoteStatus;
     ws.onmessage = async (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
-      if (m.type === 'welcome') { for (const p of m.peers || []) if (p.role === 'viewer') offerTo(p.id); }
-      else if (m.type === 'join' && m.role === 'viewer') offerTo(m.id);
+      if (m.type === 'welcome') { for (const p of m.peers || []) if (p.role === 'viewer') offerTo(p.id); sendRemoteState(); }
+      else if (m.type === 'join' && m.role === 'viewer') { offerTo(m.id); sendRemoteState(); }
+      else if (m.type === 'cmd') remoteCommand(m.cmd);
       else if (m.type === 'hello') offerTo(m.from);
       else if (m.type === 'leave') closePeer(m.id);
       else if (m.type === 'answer') { const pc = remote.peers.get(m.from); if (pc) await pc.setRemoteDescription(m.sdp).catch(console.warn); }
@@ -1018,6 +1021,14 @@
     ws.onclose = () => { if (remote.ws === ws && remote.active) { updateRemoteStatus(); remote.retry = setTimeout(connectSignal, 2500); } };
   }
   const sendSignal = (o) => { if (remote.ws && remote.ws.readyState === 1) remote.ws.send(JSON.stringify(o)); };
+  // 보는 폰에 지금 상태 알려주기 (촬영 시작 버튼을 켜고 끄는 데 쓴다)
+  function sendRemoteState() { if (remote.active) sendSignal({ type: 'state', screen, shooting }); }
+  // 보는 폰에서 온 명령: 촬영 시작 / 중지
+  function remoteCommand(cmd) {
+    if (screen !== 'camera') { sendRemoteState(); return; }
+    if (cmd === 'start' && !shooting) runSession();
+    else if (cmd === 'stop' && shooting) abortShoot = true;
+  }
   async function offerTo(id) {
     closePeer(id);
     const pc = new RTCPeerConnection({ iceServers: ICE });

@@ -15,13 +15,19 @@
   #status { margin: 14px 0; font-weight: 800; font-size: 16px; text-align: center; line-height: 1.5; }
   .live { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #f4877f; margin-right: 6px; animation: blink 1.2s infinite; }
   @keyframes blink { 50% { opacity: .25; } }
+  #shoot { margin: 6px 0 18px; min-width: 240px; height: 64px; padding: 0 30px; border: 0; border-radius: 32px; background: #f4877f; color: #fff; font: inherit; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 12px; -webkit-tap-highlight-color: transparent; }
+  #shoot .dot { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; box-sizing: border-box; }
+  #shoot.stop { background: #4a3f55; } #shoot.stop .dot { border-radius: 5px; background: #fff; width: 18px; height: 18px; }
+  #shoot:disabled { background: #4a4152; color: #b9adc4; font-size: 16px; white-space: nowrap; } #shoot:disabled .dot { display: none; }
+  #shoot:active:not(:disabled) { transform: scale(.97); }
 </style>
 </head>
 <body>
-  <div class="logo"><img src="icons/icon.svg?v=2.10.1" alt="" style="width:30px;height:30px;vertical-align:-7px;margin-right:8px">Pose<b>Pop</b></div>
+  <div class="logo"><img src="icons/icon.svg?v=2.11.0" alt="" style="width:30px;height:30px;vertical-align:-7px;margin-right:8px">Pose<b>Pop</b></div>
   <video id="v" playsinline autoplay muted></video>
   <div id="status"></div>
-<script src="config.js?v=2.10.1"></script>
-<script src="viewer.js?v=2.10.1"></script>
+  <button id="shoot" type="button" hidden><span class="dot"></span><span class="label"></span></button>
+<script src="config.js?v=2.11.0"></script>
+<script src="viewer.js?v=2.11.0"></script>
 </body>
 </html>
