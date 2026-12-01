@@ -298,3 +298,16 @@ dialog.settings .link-btn.wide { width: 100%; margin: 4px 0 2px; }
 .duo-open { width: 100%; margin: 6px 0 8px; background: var(--primary); border-color: var(--primary); color: #fff; }
 #duoDlg canvas { display: block; margin: 4px auto 6px; width: 200px; height: 200px; }
 #duoDlg .chip.wide + .chip.wide { margin-top: 6px; }
+
+/* 같이 찍기: 친구 폰은 꾸미기·컷 고치기 잠금 (방장 것이 그대로 보임) */
+body.duo-guest #result .panel.finish, body.duo-guest #result .colors { opacity: .45; pointer-events: none; }
+body.duo-guest #cutHits, body.duo-guest #editTip { display: none !important; }
+.big.follow { background: var(--primary); color: #fff; border: 0; }
+.duo-leave { width: 100%; margin-top: 4px; }
+/* 마이크 켜기/끄기 */
+.mic-btn { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 22px); z-index: 40; width: 58px; height: 58px; border-radius: 50%;
+  border: 2px solid #8fd3a8; background: #fff; color: #2f9a5c; display: grid; place-items: center; box-shadow: 0 6px 16px rgba(74,63,85,.18); cursor: pointer; }
+.mic-btn .slash { display: none; }
+.mic-btn.off { border-color: #e46a6a; color: #e46a6a; }
+.mic-btn.off .slash { display: inline; }
+.mic-btn:active { transform: scale(.94); }

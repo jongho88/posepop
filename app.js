@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.24.1';
+  const APP_VERSION = '2.25.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -49,7 +49,7 @@
       share: '공유하기', combineBtn: '다른 네컷과 합쳐서 4×6 만들기', combineHome: '4×6 인화 만들기 · 네컷 두 장 합치기', combineTitle: '4×6 인화 만들기', combineHow: '아래 종이의 왼쪽·오른쪽 칸을 눌러 사진 앱에 저장한 네컷을 골라주세요.', pickLeft: '왼쪽 고르기', pickRight: '오른쪽 고르기', combineSave: '4×6 인화용 저장', combineNeed: '두 장을 모두 골라주세요', combineHint: '인화 후 가운데 표시를 따라 자르면 2×6 두 장이 돼요.', print: '4×6 인화용 만들기 (같은 네컷 2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', paperW: '4인치 · 10.2cm', paperH: '6인치 · 15.2cm', cropHint: '빨간 점선 바깥(약 1.5mm)은 인화소에서 잘릴 수 있어요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
       editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
       smaller: '작게', bigger: '크게', rotL: '왼쪽 회전', rotR: '오른쪽 회전', reset: '원래대로', done: '완료',
-      remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드', duoOpen: '멀리 있는 친구와 같이 찍기', duoTitle: '친구와 같이 찍기', duoHow: '친구에게 이 링크를 보내주세요. 친구가 열면 두 사람이 한 화면에 나란히 나와요.', duoShare: '친구에게 링크 보내기', duoEnd: '같이 찍기 끝내기', duoWaiting: '친구를 기다리는 중…', duoConnecting: '친구와 연결하는 중…', duoLinked: '● 친구와 연결됨', duoMe: '나', duoFriend: '친구', duoLost: '친구와 연결이 끊겼어요', duoJoined: '친구가 들어왔어요!', duoNoServer: '중계 서버 주소가 없어서 같이 찍기를 쓸 수 없어요.', duoShareText: '포즈팝에서 같이 네컷 찍자!', hostPicks: '테마는 방장이 골라요', themeChangedLater: (n) => `방장이 '${n}' 테마로 바꿨어요. 저장하고 촬영 화면으로 가면 바뀌어요.`,
+      remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드', duoOpen: '멀리 있는 친구와 같이 찍기', duoTitle: '친구와 같이 찍기', duoHow: '친구에게 이 링크를 보내주세요. 친구가 열면 두 사람이 한 화면에 나란히 나와요.', duoShare: '친구에게 링크 보내기', duoEnd: '같이 찍기 끝내기', duoWaiting: '친구를 기다리는 중…', duoConnecting: '친구와 연결하는 중…', duoLinked: '● 친구와 연결됨', duoMe: '나', duoFriend: '친구', duoLost: '친구와 연결이 끊겼어요', duoJoined: '친구가 들어왔어요!', duoNoServer: '중계 서버 주소가 없어서 같이 찍기를 쓸 수 없어요.', duoShareText: '포즈팝에서 같이 네컷 찍자!', hostPicks: '테마는 방장이 골라요', hostLeads: '같이 찍는 동안은 방장이 진행해요', duoLeave: '같이 찍기 나가기', duoLeaveAsk: '같이 찍기에서 나갈까요?', duoLeft: '친구가 같이 찍기에서 나갔어요', duoEnded: '같이 찍기가 끝났어요. 이제 마음대로 쓸 수 있어요.', duoFollow: '방장 따라가기', duoMoved: '방장이 다음으로 넘어갔어요. 저장한 뒤 따라가기를 누르세요.', micOn: '마이크 켜짐', micOff: '마이크 꺼짐', micDenied2: '마이크를 쓸 수 없어서 영상만 연결해요', themeChangedLater: (n) => `방장이 '${n}' 테마로 바꿨어요. 저장하고 촬영 화면으로 가면 바뀌어요.`,
       remoteHow: '다른 폰 카메라로 QR코드를 찍으세요. 두 폰 모두 같은 와이파이에 연결해 주세요.',
       remoteWaiting: '다른 폰을 기다리는 중…', remoteConnected: (n) => `${n}대 연결됨`,
       remoteReconnect: '중계 서버에 다시 연결하는 중…',
@@ -72,7 +72,7 @@
       share: 'Share', combineBtn: 'Combine with another strip for 4×6', combineHome: 'Make a 4×6 print · combine two strips', combineTitle: 'Make a 4×6 print', combineHow: 'Tap the left or right half of the paper below to pick strips saved in Photos.', pickLeft: 'Pick left', pickRight: 'Pick right', combineSave: 'Save for 4×6 print', combineNeed: 'Pick both strips first', combineHint: 'After printing, cut along the middle marks for two 2×6 strips.', print: 'Make a 4×6 print (same strip ×2)', paperW: '4 in · 10.2 cm', paperH: '6 in · 15.2 cm', cropHint: 'The area outside the red dashed line (~1.5 mm) may be trimmed by the photo lab.', printHint: 'Two strips side by side on one 4×6 print. Cut down the middle for two 2×6 strips.', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
       editTitle: 'Drag props to move them. Use two fingers to resize and rotate.',
       smaller: 'Smaller', bigger: 'Bigger', rotL: 'Rotate L', rotR: 'Rotate R', reset: 'Reset', done: 'Done',
-      remoteTitle: 'View on another phone', remoteCode: 'Room code', duoOpen: 'Shoot together with a faraway friend', duoTitle: 'Shoot together', duoHow: 'Send this link to your friend. When they open it, you both appear side by side.', duoShare: 'Send link to friend', duoEnd: 'Stop shooting together', duoWaiting: 'Waiting for your friend…', duoConnecting: 'Connecting to your friend…', duoLinked: '● Connected with friend', duoMe: 'Me', duoFriend: 'Friend', duoLost: 'Lost connection with your friend', duoJoined: 'Your friend joined!', duoNoServer: 'Shooting together needs the relay server address.', duoShareText: 'Let’s take a four-cut photo together on PosePop!', hostPicks: 'The host picks the theme', themeChangedLater: (n) => `The host switched to '${n}'. It will change when you go back to the camera.`,
+      remoteTitle: 'View on another phone', remoteCode: 'Room code', duoOpen: 'Shoot together with a faraway friend', duoTitle: 'Shoot together', duoHow: 'Send this link to your friend. When they open it, you both appear side by side.', duoShare: 'Send link to friend', duoEnd: 'Stop shooting together', duoWaiting: 'Waiting for your friend…', duoConnecting: 'Connecting to your friend…', duoLinked: '● Connected with friend', duoMe: 'Me', duoFriend: 'Friend', duoLost: 'Lost connection with your friend', duoJoined: 'Your friend joined!', duoNoServer: 'Shooting together needs the relay server address.', duoShareText: 'Let’s take a four-cut photo together on PosePop!', hostPicks: 'The host picks the theme', hostLeads: 'The host leads while shooting together', duoLeave: 'Leave shooting together', duoLeaveAsk: 'Leave shooting together?', duoLeft: 'Your friend left', duoEnded: 'Shooting together ended. Everything is unlocked.', duoFollow: 'Follow the host', duoMoved: 'The host moved on. Save first, then tap Follow.', micOn: 'Mic on', micOff: 'Mic off', micDenied2: 'Mic unavailable, video only', themeChangedLater: (n) => `The host switched to '${n}'. It will change when you go back to the camera.`,
       remoteHow: 'Scan the QR code with the other phone. Both phones should be on the same Wi-Fi.',
       remoteWaiting: 'Waiting for the other phone…', remoteConnected: (n) => `${n} connected`,
       remoteReconnect: 'Reconnecting to the relay server…',
@@ -197,15 +197,13 @@
   function show(name) {
     screen = name;
     if (typeof sendRemoteState === 'function') sendRemoteState();
+    if (typeof duoAfterShow === 'function') duoAfterShow(name);
     if (name === 'home') requestAnimationFrame(() => { fitFrameNames(); placeTrack(); fitHeight(); });
     for (const s of ['home', 'camera', 'result', 'edit', 'combine']) $('#' + s).hidden = s !== name;
     window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
     // 카메라는 화면을 떠나도 1분 동안 켜둔다. 다시 들어올 때 아이폰이 권한을 또 묻지 않게.
     clearTimeout(camIdleTimer);
-    if (name === 'home' && duo.on && !duo.host && !duo.applying) {   // 같이 찍는 친구는 테마를 못 고르니, 첫 화면 대신 방장 테마의 촬영 화면으로
-      const m = duo.pendingTheme || { id: theme.id, cuts: theme.cuts }; setTimeout(() => duoApplyTheme(m), 0);
-    }
     if (name === 'camera' && duo.pendingTheme && !duo.applying) { const m = duo.pendingTheme; setTimeout(() => duoApplyTheme(m), 0); }
     if (name === 'camera') { startCamera(); requestWakeLock(); preloadSegmenter(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); }
     else if (!remote.active && !duo.on) { releaseWakeLock(); camIdleTimer = setTimeout(() => { if (screen !== 'camera' && !remote.active && !duo.on) stopCamera(); }, 60000); }
@@ -228,7 +226,7 @@
     $('#btnCombineSave').textContent = t('combineSave');
     $('#btnEditDone').setAttribute('aria-label', t('done')); $('#btnEditDone').title = t('done');
     $('#btnRemoteClose').textContent = t('close');
-    $('#btnDuo').textContent = t('duoOpen'); $('#btnDuoShare').textContent = t('duoShare'); $('#btnDuoEnd').textContent = t('duoEnd'); $('#btnDuoClose').textContent = t('close');
+    $('#btnDuo').textContent = t('duoOpen'); $('#btnDuoLeave').textContent = t('duoLeave'); $('#btnDuoShare').textContent = t('duoShare'); $('#btnDuoEnd').textContent = t('duoEnd'); $('#btnDuoClose').textContent = t('close');
     renderSegs();
     $$('[data-edit]').forEach((b) => { b.setAttribute('aria-label', t(b.dataset.edit)); b.title = t(b.dataset.edit); });
     updateStartButton();
@@ -650,6 +648,7 @@
     b.classList.toggle('stop', shooting);
     $('#btnBack').disabled = shooting || (duo.on && !duo.host);
     $('#btnBack').textContent = duo.on && !duo.host ? t('hostPicks') : t('back');
+    if (!remote.active || duo.on) $('#btnRemote').textContent = duo.on && !duo.host ? t('duoLeave') : t('remote');
     $('.panel').classList.toggle('disabled', shooting);
     sendRemoteState();
   }
@@ -1071,6 +1070,7 @@
     const blob = await addPhotoInfo(await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92)), d, titleOf(theme));
     const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
     stripFile = new File([blob], `posepop-${stamp}.jpg`, { type: 'image/jpeg' });
+    if (duo.on && duo.host) duoSend({ t: 'look', filter: photoFilter, bg: bgMode, caption: customTitle, frameColor, frameBg: frameBgs[theme.id] || null, props: shots.map((s) => s && s.props) });
     stripSaved = false;
     if (stripURL) URL.revokeObjectURL(stripURL);
     stripURL = URL.createObjectURL(blob);
@@ -1410,7 +1410,7 @@
   // ---------- 멀리 있는 친구와 같이 찍기 (두 폰 영상을 나란히, 사진은 각자 원본을 주고받아 합치기) ----------
   // 방장(링크를 만든 사람)은 왼쪽, 친구는 오른쪽. 두 폰의 네컷이 똑같이 만들어진다.
   // 연결 정보는 원격제어와 같은 Cloudflare 중계 서버로, 영상·사진은 폰끼리 직접(WebRTC) 주고받는다.
-  const duo = { pendingTheme: null, on: false, host: false, code: null, ws: null, pc: null, dc: null, peerId: null, retry: null,
+  const duo = { mic: null, micOn: true, micReady: null, raudio: null, follow: null, pendingTheme: null, on: false, host: false, code: null, ws: null, pc: null, dc: null, peerId: null, retry: null,
     rvideo: null, peerFacing: 'user', linked: false, applying: false, iceQ: [], recv: {}, photos: [{}, {}, {}, {}] };
   function duoURL() { return new URL('index.html?duo=' + duo.code, location.href).href; }
   function duoSend(o) { if (duo.dc && duo.dc.readyState === 'open') { try { duo.dc.send(JSON.stringify(o)); } catch (e) { console.warn('duo send', e); } } }
@@ -1430,7 +1430,7 @@
     duoStart();
   }
   function duoStart() {
-    duo.on = true;
+    duo.on = true; updateMicBtn(); duoAfterShow(screen);
     if (!duo.rvideo) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.setAttribute('playsinline', ''); duo.rvideo = v; }
     duoConnect();
   }
@@ -1449,6 +1449,7 @@
       else if (m.type === 'leave' && m.id === duo.peerId) duoDrop();
       else if (m.type === 'offer' && !duo.host) {
         for (let k = 0; k < 50 && !(stream && stream.getVideoTracks()[0]); k++) await sleep(100);   // 내 카메라가 켜진 뒤에 답하기
+        await duoMic();
         duoPeer(m.from, false);
         await duo.pc.setRemoteDescription(m.sdp);
         duoAddTracks();
@@ -1468,6 +1469,8 @@
   function duoAddTracks() {
     const tr = stream && stream.getVideoTracks()[0];
     if (tr && duo.pc && !duo.pc.getSenders().some((s) => s.track && s.track.kind === 'video')) duo.pc.addTrack(tr, stream);
+    const au = duo.mic && duo.mic.getAudioTracks()[0];
+    if (au && duo.pc && !duo.pc.getSenders().some((s) => s.track && s.track.kind === 'audio')) duo.pc.addTrack(au, duo.mic);
   }
   function duoSwapTrack() {   // 카메라를 다시 켜거나 앞·뒤를 바꾸면 친구에게 가는 영상도 바꿔 끼우기
     if (!duo.pc || !stream) return;
@@ -1483,7 +1486,14 @@
     const pc = new RTCPeerConnection({ iceServers: ICE });
     duo.pc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) duoSignal({ type: 'ice', to: id, candidate: e.candidate }); };
-    pc.ontrack = (e) => { duo.rvideo.srcObject = e.streams[0] || new MediaStream([e.track]); duo.rvideo.play().catch(() => {}); };
+    pc.ontrack = (e) => {
+      if (e.track.kind === 'audio') {   // 친구 목소리
+        if (!duo.raudio) { duo.raudio = new Audio(); duo.raudio.autoplay = true; duo.raudio.setAttribute('playsinline', ''); }
+        duo.raudio.srcObject = new MediaStream([e.track]); duo.raudio.play().catch(() => {});
+        return;
+      }
+      duo.rvideo.srcObject = new MediaStream([e.track]); duo.rvideo.play().catch(() => {});
+    };
     pc.onconnectionstatechange = () => {
       if (pc !== duo.pc) return;
       const was = duo.linked; duo.linked = pc.connectionState === 'connected';
@@ -1502,7 +1512,10 @@
     };
     if (offer) {
       wire(pc.createDataChannel('duo'));
+      await duoMic();
+      if (pc !== duo.pc) return;
       duoAddTracks();
+      if (!pc.getSenders().some((s) => s.track && s.track.kind === 'audio')) pc.addTransceiver('audio', { direction: 'recvonly' });
       if (!pc.getSenders().length) pc.addTransceiver('video', { direction: 'sendrecv' });
       const o = await pc.createOffer(); await pc.setLocalDescription(o);
       duoSignal({ type: 'offer', to: id, sdp: pc.localDescription });
@@ -1514,12 +1527,69 @@
     if (duo.rvideo) duo.rvideo.srcObject = null;
   }
   function duoDrop() { duoClosePeer(); duo.peerId = null; updateDuoStatus(); }
-  function endDuo() {
+  function endDuo(quiet) {
+    if (duo.host && !quiet) duoSend({ t: 'end' });
     duo.on = false; clearTimeout(duo.retry);
+    if (duo.mic) duo.mic.getTracks().forEach((tr) => tr.stop());
+    duo.mic = null; duo.micReady = null; duo.pendingTheme = null; duo.follow = null;
+    if (duo.raudio) duo.raudio.srcObject = null;
+    updateMicBtn(); duoAfterShow(screen); updateStartButton();
     duoClosePeer();
     if (duo.ws) { try { duo.ws.close(); } catch { /* 무시 */ } }
     duo.ws = null; duo.code = null;
-    $('#duoDlg').close(); updateDuoStatus();
+    if ($('#duoDlg').open) $('#duoDlg').close(); updateDuoStatus();
+  }
+  // 방장 화면이 바뀌면 친구도 따라가기 (저장 전 결과가 있으면 '따라가기' 버튼으로)
+  function duoAfterShow(name) {
+    if (duo.on && duo.host && ['camera', 'result'].includes(name)) duoSend({ t: 'screen', s: name });
+    document.body.classList.toggle('duo-guest', duo.on && !duo.host);
+    const f = $('#btnFollow'); if (f && name !== 'result') f.hidden = true;
+    const l = $('#btnDuoLeave'); if (l) l.hidden = !(duo.on && !duo.host);
+  }
+  function duoFollowScreen(s) {
+    if (shooting) return;
+    if (s === 'camera' && screen !== 'camera') {
+      if (screen === 'result' && !stripSaved) { duo.follow = 'camera'; duoShowFollow(); return; }
+      history.replaceState({ s: 'camera' }, ''); show('camera');
+    } else if (s === 'result' && screen !== 'result' && shots.every(Boolean)) {
+      buildResult().then(() => { history.replaceState({ s: 'result' }, ''); show('result'); });
+    }
+  }
+  function duoShowFollow() {
+    if (screen !== 'result') return;
+    const f = $('#btnFollow'); f.textContent = t('duoFollow'); f.hidden = false; toast(t('duoMoved'));
+  }
+  async function duoDoFollow() {
+    $('#btnFollow').hidden = true;
+    if (duo.pendingTheme) { await duoApplyTheme(duo.pendingTheme); return; }
+    duo.follow = null; history.replaceState({ s: 'camera' }, ''); show('camera');
+  }
+  // ---- 음성 대화: 울림 없애는 처리를 켠 마이크를 따로 연다 ----
+  function duoMic() {
+    if (duo.micReady) return duo.micReady;
+    duo.micReady = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false })
+      .then((s) => { duo.mic = s; s.getAudioTracks().forEach((tr) => { tr.enabled = duo.micOn; }); updateMicBtn(); })
+      .catch((e) => { console.warn('duo mic', e); toast(t('micDenied2')); });
+    return duo.micReady;
+  }
+  function toggleMic() {
+    duo.micOn = !duo.micOn;
+    if (duo.mic) duo.mic.getAudioTracks().forEach((tr) => { tr.enabled = duo.micOn; });
+    updateMicBtn(); toast(t(duo.micOn ? 'micOn' : 'micOff'));
+  }
+  function updateMicBtn() {
+    const b = $('#btnMic'); if (!b) return;
+    b.hidden = !duo.on; b.classList.toggle('off', !duo.micOn);
+    b.setAttribute('aria-label', t(duo.micOn ? 'micOn' : 'micOff'));
+  }
+  function leaveDuoAsk() {   // 앱 안의 확인 창으로 묻기
+    const dlg = $('#leaveDlg');
+    $('#leaveTitle').textContent = t('duoLeaveAsk'); $('#leaveBody').textContent = '';
+    const stay = $('#leaveStay'), go = $('#leaveGo');
+    stay.textContent = t('leaveStay'); go.textContent = t('duoLeave');
+    stay.onclick = () => dlg.close();
+    go.onclick = () => { dlg.close(); duoSend({ t: 'bye' }); endDuo(true); toast(t('duoEnded')); };
+    if (!dlg.open) dlg.showModal();
   }
   async function duoApplyTheme(m) {
     const th = THEMES.find((x) => x.id === m.id); if (!th) return;
@@ -1530,10 +1600,21 @@
   async function duoMessage(raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'facing') duo.peerFacing = m.facing;
+    else if (m.t === 'look' && !duo.host) {   // 방장 꾸미기 그대로
+      photoFilter = m.filter || 'none'; customTitle = m.caption || '';
+      if (m.frameColor) frameColor = m.frameColor;
+      if (m.frameBg) frameBgs[theme.id] = m.frameBg;
+      if (Array.isArray(m.props)) m.props.forEach((p, i) => { if (p && shots[i]) shots[i].props = p; });
+      if (m.bg === 'remove' && seg.state !== 'ready') await loadSegmenter();
+      bgMode = m.bg === 'remove' && seg.state === 'ready' ? 'remove' : 'keep';
+      if (screen === 'result' && shots.every(Boolean)) await buildResult();
+    } else if (m.t === 'screen' && !duo.host) duoFollowScreen(m.s);
+    else if (m.t === 'bye') { toast(t('duoLeft')); duoDrop(); }
+    else if (m.t === 'end' && !duo.host) { endDuo(true); toast(t('duoEnded')); }
     else if (m.t === 'theme') {
       const th = THEMES.find((x) => x.id === m.id); if (!th) return;
       if (shooting || (screen === 'result' && !stripSaved) || screen === 'edit') {   // 찍는 중이거나 저장 전 결과가 있으면 미뤘다가
-        duo.pendingTheme = m; if (!shooting) toast(t('themeChangedLater', th.name[lang])); return;
+        duo.pendingTheme = m; if (!shooting) { toast(t('themeChangedLater', th.name[lang])); duoShowFollow(); } return;
       }
       await duoApplyTheme(m);
     } else if (m.t === 'start') {
@@ -1667,6 +1748,9 @@
   }
   window.addEventListener('popstate', async (e) => {
     const target = (e.state && e.state.s) || 'home';
+    if (duo.on && !duo.host && screen !== 'combine') {   // 같이 찍는 친구: 방장이 진행하니 제자리에
+      history.pushState({ s: screen }, ''); toast(t('hostLeads')); return;
+    }
     if (screen === 'edit') { await buildResult(); show('result'); return; }
     if (screen === 'combine') { show(target === 'result' && shots.every(Boolean) ? 'result' : 'home'); return; }
     if (target === 'home' && screen !== 'home') {
@@ -1899,11 +1983,14 @@
   }
   document.addEventListener('click', () => { $$('#cutHits .cut-hit.on').forEach((h) => h.classList.remove('on')); });
   $('#btnBack').onclick = () => history.back();
-  $('#btnRemote').onclick = openRemote;
+  $('#btnRemote').onclick = () => { if (duo.on && !duo.host) leaveDuoAsk(); else openRemote(); };
   $('#btnRemoteClose').onclick = () => $('#remoteDlg').close();
   $('#btnDuo').onclick = openDuo;
   $('#btnDuoShare').onclick = duoShare;
-  $('#btnDuoEnd').onclick = endDuo;
+  $('#btnDuoEnd').onclick = () => endDuo();
+  $('#btnMic').onclick = toggleMic;
+  $('#btnFollow').onclick = duoDoFollow;
+  $('#btnDuoLeave').onclick = leaveDuoAsk;
   $('#btnDuoClose').onclick = () => $('#duoDlg').close();
   $('#btnSave').onclick = () => shareFile(false);
   $('#btnPrint').onclick = () => openCombine('both');
@@ -1912,6 +1999,7 @@
   document.addEventListener('pointerdown', () => {
     if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (micOK) setupAudio(); } catch { /* 무시 */ } }
     else if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (duo.raudio && duo.raudio.paused && duo.raudio.srcObject) duo.raudio.play().catch(() => {});
   }, { capture: true });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
