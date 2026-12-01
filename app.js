@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.24.0';
+  const APP_VERSION = '2.24.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -49,7 +49,7 @@
       share: '공유하기', combineBtn: '다른 네컷과 합쳐서 4×6 만들기', combineHome: '4×6 인화 만들기 · 네컷 두 장 합치기', combineTitle: '4×6 인화 만들기', combineHow: '아래 종이의 왼쪽·오른쪽 칸을 눌러 사진 앱에 저장한 네컷을 골라주세요.', pickLeft: '왼쪽 고르기', pickRight: '오른쪽 고르기', combineSave: '4×6 인화용 저장', combineNeed: '두 장을 모두 골라주세요', combineHint: '인화 후 가운데 표시를 따라 자르면 2×6 두 장이 돼요.', print: '4×6 인화용 만들기 (같은 네컷 2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', paperW: '4인치 · 10.2cm', paperH: '6인치 · 15.2cm', cropHint: '빨간 점선 바깥(약 1.5mm)은 인화소에서 잘릴 수 있어요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
       editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
       smaller: '작게', bigger: '크게', rotL: '왼쪽 회전', rotR: '오른쪽 회전', reset: '원래대로', done: '완료',
-      remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드', duoOpen: '멀리 있는 친구와 같이 찍기', duoTitle: '친구와 같이 찍기', duoHow: '친구에게 이 링크를 보내주세요. 친구가 열면 두 사람이 한 화면에 나란히 나와요.', duoShare: '친구에게 링크 보내기', duoEnd: '같이 찍기 끝내기', duoWaiting: '친구를 기다리는 중…', duoConnecting: '친구와 연결하는 중…', duoLinked: '● 친구와 연결됨', duoMe: '나', duoFriend: '친구', duoLost: '친구와 연결이 끊겼어요', duoJoined: '친구가 들어왔어요!', duoNoServer: '중계 서버 주소가 없어서 같이 찍기를 쓸 수 없어요.', duoShareText: '포즈팝에서 같이 네컷 찍자!',
+      remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드', duoOpen: '멀리 있는 친구와 같이 찍기', duoTitle: '친구와 같이 찍기', duoHow: '친구에게 이 링크를 보내주세요. 친구가 열면 두 사람이 한 화면에 나란히 나와요.', duoShare: '친구에게 링크 보내기', duoEnd: '같이 찍기 끝내기', duoWaiting: '친구를 기다리는 중…', duoConnecting: '친구와 연결하는 중…', duoLinked: '● 친구와 연결됨', duoMe: '나', duoFriend: '친구', duoLost: '친구와 연결이 끊겼어요', duoJoined: '친구가 들어왔어요!', duoNoServer: '중계 서버 주소가 없어서 같이 찍기를 쓸 수 없어요.', duoShareText: '포즈팝에서 같이 네컷 찍자!', hostPicks: '테마는 방장이 골라요', themeChangedLater: (n) => `방장이 '${n}' 테마로 바꿨어요. 저장하고 촬영 화면으로 가면 바뀌어요.`,
       remoteHow: '다른 폰 카메라로 QR코드를 찍으세요. 두 폰 모두 같은 와이파이에 연결해 주세요.',
       remoteWaiting: '다른 폰을 기다리는 중…', remoteConnected: (n) => `${n}대 연결됨`,
       remoteReconnect: '중계 서버에 다시 연결하는 중…',
@@ -72,7 +72,7 @@
       share: 'Share', combineBtn: 'Combine with another strip for 4×6', combineHome: 'Make a 4×6 print · combine two strips', combineTitle: 'Make a 4×6 print', combineHow: 'Tap the left or right half of the paper below to pick strips saved in Photos.', pickLeft: 'Pick left', pickRight: 'Pick right', combineSave: 'Save for 4×6 print', combineNeed: 'Pick both strips first', combineHint: 'After printing, cut along the middle marks for two 2×6 strips.', print: 'Make a 4×6 print (same strip ×2)', paperW: '4 in · 10.2 cm', paperH: '6 in · 15.2 cm', cropHint: 'The area outside the red dashed line (~1.5 mm) may be trimmed by the photo lab.', printHint: 'Two strips side by side on one 4×6 print. Cut down the middle for two 2×6 strips.', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
       editTitle: 'Drag props to move them. Use two fingers to resize and rotate.',
       smaller: 'Smaller', bigger: 'Bigger', rotL: 'Rotate L', rotR: 'Rotate R', reset: 'Reset', done: 'Done',
-      remoteTitle: 'View on another phone', remoteCode: 'Room code', duoOpen: 'Shoot together with a faraway friend', duoTitle: 'Shoot together', duoHow: 'Send this link to your friend. When they open it, you both appear side by side.', duoShare: 'Send link to friend', duoEnd: 'Stop shooting together', duoWaiting: 'Waiting for your friend…', duoConnecting: 'Connecting to your friend…', duoLinked: '● Connected with friend', duoMe: 'Me', duoFriend: 'Friend', duoLost: 'Lost connection with your friend', duoJoined: 'Your friend joined!', duoNoServer: 'Shooting together needs the relay server address.', duoShareText: 'Let’s take a four-cut photo together on PosePop!',
+      remoteTitle: 'View on another phone', remoteCode: 'Room code', duoOpen: 'Shoot together with a faraway friend', duoTitle: 'Shoot together', duoHow: 'Send this link to your friend. When they open it, you both appear side by side.', duoShare: 'Send link to friend', duoEnd: 'Stop shooting together', duoWaiting: 'Waiting for your friend…', duoConnecting: 'Connecting to your friend…', duoLinked: '● Connected with friend', duoMe: 'Me', duoFriend: 'Friend', duoLost: 'Lost connection with your friend', duoJoined: 'Your friend joined!', duoNoServer: 'Shooting together needs the relay server address.', duoShareText: 'Let’s take a four-cut photo together on PosePop!', hostPicks: 'The host picks the theme', themeChangedLater: (n) => `The host switched to '${n}'. It will change when you go back to the camera.`,
       remoteHow: 'Scan the QR code with the other phone. Both phones should be on the same Wi-Fi.',
       remoteWaiting: 'Waiting for the other phone…', remoteConnected: (n) => `${n} connected`,
       remoteReconnect: 'Reconnecting to the relay server…',
@@ -203,6 +203,10 @@
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
     // 카메라는 화면을 떠나도 1분 동안 켜둔다. 다시 들어올 때 아이폰이 권한을 또 묻지 않게.
     clearTimeout(camIdleTimer);
+    if (name === 'home' && duo.on && !duo.host && !duo.applying) {   // 같이 찍는 친구는 테마를 못 고르니, 첫 화면 대신 방장 테마의 촬영 화면으로
+      const m = duo.pendingTheme || { id: theme.id, cuts: theme.cuts }; setTimeout(() => duoApplyTheme(m), 0);
+    }
+    if (name === 'camera' && duo.pendingTheme && !duo.applying) { const m = duo.pendingTheme; setTimeout(() => duoApplyTheme(m), 0); }
     if (name === 'camera') { startCamera(); requestWakeLock(); preloadSegmenter(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); }
     else if (!remote.active && !duo.on) { releaseWakeLock(); camIdleTimer = setTimeout(() => { if (screen !== 'camera' && !remote.active && !duo.on) stopCamera(); }, 60000); }
   }
@@ -322,6 +326,7 @@
     return out;
   }
   async function chooseTheme(th) {
+    if (duo.on && !duo.host && !duo.applying) { toast(t('hostPicks')); return; }   // 같이 찍을 때 테마는 방장만
     theme = th.pool ? { ...th, cuts: pickCuts(th) } : th;
     shots = [null, null, null, null];
     pendingIndices = [0, 1, 2, 3];
@@ -333,7 +338,8 @@
     renderSegs();
     updateStartButton();
     if (!duo.applying) duoSend({ t: 'theme', id: th.id, cuts: theme.cuts });
-    history.pushState({ s: 'camera' }, '');
+    if (duo.applying && history.state && history.state.s !== 'home') history.replaceState({ s: 'camera' }, '');   // 친구 폰: 방장이 바꾼 테마는 뒤로 가기 기록을 쌓지 않게
+    else history.pushState({ s: 'camera' }, '');
     show('camera');
   }
 
@@ -642,7 +648,8 @@
     const label = shooting ? t('stop') : (pendingIndices.length === 1 && shots.some(Boolean)) ? t('retakeN', pendingIndices[0] + 1) : t('start');
     b.querySelector('.label').textContent = label;
     b.classList.toggle('stop', shooting);
-    $('#btnBack').disabled = shooting;
+    $('#btnBack').disabled = shooting || (duo.on && !duo.host);
+    $('#btnBack').textContent = duo.on && !duo.host ? t('hostPicks') : t('back');
     $('.panel').classList.toggle('disabled', shooting);
     sendRemoteState();
   }
@@ -1403,7 +1410,7 @@
   // ---------- 멀리 있는 친구와 같이 찍기 (두 폰 영상을 나란히, 사진은 각자 원본을 주고받아 합치기) ----------
   // 방장(링크를 만든 사람)은 왼쪽, 친구는 오른쪽. 두 폰의 네컷이 똑같이 만들어진다.
   // 연결 정보는 원격제어와 같은 Cloudflare 중계 서버로, 영상·사진은 폰끼리 직접(WebRTC) 주고받는다.
-  const duo = { on: false, host: false, code: null, ws: null, pc: null, dc: null, peerId: null, retry: null,
+  const duo = { pendingTheme: null, on: false, host: false, code: null, ws: null, pc: null, dc: null, peerId: null, retry: null,
     rvideo: null, peerFacing: 'user', linked: false, applying: false, iceQ: [], recv: {}, photos: [{}, {}, {}, {}] };
   function duoURL() { return new URL('index.html?duo=' + duo.code, location.href).href; }
   function duoSend(o) { if (duo.dc && duo.dc.readyState === 'open') { try { duo.dc.send(JSON.stringify(o)); } catch (e) { console.warn('duo send', e); } } }
@@ -1514,15 +1521,24 @@
     duo.ws = null; duo.code = null;
     $('#duoDlg').close(); updateDuoStatus();
   }
+  async function duoApplyTheme(m) {
+    const th = THEMES.find((x) => x.id === m.id); if (!th) return;
+    duo.pendingTheme = null;
+    duo.applying = true; await chooseTheme(th); duo.applying = false;
+    if (m.cuts) { theme = { ...theme, cuts: m.cuts }; renderSlots(); }   // 랜덤 소품도 똑같이
+  }
   async function duoMessage(raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'facing') duo.peerFacing = m.facing;
     else if (m.t === 'theme') {
-      const th = THEMES.find((x) => x.id === m.id); if (!th || shooting) return;
-      duo.applying = true; await chooseTheme(th); duo.applying = false;
-      if (m.cuts) { theme = { ...theme, cuts: m.cuts }; renderSlots(); }   // 랜덤 소품도 똑같이
+      const th = THEMES.find((x) => x.id === m.id); if (!th) return;
+      if (shooting || (screen === 'result' && !stripSaved) || screen === 'edit') {   // 찍는 중이거나 저장 전 결과가 있으면 미뤘다가
+        duo.pendingTheme = m; if (!shooting) toast(t('themeChangedLater', th.name[lang])); return;
+      }
+      await duoApplyTheme(m);
     } else if (m.t === 'start') {
       if (shooting) return;
+      if (duo.pendingTheme) await duoApplyTheme(duo.pendingTheme);
       if (screen !== 'camera') { history.pushState({ s: 'camera' }, ''); show('camera'); }
       if (Array.isArray(m.list) && m.list.length) pendingIndices = m.list.slice();
       runSession();
@@ -1621,6 +1637,7 @@
     }
   }
   function updateDuoStatus() {
+    if (typeof updateStartButton === 'function' && $('#btnBack')) { const b = $('#btnBack'), want = duo.on && !duo.host ? t('hostPicks') : t('back'); if (b.textContent !== want) updateStartButton(); }
     const el = $('#duoStatus'); if (!el) return;
     el.textContent = !duo.on ? '' : duo.linked ? t('duoLinked') : t(duo.pc ? 'duoConnecting' : 'duoWaiting');
   }
