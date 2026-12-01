@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.20.0';
+  const APP_VERSION = '2.21.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -907,6 +907,7 @@
     combine.file = null;
     history.pushState({ s: 'combine' }, '');
     show('combine');
+    if (window.__prepKakao) window.__prepKakao();   // 카톡 공유 도구 미리 불러두기
     drawCombine();
   }
   function placeStrip(ctx, img, x, w, h) {
@@ -973,7 +974,34 @@
   $('#btnSettings').onclick = () => openCombine('none');
   // 4×6 화면 아래: 포즈팝 알리기 (카톡 등 공유 화면) / 포즈팝 주소 QR코드
   const APP_URL = 'https://posepop.pages.dev/';
+  // 카카오톡 공식 공유 (책봄·StepBible과 같은 카카오 앱. JavaScript 키는 웹에 공개해도 되는 키)
+  const KAKAO_JS_KEY = 'f15dc7f92a79c3dae7855c1140eb819b';
+  const KAKAO_SDK = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js';
+  const KAKAO_SDK_SRI = 'sha384-zt/G7/KfaRQ9dT/QIkS0ujMtzouJqzuSJcXVQu50x0rl/+mD1dc70AeOejVbMD9E';
+  let kakaoReady = false, kakaoLoading = false;
+  function prepKakao() {
+    if (kakaoReady || kakaoLoading) return;
+    kakaoLoading = true;
+    const sc = document.createElement('script');
+    sc.src = KAKAO_SDK; sc.integrity = KAKAO_SDK_SRI; sc.crossOrigin = 'anonymous';
+    sc.onload = () => { try { if (!Kakao.isInitialized()) Kakao.init(KAKAO_JS_KEY); kakaoReady = true; } catch (e) { console.warn(e); } kakaoLoading = false; };
+    sc.onerror = () => { kakaoLoading = false; };
+    document.head.append(sc);
+  }
+  window.__prepKakao = prepKakao;
   $('#btnKakao').onclick = async () => {
+    if (kakaoReady) {   // 주소 글씨 없이 그림·제목·[포즈팝 열기] 버튼 카드로 보내기
+      try {
+        const link = { mobileWebUrl: APP_URL, webUrl: APP_URL };
+        Kakao.Share.sendDefault({
+          objectType: 'feed',
+          content: { title: lang === 'ko' ? '포즈팝 PosePop' : 'PosePop', description: t('shareText'), imageUrl: APP_URL + 'og-image.png', imageWidth: 1200, imageHeight: 630, link },
+          buttons: [{ title: lang === 'ko' ? '포즈팝 열기' : 'Open PosePop', link }],
+        });
+        return;
+      } catch (e) { console.warn(e); }
+    }
+    prepKakao();
     const data = { title: lang === 'ko' ? '포즈팝 PosePop' : 'PosePop', text: t('shareText'), url: APP_URL };
     if (navigator.share) { try { await navigator.share(data); } catch { /* 닫음 */ } return; }
     try { await navigator.clipboard.writeText(`${t('shareText')} ${APP_URL}`); toast(t('linkCopied')); } catch { prompt('', APP_URL); }
