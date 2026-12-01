@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.7.0';
+  const APP_VERSION = '2.7.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -233,6 +233,10 @@
         FRAME_COLORS.forEach((c) => { const d = document.createElement('span'); d.className = 'dot'; d.style.background = c.hex; icons.append(d); });
       } else {
         th.cuts.forEach((c) => { const im = document.createElement('img'); im.alt = ''; im.src = propImg(c[0].p).src; icons.append(im); });
+        if (th.pool && th.pool.length > th.cuts.length) {   // 랜덤으로 더 나오는 소품 수
+          const more = document.createElement('span'); more.className = 'more'; more.textContent = '+' + (th.pool.length - th.cuts.length);
+          icons.classList.add('has-more'); icons.append(more);
+        }
       }
       card.append(cv, name, icons);
       card.onclick = () => chooseTheme(th);

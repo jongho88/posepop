@@ -213,3 +213,9 @@ dialog.ask[open] { animation: askIn .16s ease-out; }
 .shutter .dot::after { content: ''; width: 60px; height: 60px; border-radius: 50%; background: var(--primary); transition: all .18s; }
 .shutter.stop .dot { border-color: #e46a6a; }
 .shutter.stop .dot::after { width: 30px; height: 30px; border-radius: 8px; background: #e46a6a; }
+
+/* 테마 카드: 소품 그림 옆 '+4' (한 줄에 맞추기) */
+.theme-card .icons.has-more { flex-wrap: nowrap; align-items: center; }
+.theme-card .icons.has-more img { flex: 0 1 26px; min-width: 0; }
+.theme-card .icons .more { flex: none; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary); color: #fff;
+  font-size: 11px; font-weight: 800; line-height: 18px; letter-spacing: -0.02em; }
