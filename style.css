@@ -249,3 +249,21 @@ dialog.ask[open] { animation: askIn .16s ease-out; }
 }
 #home .theme-tabs button.on { color: #0b5d85; }
 #home .theme-tabs button.on .n { opacity: .75; }
+
+/* 미리보기(?fx=water): 로고 부분 아래 물결 수면 + 잠기는 카드 하늘색 물빛 */
+.fx-surface {
+  position: fixed; left: 0; right: 0; top: 0; height: 14px; z-index: 19; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14' viewBox='0 0 120 14'%3E%3Cpath d='M0 6 C20 0 40 0 60 6 C80 12 100 12 120 6 L120 0 L0 0 Z' fill='%23fff6f0'/%3E%3Cpath d='M0 6 C20 0 40 0 60 6 C80 12 100 12 120 6' fill='none' stroke='%2393dcf7' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 120px 14px;
+  animation: fxWave 5s linear infinite;
+}
+.fx-surface::after {   /* 수면 바로 아래 은은한 물빛 */
+  content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 22px;
+  background: linear-gradient(180deg, rgba(147, 220, 247, .22), rgba(147, 220, 247, 0));
+}
+@keyframes fxWave { to { background-position: 120px 0; } }
+body.fx-water .theme-card { position: relative; transition: none; will-change: transform, opacity; transform-origin: 50% 30%; }
+body.fx-water .theme-card::after {
+  content: ''; position: absolute; inset: -2px; border-radius: var(--radius); pointer-events: none;
+  background: linear-gradient(180deg, rgba(120, 205, 240, .55), rgba(160, 225, 250, .25)); opacity: var(--sink, 0);
+}
