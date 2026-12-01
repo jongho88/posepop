@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.22.0';
+  const APP_VERSION = '2.23.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -36,7 +36,7 @@
   // ---------- 문구 ----------
   const TEXT = {
     ko: {
-      appSub: '소품 보고 포즈 잡는 네컷', filter: '필터', fNone: '원본', fSoft: '뽀샤시', fMono: '흑백', fFilm: '필름', caption: '문구', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', tabProps: '소품 테마', tabFrames: '꾸밈 프레임', props4: '컷마다 새 소품 4종',
+      appSub: '소품 보고 포즈 잡는 네컷', bgLabel: '배경', bgKeep: '그대로', bgRemove: '지우기', bgWorking: '배경 지우는 중…', bgFail: '배경 지우기를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', filter: '필터', fNone: '원본', fSoft: '뽀샤시', fMono: '흑백', fFilm: '필름', caption: '문구', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', tabProps: '소품 테마', tabFrames: '꾸밈 프레임', props4: '컷마다 새 소품 4종',
       start: '촬영 시작', stop: '멈추기', retakeN: (n) => `${n}컷 다시 찍기`,
       camera: '카메라', front: '앞', rear: '뒤', faceFollow: '얼굴 따라가기', on: '켜기', faceLoading: '얼굴 인식 준비 중…', faceCount: (n) => `얼굴 ${n}명`, faceFail: '얼굴 인식을 불러오지 못했어요. 소품은 정해진 자리에 나와요.', timer: '타이머', sec: (s) => `${s}초`, kimchi: '소리 감지',
       off: '끄기', low: '둔하게', mid: '보통', high: '민감',
@@ -59,7 +59,7 @@
       saved: '저장 메뉴를 열었어요', downloaded: '이미지를 내려받았어요', shareFail: '공유할 수 없는 환경이에요. 사진을 길게 눌러 저장해 주세요.',
     },
     en: {
-      appSub: 'Pose with the props, four cuts', filter: 'Filter', fNone: 'Original', fSoft: 'Soft', fMono: 'B&W', fFilm: 'Film', caption: 'Text', frameColor: 'Frame color', pickTheme: 'Pick a theme', tabProps: 'Props', tabFrames: 'Frames', props4: '4 new props, one per cut',
+      appSub: 'Pose with the props, four cuts', bgLabel: 'Background', bgKeep: 'Keep', bgRemove: 'Remove', bgWorking: 'Removing background…', bgFail: 'Could not load background removal. Check your connection.', filter: 'Filter', fNone: 'Original', fSoft: 'Soft', fMono: 'B&W', fFilm: 'Film', caption: 'Text', frameColor: 'Frame color', pickTheme: 'Pick a theme', tabProps: 'Props', tabFrames: 'Frames', props4: '4 new props, one per cut',
       start: 'Start', stop: 'Stop', retakeN: (n) => `Retake cut ${n}`,
       camera: 'Camera', front: 'Front', rear: 'Back', faceFollow: 'Face tracking', on: 'On', faceLoading: 'Loading face tracking…', faceCount: (n) => `${n} face${n > 1 ? 's' : ''}`, faceFail: "Couldn't load face tracking. Props will stay in place.", timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Sound trigger',
       off: 'Off', low: 'Low', mid: 'Mid', high: 'High',
@@ -90,7 +90,8 @@
   let stream = null;
   let shots = [null, null, null, null];     // { photo: canvas, props: [...] }
   let sessionDate = new Date();
-  let photoFilter = store.get('filter', 'none');   // 완성 네컷 사진 필터
+  let photoFilter = store.get('filter', 'none');
+  let bgMode = store.get('bg', 'keep');            // 배경 지우기: keep | remove   // 완성 네컷 사진 필터
   let customTitle = '';                             // 네컷 아래 글귀를 내 문구로 (비우면 테마 글귀)
   const titleOf = (th) => (customTitle.trim() || (th.title ? th.title[lang] : ''));
   let shooting = false, abortShoot = false;
@@ -707,10 +708,10 @@
 
   // ---------- 3. 결과 ----------
   function seeded(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
-  function drawPattern(ctx, W, H) {
+  function drawPattern(ctx, W, H, n = 140) {
     const rnd = seeded(theme.id.length * 999 + 7);
     ctx.save();
-    for (let k = 0; k < 140; k++) {
+    for (let k = 0; k < n; k++) {
       const x = rnd() * W, y = rnd() * H, s = 6 + rnd() * 10;
       ctx.globalAlpha = 0.55;
       switch (theme.pattern) {
@@ -769,14 +770,109 @@
     }
     m[photoFilter] = c; return c;
   }
+  // ---------- 배경 지우기 (AI 사람 영역 찾기, 완성 네컷에만) ----------
+  // 촬영 중에는 쓰지 않고, 결과 화면에서 '지우기'를 누를 때 네 장만 한 번 처리한다. 모델은 그때 처음 내려받는다.
+  const SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+  const seg = { tool: null, state: 'idle', wait: null };
+  const maskCache = new WeakMap();     // 사진 → 사람 모양(알파) 캔버스
+  const bgCache = new WeakMap();       // 사진 → { 배경색: 합친 캔버스 }
+  function loadSegmenter() {
+    if (window.__posepopFakeSeg) { seg.state = 'ready'; return Promise.resolve(); }   // 테스트용
+    if (seg.wait) return seg.wait;
+    seg.state = 'loading';
+    seg.wait = (async () => {
+      for (const base of FACE_LIBS) {
+        try {
+          const v = await import(base + '/vision_bundle.mjs');
+          const files = await v.FilesetResolver.forVisionTasks(base + '/wasm');
+          const opts = (delegate) => ({ baseOptions: { modelAssetPath: SEG_MODEL, delegate }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false });
+          try { seg.tool = await v.ImageSegmenter.createFromOptions(files, opts('GPU')); }
+          catch { seg.tool = await v.ImageSegmenter.createFromOptions(files, opts('CPU')); }
+          seg.state = 'ready'; return;
+        } catch (e) { console.warn('segmenter', base, e); }
+      }
+      seg.state = 'failed'; seg.wait = null;
+    })();
+    return seg.wait;
+  }
+  // 사진 한 장에서 사람 모양(흰=사람) 만들기
+  function personMask(photo) {
+    if (maskCache.has(photo)) return maskCache.get(photo);
+    let w, h, data;
+    if (window.__posepopFakeSeg) ({ w, h, data } = window.__posepopFakeSeg(photo));
+    else {
+      const res = seg.tool.segment(photo);
+      const m = res.confidenceMasks[0]; w = m.width; h = m.height; data = m.getAsFloat32Array().slice();
+      res.close && res.close();
+    }
+    // 모델에 따라 사람/배경이 뒤바뀌어 나올 수 있어, 가운데가 사람이 되도록 맞춘다
+    const at = (x, y) => data[Math.floor(y * (h - 1)) * w + Math.floor(x * (w - 1))];
+    const center = (at(.5, .55) + at(.45, .7) + at(.55, .7)) / 3, corner = (at(.02, .02) + at(.98, .02)) / 2;
+    const flip = center < corner;
+    const small = document.createElement('canvas'); small.width = w; small.height = h;
+    const sx = small.getContext('2d'), img = sx.createImageData(w, h);
+    for (let i = 0; i < w * h; i++) {
+      let p = flip ? 1 - data[i] : data[i];
+      p = Math.min(1, Math.max(0, (p - 0.35) / 0.3));          // 가장자리를 부드럽게
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = Math.round(p * 255);
+    }
+    sx.putImageData(img, 0, 0);
+    const big = document.createElement('canvas'); big.width = photo.width; big.height = photo.height;
+    const bx = big.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(small, 0, 0, big.width, big.height);
+    maskCache.set(photo, big); return big;
+  }
+  function cutBgColor(th) {
+    if (th.frame || th.plain) { const c = frameHex(th); return c; }
+    return th.bg;
+  }
+  // 배경을 지우고 테마 배경 + 흰 스티커 테두리로 다시 합친 사진
+  function withBg(photo, th = theme) {
+    if (bgMode !== 'remove' || seg.state !== 'ready' || !photo || !photo.width) return photo;
+    const col = cutBgColor(th);
+    let m = bgCache.get(photo); if (!m) { m = {}; bgCache.set(photo, m); }
+    if (m[col]) return m[col];
+    let mask; try { mask = personMask(photo); } catch (e) { console.warn('segment', e); return photo; }
+    const W = photo.width, H = photo.height;
+    const person = document.createElement('canvas'); person.width = W; person.height = H;
+    const px = person.getContext('2d'); px.drawImage(photo, 0, 0); px.globalCompositeOperation = 'destination-in'; px.drawImage(mask, 0, 0);
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    const o = out.getContext('2d');
+    o.fillStyle = col; o.fillRect(0, 0, W, H);
+    if (!th.frame && !th.plain && th.pattern && th.pattern !== 'none') drawPattern(o, W, H, 40);
+    const ring = document.createElement('canvas'); ring.width = W; ring.height = H;   // 흰 테두리
+    const rx = ring.getContext('2d'), R = Math.round(W * 0.012);
+    for (let a = 0; a < 20; a++) { const t2 = a / 20 * Math.PI * 2; rx.drawImage(mask, Math.cos(t2) * R, Math.sin(t2) * R); }
+    rx.globalCompositeOperation = 'source-in'; rx.fillStyle = '#fff'; rx.fillRect(0, 0, W, H);
+    o.save(); o.shadowColor = 'rgba(74,63,85,.18)'; o.shadowBlur = W * 0.012; o.shadowOffsetY = W * 0.004; o.drawImage(ring, 0, 0); o.restore();
+    o.drawImage(person, 0, 0);
+    m[col] = out; return out;
+  }
+  async function setBgMode(v) {
+    if (v === 'remove' && seg.state !== 'ready') {
+      toast(t('bgWorking'));
+      await loadSegmenter();
+      if (seg.state !== 'ready') { toast(t('bgFail')); bgMode = 'keep'; store.set('bg', 'keep'); renderFinish(); return; }
+    }
+    bgMode = v; store.set('bg', v); renderFinish(); await buildResult();
+  }
   function renderFinish() {
-    const seg = $('#segFilter'); if (!seg) return; seg.innerHTML = '';
+    const sb = $('#segBg');
+    if (sb) {
+      sb.innerHTML = '';
+      for (const [v, k] of [['keep', 'bgKeep'], ['remove', 'bgRemove']]) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = t(k);
+        if (v === bgMode) b.className = 'on';
+        b.onclick = () => { if (bgMode !== v) setBgMode(v); };
+        sb.append(b);
+      }
+    }
+    const fseg = $('#segFilter'); if (!fseg) return; fseg.innerHTML = '';
     const names = { none: 'fNone', soft: 'fSoft', mono: 'fMono', film: 'fFilm' };
     for (const f of FILTERS) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t(names[f]);
       if (f === photoFilter) b.className = 'on';
       b.onclick = async () => { if (photoFilter === f) return; photoFilter = f; store.set('filter', f); renderFinish(); await buildResult(); };
-      seg.append(b);
+      fseg.append(b);
     }
     const inp = $('#captionInput');
     inp.placeholder = theme && theme.title ? theme.title[lang] : '';
@@ -801,7 +897,7 @@
       const r = { x: pad, y: top + i * (ch + gap), w: cw, h: ch, k };
       ctx.save(); F.back(ctx, i, r, S); ctx.restore();
       ctx.save(); ctx.beginPath(); F.shape(ctx, i, r.x, r.y, r.w, r.h); ctx.clip();
-      if (s) { ctx.translate(r.x, r.y); ctx.drawImage(filtered(s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
+      if (s) { ctx.translate(r.x, r.y); ctx.drawImage(filtered(withBg(s.photo, th)), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
       ctx.save(); F.front(ctx, i, r, S); ctx.restore();
     });
@@ -828,7 +924,7 @@
       ctx.save();
       roundRect(ctx, pad, y, cw, ch, 24); ctx.clip();
       ctx.translate(pad, y);
-      if (s) { ctx.drawImage(filtered(s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
+      if (s) { ctx.drawImage(filtered(withBg(s.photo, th)), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
     });
     // 아래 글씨
@@ -903,6 +999,7 @@
 
   async function buildResult() {
     if (shots.some((s) => !s)) return;
+    if (bgMode === 'remove' && seg.state !== 'ready') { await loadSegmenter(); if (seg.state !== 'ready') { bgMode = 'keep'; store.set('bg', 'keep'); } }
     renderFinish();
     await preloadTheme(theme);
     stripCanvas = composeStrip();
@@ -1519,5 +1616,5 @@
   loop();
 
   // 테스트용 훅
-  window.__posepop = { get face() { return face; }, get theme() { return theme; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES };
+  window.__posepop = { get face() { return face; }, get theme() { return theme; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES, get bg() { return bgMode; }, get seg() { return seg.state; } };
 })();
