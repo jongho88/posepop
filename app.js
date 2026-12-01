@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.30.1';
+  const APP_VERSION = '2.30.2';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -175,17 +175,13 @@
     $('#btnPrint').textContent = t('print');
     $('#btnCombineFromResult').textContent = t('combineBtn');
     $('#btnCombineHome').textContent = t('combineHome');
-    $('#btnSettingsClose').textContent = t('close');
-    $('#btnPickL').textContent = t('pickLeft');
+        $('#btnPickL').textContent = t('pickLeft');
     $('#btnPickR').textContent = t('pickRight');
     $('#btnCombineSave').textContent = t('combineSave');
     $('#btnEditDone').setAttribute('aria-label', t('done')); $('#btnEditDone').title = t('done');
-    $('#btnRemoteClose').textContent = t('close');
-    $('#btnConnectClose').textContent = t('close');
-    $('#btnJoinCode').setAttribute('aria-label', t('joinCodeBtn')); $('#btnJoinCode').title = t('joinCodeBtn');
+            $('#btnJoinCode').setAttribute('aria-label', t('joinCodeBtn')); $('#btnJoinCode').title = t('joinCodeBtn');
     ['rStep1', 'rStep2', 'rStep3'].forEach((k) => { $('#' + k).innerHTML = t(k); });
-    $('#btnDuoResend').textContent = t('duoResend'); $('#btnDuoLeave').textContent = t('duoLeave'); $('#btnDuoEnd').textContent = t('duoEnd'); $('#btnDuoClose').textContent = t('close');
-    renderSegs();
+    $('#btnDuoResend').textContent = t('duoResend'); $('#btnDuoLeave').textContent = t('duoLeave'); $('#btnDuoEnd').textContent = t('duoEnd');     renderSegs();
     $$('[data-edit]').forEach((b) => { b.setAttribute('aria-label', t(b.dataset.edit)); b.title = t(b.dataset.edit); });
     updateStartButton();
     renderThemes();

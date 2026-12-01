@@ -410,3 +410,9 @@ dialog.wg { position: relative; max-width: 360px; }
 .wg-busy[hidden] { display: none; }
 .wg-busy .spin { width: 40px; height: 40px; border: 4px solid #f3dcd8; border-top-color: var(--primary); border-radius: 50%; animation: wgspin .8s linear infinite; }
 @keyframes wgspin { to { transform: rotate(360deg); } }
+/* 창 오른쪽 위 ✕ 닫기 (바깥을 눌러도 닫힘) */
+.dlg-x { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f5eee9; color: #8a7f94;
+  font-size: 16px; line-height: 1; display: grid; place-items: center; cursor: pointer; z-index: 3; }
+.dlg-x:active { background: #ebe1da; }
+dialog:has(> .dlg-x) { position: relative; }
+dialog:has(> .dlg-x) > h3 { padding: 0 34px; }
