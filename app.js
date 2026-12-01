@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.25.3';
+  const APP_VERSION = '2.26.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -49,9 +49,9 @@
       share: '공유하기', combineBtn: '다른 네컷과 합쳐서 4×6 만들기', combineHome: '4×6 인화 만들기 · 네컷 두 장 합치기', combineTitle: '4×6 인화 만들기', combineHow: '아래 종이의 왼쪽·오른쪽 칸을 눌러 사진 앱에 저장한 네컷을 골라주세요.', pickLeft: '왼쪽 고르기', pickRight: '오른쪽 고르기', combineSave: '4×6 인화용 저장', combineNeed: '두 장을 모두 골라주세요', combineHint: '인화 후 가운데 표시를 따라 자르면 2×6 두 장이 돼요.', print: '4×6 인화용 만들기 (같은 네컷 2장)', printHint: '4×6 인화지에 2장이 나란히 들어가요. 인화 후 가운데를 자르면 2×6 네컷 두 장이 돼요.', paperW: '4인치 · 10.2cm', paperH: '6인치 · 15.2cm', cropHint: '빨간 점선 바깥(약 1.5mm)은 인화소에서 잘릴 수 있어요.', again: '처음으로', retake: '다시 찍기', adjust: '소품 조정', cut: (n) => `${n}컷`,
       editTitle: '소품을 끌어서 옮기고, 두 손가락으로 크기와 각도를 바꿔요',
       smaller: '작게', bigger: '크게', rotL: '왼쪽 회전', rotR: '오른쪽 회전', reset: '원래대로', done: '완료',
-      remoteTitle: '다른 폰으로 화면 보기', remoteCode: '방 코드', duoOpen: '멀리 있는 친구와 같이 찍기', duoTitle: '친구와 같이 찍기', duoHow: '친구에게 이 링크를 보내주세요. 친구가 열면 두 사람이 한 화면에 나란히 나와요.', duoShare: '친구에게 링크 보내기', duoEnd: '같이 찍기 끝내기', duoWaiting: '친구를 기다리는 중…', duoConnecting: '친구와 연결하는 중…', duoLinked: '● 친구와 연결됨', duoMe: '나', duoFriend: '친구', duoLost: '친구와 연결이 끊겼어요', duoJoined: '친구가 들어왔어요!', duoNoServer: '중계 서버 주소가 없어서 같이 찍기를 쓸 수 없어요.', duoShareText: '포즈팝에서 같이 네컷 찍자!', hostPicks: '테마는 방장이 골라요', hostLeads: '같이 찍는 동안은 방장이 진행해요', duoLeave: '같이 찍기 끝내기', duoLeaveAsk: '같이 찍기를 끝낼까요?', duoLeft: '친구가 같이 찍기에서 나갔어요', duoEnded: '같이 찍기가 끝났어요. 이제 마음대로 쓸 수 있어요.', duoSavePrompt: '방장이 네컷을 저장했어요. 내 폰에도 저장할까요?', duoActive: '같이 찍기 중 · 끝내기', duoResend: '링크 다시 보내기', duoNotYet: '친구가 아직 안 들어왔어요', duoNotYetBody: '혼자 찍으면 같이 찍기가 꺼져요.', duoSoloShoot: '혼자 찍기', duoSolo: '친구가 나가서 혼자 찍기로 돌아왔어요', duoAutoEnd: '친구가 없어서 같이 찍기를 끝냈어요', duoSaveNow: '저장하기', later: '나중에', guestSavedOk: '친구 저장 완료 ✓', guestNotSaved: '친구가 아직 네컷을 저장하지 않았어요', guestNotSavedBody: '넘어가면 친구 폰의 네컷이 사라져요.', waitFriend: '기다리기', goAnyway: '그래도 넘어가기', micOn: '마이크 켜짐', micOff: '마이크 꺼짐', micDenied2: '마이크를 쓸 수 없어서 영상만 연결해요', themeChangedLater: (n) => `방장이 '${n}' 테마로 바꿨어요. 저장하고 촬영 화면으로 가면 바뀌어요.`,
+      remoteTitle: '리모컨 촬영', connect: '📲 다른 전화기 연결', connectTitle: '다른 전화기 연결', connectAsk: '어떻게 찍을까요?', remoteCardDesc: '이 폰은 세워두고, 다른 전화기로 화면을 보며 찰칵', sameSpot: '같은 자리에서', duoCardDesc: '멀리 있는 친구와 한 네컷에 나란히, 목소리로 대화하며', farAway: '멀리 있어도', rStep1: '<b>이 폰</b>은 다 같이 보이게 세워두세요', rStep2: '<b>다른 전화기</b> 카메라로 아래 QR을 찍으세요', rStep3: '다른 전화기 화면을 보며 포즈 잡고 촬영 버튼을 누르세요', remoteLinkedBtn: '📲 리모컨 연결됨', qrNearby: '옆에 있으면 QR로', remoteCode: '방 코드', duoOpen: '멀리 있는 친구와 같이 찍기', duoTitle: '멀리서 같이 찍기', duoHow: '친구에게 링크를 보내면, 친구가 열자마자 한 화면에 나란히 나와요. 목소리로 대화도 돼요.', duoShare: '💬 친구에게 링크 보내기', duoEnd: '같이 찍기 끝내기', duoWaiting: '친구를 기다리는 중…', duoConnecting: '친구와 연결하는 중…', duoLinked: '● 친구와 연결됨', duoMe: '나', duoFriend: '친구', duoLost: '친구와 연결이 끊겼어요', duoJoined: '친구가 들어왔어요!', duoNoServer: '중계 서버 주소가 없어서 같이 찍기를 쓸 수 없어요.', duoShareText: '포즈팝에서 같이 네컷 찍자!', hostPicks: '테마는 방장이 골라요', hostLeads: '같이 찍는 동안은 방장이 진행해요', duoLeave: '같이 찍기 끝내기', duoLeaveAsk: '같이 찍기를 끝낼까요?', duoLeft: '친구가 같이 찍기에서 나갔어요', duoEnded: '같이 찍기가 끝났어요. 이제 마음대로 쓸 수 있어요.', duoSavePrompt: '방장이 네컷을 저장했어요. 내 폰에도 저장할까요?', duoActive: '👯 같이 찍기 중', duoResend: '링크 다시 보내기', duoNotYet: '친구가 아직 안 들어왔어요', duoNotYetBody: '혼자 찍으면 같이 찍기가 꺼져요.', duoSoloShoot: '혼자 찍기', duoSolo: '친구가 나가서 혼자 찍기로 돌아왔어요', duoAutoEnd: '친구가 없어서 같이 찍기를 끝냈어요', duoSaveNow: '저장하기', later: '나중에', guestSavedOk: '친구 저장 완료 ✓', guestNotSaved: '친구가 아직 네컷을 저장하지 않았어요', guestNotSavedBody: '넘어가면 친구 폰의 네컷이 사라져요.', waitFriend: '기다리기', goAnyway: '그래도 넘어가기', micOn: '마이크 켜짐', micOff: '마이크 꺼짐', micDenied2: '마이크를 쓸 수 없어서 영상만 연결해요', themeChangedLater: (n) => `방장이 '${n}' 테마로 바꿨어요. 저장하고 촬영 화면으로 가면 바뀌어요.`,
       remoteHow: '다른 폰 카메라로 QR코드를 찍으세요. 두 폰 모두 같은 와이파이에 연결해 주세요.',
-      remoteWaiting: '다른 폰을 기다리는 중…', remoteConnected: (n) => `${n}대 연결됨`,
+      remoteWaiting: '● 리모컨 전화기를 기다리는 중…', remoteConnected: (n) => `${n}대 연결됨`,
       remoteReconnect: '중계 서버에 다시 연결하는 중…',
       remoteNeedSetup: '아직 중계 서버 주소가 없어요. config.js에 Cloudflare 주소를 넣어주세요 (README 참고).',
       kakaoShare: '카톡으로 알리기', appQR: 'QR코드', appQRTitle: '포즈팝 QR코드', appQRHow: '다른 사람 폰 카메라로 찍으면 포즈팝이 열려요.', shareText: '소품 보고 포즈 잡는 네컷 앱, 포즈팝! 같이 찍어요 📸', linkCopied: '링크를 복사했어요. 카톡에 붙여넣어 주세요.',
@@ -72,9 +72,9 @@
       share: 'Share', combineBtn: 'Combine with another strip for 4×6', combineHome: 'Make a 4×6 print · combine two strips', combineTitle: 'Make a 4×6 print', combineHow: 'Tap the left or right half of the paper below to pick strips saved in Photos.', pickLeft: 'Pick left', pickRight: 'Pick right', combineSave: 'Save for 4×6 print', combineNeed: 'Pick both strips first', combineHint: 'After printing, cut along the middle marks for two 2×6 strips.', print: 'Make a 4×6 print (same strip ×2)', paperW: '4 in · 10.2 cm', paperH: '6 in · 15.2 cm', cropHint: 'The area outside the red dashed line (~1.5 mm) may be trimmed by the photo lab.', printHint: 'Two strips side by side on one 4×6 print. Cut down the middle for two 2×6 strips.', again: 'Start over', retake: 'Retake', adjust: 'Adjust props', cut: (n) => `Cut ${n}`,
       editTitle: 'Drag props to move them. Use two fingers to resize and rotate.',
       smaller: 'Smaller', bigger: 'Bigger', rotL: 'Rotate L', rotR: 'Rotate R', reset: 'Reset', done: 'Done',
-      remoteTitle: 'View on another phone', remoteCode: 'Room code', duoOpen: 'Shoot together with a faraway friend', duoTitle: 'Shoot together', duoHow: 'Send this link to your friend. When they open it, you both appear side by side.', duoShare: 'Send link to friend', duoEnd: 'Stop shooting together', duoWaiting: 'Waiting for your friend…', duoConnecting: 'Connecting to your friend…', duoLinked: '● Connected with friend', duoMe: 'Me', duoFriend: 'Friend', duoLost: 'Lost connection with your friend', duoJoined: 'Your friend joined!', duoNoServer: 'Shooting together needs the relay server address.', duoShareText: 'Let’s take a four-cut photo together on PosePop!', hostPicks: 'The host picks the theme', hostLeads: 'The host leads while shooting together', duoLeave: 'Stop shooting together', duoLeaveAsk: 'Stop shooting together?', duoLeft: 'Your friend left', duoEnded: 'Shooting together ended. Everything is unlocked.', duoSavePrompt: 'The host saved the strip. Save it on your phone too?', duoActive: 'Shooting together · End', duoResend: 'Send link again', duoNotYet: 'Your friend hasn’t joined yet', duoNotYetBody: 'Shooting alone turns off shooting together.', duoSoloShoot: 'Shoot alone', duoSolo: 'Your friend left. Back to solo shooting.', duoAutoEnd: 'No friend joined, so shooting together ended', duoSaveNow: 'Save', later: 'Later', guestSavedOk: 'Friend saved ✓', guestNotSaved: 'Your friend hasn’t saved yet', guestNotSavedBody: 'If you move on, the strip on your friend’s phone will be lost.', waitFriend: 'Wait', goAnyway: 'Move on anyway', micOn: 'Mic on', micOff: 'Mic off', micDenied2: 'Mic unavailable, video only', themeChangedLater: (n) => `The host switched to '${n}'. It will change when you go back to the camera.`,
+      remoteTitle: 'Remote shooting', connect: '📲 Connect another phone', connectTitle: 'Connect another phone', connectAsk: 'How do you want to shoot?', remoteCardDesc: 'Stand this phone up and shoot while watching on another phone', sameSpot: 'Same place', duoCardDesc: 'Side by side with a faraway friend in one strip, talking by voice', farAway: 'Far away', rStep1: 'Stand <b>this phone</b> up so everyone is in view', rStep2: 'Scan the QR below with the <b>other phone</b>’s camera', rStep3: 'Pose while watching the other phone and tap the shutter', remoteLinkedBtn: '📲 Remote connected', qrNearby: 'Nearby? Use the QR', remoteCode: 'Room code', duoOpen: 'Shoot together with a faraway friend', duoTitle: 'Shoot together from afar', duoHow: 'Send your friend the link. As soon as they open it, you appear side by side. You can talk by voice too.', duoShare: '💬 Send link to friend', duoEnd: 'Stop shooting together', duoWaiting: 'Waiting for your friend…', duoConnecting: 'Connecting to your friend…', duoLinked: '● Connected with friend', duoMe: 'Me', duoFriend: 'Friend', duoLost: 'Lost connection with your friend', duoJoined: 'Your friend joined!', duoNoServer: 'Shooting together needs the relay server address.', duoShareText: 'Let’s take a four-cut photo together on PosePop!', hostPicks: 'The host picks the theme', hostLeads: 'The host leads while shooting together', duoLeave: 'Stop shooting together', duoLeaveAsk: 'Stop shooting together?', duoLeft: 'Your friend left', duoEnded: 'Shooting together ended. Everything is unlocked.', duoSavePrompt: 'The host saved the strip. Save it on your phone too?', duoActive: '👯 Shooting together', duoResend: 'Send link again', duoNotYet: 'Your friend hasn’t joined yet', duoNotYetBody: 'Shooting alone turns off shooting together.', duoSoloShoot: 'Shoot alone', duoSolo: 'Your friend left. Back to solo shooting.', duoAutoEnd: 'No friend joined, so shooting together ended', duoSaveNow: 'Save', later: 'Later', guestSavedOk: 'Friend saved ✓', guestNotSaved: 'Your friend hasn’t saved yet', guestNotSavedBody: 'If you move on, the strip on your friend’s phone will be lost.', waitFriend: 'Wait', goAnyway: 'Move on anyway', micOn: 'Mic on', micOff: 'Mic off', micDenied2: 'Mic unavailable, video only', themeChangedLater: (n) => `The host switched to '${n}'. It will change when you go back to the camera.`,
       remoteHow: 'Scan the QR code with the other phone. Both phones should be on the same Wi-Fi.',
-      remoteWaiting: 'Waiting for the other phone…', remoteConnected: (n) => `${n} connected`,
+      remoteWaiting: '● Waiting for the remote phone…', remoteConnected: (n) => `${n} connected`,
       remoteReconnect: 'Reconnecting to the relay server…',
       remoteNeedSetup: 'The relay server address is not set yet. Put your Cloudflare address in config.js (see README).',
       kakaoShare: 'Share on KakaoTalk', appQR: 'QR code', appQRTitle: 'PosePop QR code', appQRHow: 'Scan with another phone’s camera to open PosePop.', shareText: 'PosePop — a four-cut photo app where you pose with props! 📸', linkCopied: 'Link copied. Paste it in your chat.',
@@ -214,7 +214,7 @@
     document.documentElement.lang = lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     $$('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
-    $('#btnRemote').textContent = t('remote');
+    $('#btnRemote').textContent = t('connect');
     $('#btnBack').textContent = t('back');
     $('#btnSave').textContent = t('save');
     $('#btnPrint').textContent = t('print');
@@ -226,7 +226,9 @@
     $('#btnCombineSave').textContent = t('combineSave');
     $('#btnEditDone').setAttribute('aria-label', t('done')); $('#btnEditDone').title = t('done');
     $('#btnRemoteClose').textContent = t('close');
-    $('#btnDuo').textContent = t('duoOpen'); $('#btnDuoResend').textContent = t('duoResend'); $('#btnDuoLeave').textContent = t('duoLeave'); $('#btnDuoShare').textContent = t('duoShare'); $('#btnDuoEnd').textContent = t('duoEnd'); $('#btnDuoClose').textContent = t('close');
+    $('#btnConnectClose').textContent = t('close');
+    ['rStep1', 'rStep2', 'rStep3'].forEach((k) => { $('#' + k).innerHTML = t(k); });
+    $('#btnDuo') && ($('#btnDuo').textContent = t('duoOpen')); $('#btnDuoResend').textContent = t('duoResend'); $('#btnDuoLeave').textContent = t('duoLeave'); $('#btnDuoShare').textContent = t('duoShare'); $('#btnDuoEnd').textContent = t('duoEnd'); $('#btnDuoClose').textContent = t('close');
     renderSegs();
     $$('[data-edit]').forEach((b) => { b.setAttribute('aria-label', t(b.dataset.edit)); b.title = t(b.dataset.edit); });
     updateStartButton();
@@ -652,7 +654,7 @@
     b.classList.toggle('stop', shooting);
     $('#btnBack').disabled = shooting || (duo.on && !duo.host);
     $('#btnBack').textContent = duo.on && !duo.host ? t('hostPicks') : t('back');
-    if (!remote.active || duo.on) $('#btnRemote').textContent = duo.on ? (duo.host ? t('duoActive') : t('duoLeave')) : t('remote');
+    if (!remote.active || duo.on) $('#btnRemote').textContent = duo.on ? (duo.host ? t('duoActive') : t('duoLeave')) : t('connect');
     $('.panel').classList.toggle('disabled', shooting);
     sendRemoteState();
   }
@@ -1408,7 +1410,7 @@
     if (!remote.active) { el.textContent = ''; return; }
     const n = [...remote.peers.values()].filter((pc) => pc.connectionState === 'connected').length;
     el.textContent = !remote.ws || remote.ws.readyState !== 1 ? t('remoteReconnect') : n ? t('remoteConnected', n) : t('remoteWaiting');
-    if (!duo.on) $('#btnRemote').textContent = n ? t('remoteConnected', n) : t('remote');
+    if (!duo.on) $('#btnRemote').textContent = n ? t('remoteLinkedBtn') : t('connect');
   }
   setInterval(updateRemoteStatus, 1500);
 
@@ -2027,9 +2029,19 @@
   }
   document.addEventListener('click', () => { $$('#cutHits .cut-hit.on').forEach((h) => h.classList.remove('on')); });
   $('#btnBack').onclick = () => history.back();
-  $('#btnRemote').onclick = () => { if (duo.on) leaveDuoAsk(); else openRemote(); };
+  $('#btnRemote').onclick = () => {
+    if (duo.on) { if (duo.host) openDuo(); else leaveDuoAsk(); return; }
+    if (remote.active && [...remote.peers.values()].some((pc) => pc.connectionState === 'connected')) { openRemote(); return; }
+    openConnect();
+  };
+  function openConnect() { $('#connectDlg').showModal(); }
+  $('#pickRemote').onclick = () => { $('#connectDlg').close(); openRemote(); };
+  $('#pickDuo').onclick = () => { $('#connectDlg').close(); openDuo(); };
+  $('#btnConnectClose').onclick = () => $('#connectDlg').close();
+  $('#remoteBack').onclick = () => { $('#remoteDlg').close(); openConnect(); };
+  $('#duoBack').onclick = () => { $('#duoDlg').close(); if (!duo.linked) { if (duo.on && duo.host) endDuo(true); openConnect(); } };
   $('#btnRemoteClose').onclick = () => $('#remoteDlg').close();
-  $('#btnDuo').onclick = openDuo;
+
   $('#btnDuoShare').onclick = duoShare;
   $('#btnDuoResend').onclick = duoShare;
   $('#btnDuoEnd').onclick = () => endDuo();
