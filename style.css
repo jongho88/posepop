@@ -257,7 +257,7 @@ body.fx-rough .theme-card { transition: none; will-change: transform; }
 .gear:active { transform: scale(.94); }
 dialog.settings .link-btn.wide { width: 100%; margin: 4px 0 2px; }
 /* 촬영 화면 아래 버튼: 촬영 버튼과 같은 코랄 */
-#camera .links .link-btn { background: var(--primary); border-color: var(--primary); color: #fff; }
+#camera .links .link-btn { background: #ff3b30; border-color: #ff3b30; color: #fff; }
 #camera .links .link-btn:disabled { opacity: .5; }
 /* 설명 글은 한 줄로: 국기 버튼을 조금 줄여 자리 만들기 */
 .logo-sub { white-space: nowrap; }
