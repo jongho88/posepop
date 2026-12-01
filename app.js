@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.15.1';
+  const APP_VERSION = '2.16.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1244,40 +1244,9 @@
   document.addEventListener('touchend', homeSwipeEnd);
   document.addEventListener('touchcancel', homeSwipeEnd);
 
-  // ---------- 미리보기: 홍해 갈라지기 (주소에 ?fx=sea 일 때만) ----------
-  // 위로 올라가는 카드는 왼쪽 줄은 왼쪽, 오른쪽 줄은 오른쪽으로 갈라지며 사라지고,
-  // 아래에서 들어오는 카드는 양옆에서 가운데로 모여든다. 스크롤에 그대로 붙어 움직인다.
-  if (new URLSearchParams(location.search).get('fx') === 'sea') {
-    document.body.classList.add('fx-sea');
-    const c01 = (x) => Math.min(1, Math.max(0, x));
-    const ease = (t) => t * t * (3 - 2 * t);
-    let seaRaf = 0;
-    const seaUpdate = () => {
-      seaRaf = 0;
-      if (screen !== 'home') return;
-      const edge = $('#home .tabs-bar').getBoundingClientRect().bottom;   // 갈라지는 선 = 탭 버튼 아래
-      const pane = $(`#themesTrack > .themes[data-tab="${homeTab}"]`); if (!pane) return;
-      const W = innerWidth;
-      [...pane.children].forEach((card, n) => {
-        const r = card.getBoundingClientRect(), h = r.height || 1, dir = n % 2 ? 1 : -1;
-        const up = ease(c01((edge + 24 - r.top) / (h * 0.85)));             // 위로 갈라지며 사라짐
-        const down = ease(c01((r.top - (innerHeight - h * 0.9)) / (h * 0.9)));    // 아래에서 양옆으로부터 모여듦
-        const p = up || down;
-        if (!p) { card.style.transform = ''; card.style.opacity = ''; return; }
-        const tx = dir * p * W * 0.62, rot = dir * p * (up ? 9 : -7), ty = up ? -p * 10 : p * 14;
-        card.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
-        card.style.opacity = (1 - p * 0.75).toFixed(3);
-      });
-    };
-    const seaKick = () => { if (!seaRaf) seaRaf = requestAnimationFrame(seaUpdate); };
-    window.addEventListener('scroll', seaKick, { passive: true });
-    window.addEventListener('resize', seaKick);
-    setInterval(() => { if (screen === 'home') seaKick(); }, 400);
-  }
-
-  // ---------- 미리보기: 거친 바닥 위를 끌리듯 덜컹 (주소에 ?fx=rough 일 때만) ----------
+  // ---------- 첫 화면 스크롤: 거친 바닥 위를 끌리듯 덜컹 ----------
   // 스크롤 위치에 묶인 울퉁불퉁한 '바닥'을 카드마다 다르게 밟는다. 빠르게 밀수록 더 덜컹이고, 멈추면 스르르 가라앉는다.
-  if (new URLSearchParams(location.search).get('fx') === 'rough') {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {   // '동작 줄이기'를 켠 폰에서는 끔
     document.body.classList.add('fx-rough');
     const hash = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
     const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; };
