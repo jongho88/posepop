@@ -239,6 +239,17 @@
         [{ p: 'giftBox', x: 0.82, y: 0.76, w: 0.24, r: 8 }, { p: 'snowflake', x: 0.14, y: 0.2, w: 0.1 }, { p: 'snowflake', x: 0.86, y: 0.16, w: 0.08, r: 20 }, { p: 'snowflake', x: 0.2, y: 0.82, w: 0.07 }],
         [{ p: 'earmuffs', x: 0.5, y: 0.3, w: 0.5 }, { p: 'snowman', x: 0.13, y: 0.72, w: 0.2, r: -4 }],
       ],
+      // 촬영할 때마다 이 8개 중 4개를 골라 컷에 넣는다 (머리 위 소품은 최대 2개)
+      pool: [
+        { slot: 'head', cut: [{ p: 'santaHat', x: 0.5, y: 0.2, w: 0.36, r: -6 }] },
+        { slot: 'head', cut: [{ p: 'antlers', x: 0.5, y: 0.17, w: 0.52 }, { p: 'redNose', x: 0.5, y: 0.52, w: 0.08 }] },
+        { slot: 'side', cut: [{ p: 'giftBox', x: 0.82, y: 0.76, w: 0.24, r: 8 }, { p: 'snowflake', x: 0.14, y: 0.2, w: 0.1 }, { p: 'snowflake', x: 0.86, y: 0.16, w: 0.08, r: 20 }, { p: 'snowflake', x: 0.2, y: 0.82, w: 0.07 }] },
+        { slot: 'head', cut: [{ p: 'earmuffs', x: 0.5, y: 0.3, w: 0.5 }, { p: 'snowman', x: 0.13, y: 0.72, w: 0.2, r: -4 }] },
+        { slot: 'face', cut: [{ p: 'santaBeard', x: 0.5, y: 0.585, w: 0.355 }] },
+        { slot: 'head', cut: [{ p: 'elfHat', x: 0.5, y: 0.18, w: 0.42, r: -4 }, { p: 'elfEars', x: 0.5, y: 0.44, w: 0.5 }] },
+        { slot: 'neck', cut: [{ p: 'scarf', x: 0.5, y: 0.82, w: 0.5 }] },
+        { slot: 'side', cut: [{ p: 'hotCocoa', x: 0.79, y: 0.74, w: 0.27, r: 6 }] },
+      ],
     },
     {
       id: 'birthday', bg: '#fde4ec', accent: '#e46a6a', pattern: 'confetti', decor: ['confetti', 'sparkle', 'star'],

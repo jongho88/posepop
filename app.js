@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.6.1';
+  const APP_VERSION = '2.7.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -122,7 +122,7 @@
   }
   function preloadTheme(th) {
     const handFont = loadHandFont(th);
-    const names = new Set(th.cuts.flat().map((p) => p.p).concat(th.icon ? [th.icon] : [], th.decor || []));
+    const names = new Set(th.cuts.flat().concat(th.pool ? th.pool.flatMap((o) => o.cut) : []).map((p) => p.p).concat(th.icon ? [th.icon] : [], th.decor || []));
     // 같은 그림(반짝이 등)을 여러 테마가 함께 기다려도 모두 깨어나도록 addEventListener 사용
     return Promise.all([...names].map((n) => {
       const im = propImg(n);
@@ -250,8 +250,21 @@
       });
     }
   }
+  // 소품 묶음(pool)이 있는 테마는 촬영할 때마다 4개를 무작위로 고른다. 머리 위 소품은 최대 2개.
+  function pickCuts(th) {
+    const bag = th.pool.slice();
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    const out = []; let heads = 0;
+    for (const o of bag) {
+      if (out.length === 4) break;
+      if (o.slot === 'head' && heads >= 2) continue;
+      if (o.slot === 'head') heads++;
+      out.push(o.cut);
+    }
+    return out;
+  }
   async function chooseTheme(th) {
-    theme = th;
+    theme = th.pool ? { ...th, cuts: pickCuts(th) } : th;
     shots = [null, null, null, null];
     pendingIndices = [0, 1, 2, 3];
     sessionDate = new Date();
@@ -393,7 +406,7 @@
   // ---------- 얼굴 따라가기 (MediaPipe Face Detector, 폰 안에서만 처리) ----------
   // 얼굴에 붙는 소품. 나머지(선물상자, 풍선, 말풍선 등)는 정해진 자리에 그대로 둔다.
   const FACE_PROPS = new Set(['santaHat', 'antlers', 'redNose', 'earmuffs', 'partyHat', 'crown', 'catEars', 'dogEars', 'dogNose',
-    'bunnyEars', 'bearEars', 'mustache', 'bigGlasses', 'afro', 'halo', 'wing']);
+    'bunnyEars', 'bearEars', 'mustache', 'bigGlasses', 'afro', 'halo', 'wing', 'santaBeard', 'elfHat', 'elfEars', 'scarf']);
   // 테마 소품 위치를 정할 때 기준으로 삼은 얼굴 (카드 그림 속 얼굴): 얼굴 상자 가운데와 너비, 컷 비율 기준
   const REF_FACE = { x: 0.5, y: 0.5, w: 0.22 };
   const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
@@ -1159,5 +1172,5 @@
   loop();
 
   // 테스트용 훅
-  window.__posepop = { get face() { return face; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES };
+  window.__posepop = { get face() { return face; }, get theme() { return theme; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES };
 })();
