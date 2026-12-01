@@ -5,4 +5,6 @@
  */
 window.POSEPOP_CONFIG = {
   signalUrl: 'https://posepop-signal.jongho88.workers.dev',
+  // Walgreens 1시간 인화: 중계 서버에 Walgreens API 키를 넣은 뒤 true 로 바꾸면 4×6 화면에 버튼이 나타납니다.
+  walgreens: false,
 };

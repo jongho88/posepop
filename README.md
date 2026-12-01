@@ -100,3 +100,21 @@ window.POSEPOP_CONFIG = {
 ## 업데이트할 때
 
 파일을 바꿔 올린 뒤 앱이 예전 모습이면, 앱을 완전히 닫았다가 다시 여세요. 인터넷이 연결되어 있으면 항상 새 파일을 먼저 받아옵니다.
+
+## Walgreens 1시간 인화 설정
+
+4×6 화면의 "Walgreens에서 1시간 인화" 버튼은 Walgreens Photo Prints API를 씁니다. API 키는 앱이 아니라 중계 서버(worker)에만 둡니다.
+
+1. https://developer.walgreens.com 에 가입하고 Photo Prints API 키를 신청합니다 → **API Key**, **Affiliate ID**를 받습니다.
+2. 키를 중계 서버 비밀값으로 넣고 다시 올립니다.
+   ```
+   cd worker
+   npx wrangler secret put WAG_API_KEY
+   npx wrangler secret put WAG_AFF_ID
+   npx wrangler secret put WAG_PUBLISHER_ID   # 수익 공유 ID (있으면)
+   npx wrangler deploy
+   ```
+   처음에는 연습(QA) 서버로 연결됩니다. Walgreens 승인 후 실제 서버로 바꾸려면 `wrangler.toml`에 `[vars] WAG_ENV = "prod"`를 넣고 다시 deploy 합니다.
+3. `config.js`의 `walgreens: false` 를 `true`로 바꾸면 버튼이 나타납니다.
+
+결제는 매장에서 찾을 때 합니다. 포즈팝은 카드 정보를 다루지 않습니다.

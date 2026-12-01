@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.29.5';
+  const APP_VERSION = '2.30.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -165,6 +165,7 @@
   function applyText() {
     document.documentElement.lang = lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+    $$('[data-ph]').forEach((el) => { el.placeholder = t(el.dataset.ph); });
     // 국기 하나: 지금 언어를 보여주고, 누르면 다른 언어로
     $('#btnLang').textContent = lang === 'ko' ? '🇰🇷' : '🇺🇸';
     $('#btnLang').setAttribute('aria-label', lang === 'ko' ? '한국어 → English' : 'English → 한국어');
@@ -1069,6 +1070,10 @@
     else dl();
   };
   $('#btnSettings').onclick = () => openCombine('none');
+  // Walgreens 1시간 인화 (print.js). 설정에서 켜야 버튼이 보인다
+  const printer = window.PosePopPrint({ t, toast, base: () => (CFG.printUrl || CFG.signalUrl || '').replace(/\/$/, ''), getFile: () => combine.file });
+  $('#btnWalgreens').hidden = !(CFG.walgreens && (CFG.printUrl || CFG.signalUrl));
+  $('#btnWalgreens').onclick = () => printer.open();
   // 4×6 화면 아래: 포즈팝 알리기 (카톡 등 공유 화면) / 포즈팝 주소 QR코드
   const APP_URL = 'https://posepop.pages.dev/';
   // 카카오톡 공식 공유 (책봄·StepBible과 같은 카카오 앱. JavaScript 키는 웹에 공개해도 되는 키)

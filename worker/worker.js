@@ -62,9 +62,87 @@ function safeSend(ws, obj) {
   try { ws.send(JSON.stringify(obj)); } catch { /* 끊긴 연결은 무시 */ }
 }
 
+// ---------- Walgreens 1시간 인화 (Photo Prints API) ----------
+// API 키는 앱에 두지 않고 Cloudflare 비밀값으로만 둡니다:
+//   npx wrangler secret put WAG_API_KEY
+//   npx wrangler secret put WAG_AFF_ID
+//   (선택) npx wrangler secret put WAG_PUBLISHER_ID   ← 수익 공유용
+//   (선택) WAG_ENV = "prod" 로 두면 실제 서버, 아니면 연습(QA) 서버
+const PRINT_ORIGINS = ['https://posepop.pages.dev', 'http://localhost:8765'];
+const wagBase = (env) => (env.WAG_ENV === 'prod' ? 'https://services.walgreens.com' : 'https://services-qa.walgreens.com');
+function cors(request) {
+  const o = request.headers.get('Origin') || '';
+  const ok = PRINT_ORIGINS.includes(o) || o.endsWith('.posepop.pages.dev');
+  return { 'Access-Control-Allow-Origin': ok ? o : PRINT_ORIGINS[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type', Vary: 'Origin' };
+}
+const json = (request, obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...cors(request) } });
+async function wag(env, path, body) {
+  const r = await fetch(wagBase(env) + path, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ apiKey: env.WAG_API_KEY, affId: env.WAG_AFF_ID, appVer: '2.0', devInf: 'web,1.0', ...body }),
+  });
+  const text = await r.text();
+  try { return JSON.parse(text); } catch { return { err: 'bad-response', errDesc: text.slice(0, 200) }; }
+}
+async function product4x6(env) {
+  const d = await wag(env, '/api/photo/products/v3', { productGroupId: 'STDPR', act: 'getphotoprods' });
+  const p = (d.products || []).find((x) => String(x.productSize).replace(/\s/g, '') === '4x6');
+  return p ? { productId: p.productId, price: p.productPrice, desc: p.productDesc } : null;
+}
+async function handlePrint(request, env, what) {
+  if (request.method === 'OPTIONS') return new Response(null, { headers: cors(request) });
+  if (!env.WAG_API_KEY || !env.WAG_AFF_ID) return json(request, { err: 'not-configured' }, 503);
+  try {
+    if (what === 'product') {   // 4×6 상품 번호와 한 장 가격
+      const p = await product4x6(env);
+      return p ? json(request, p) : json(request, { err: 'no-product' }, 502);
+    }
+    if (what === 'stores') {   // 가까운 매장과 찾을 수 있는 시간
+      const { lat, lng, productId, qty } = await request.json();
+      const d = await wag(env, '/api/photo/store/v3', { latitude: String(lat), longitude: String(lng), act: 'photoStores', productDetails: [{ productId, qty: String(qty) }] });
+      const stores = (d.photoStores || []).map((s) => s.photoStoreDetails || s).slice(0, 12);
+      return json(request, { stores, err: d.errCode || d.err || '', errDesc: d.errDesc || '' });
+    }
+    if (what === 'upload') {   // 사진을 Walgreens 사진 저장소에 올리고 주소 돌려주기
+      const buf = await request.arrayBuffer();
+      if (!buf.byteLength || buf.byteLength > 15 * 1024 * 1024) return json(request, { err: 'bad-image' }, 400);
+      const c = await wag(env, '/api/photo/creds/v3', { platform: 'android', transaction: 'photocheckoutv2' });
+      const sas = c.cloud && c.cloud[0] && c.cloud[0].sasKeyToken;
+      if (!sas) return json(request, { err: c.err || 'no-creds', errDesc: c.errDesc || '' }, 502);
+      const [container, sig] = sas.split('?');
+      const name = `Image-${env.WAG_AFF_ID}-${crypto.randomUUID()}.jpg`;
+      const putUrl = `${container}/${name}?${sig}`;
+      const r = await fetch(putUrl, { method: 'PUT', body: buf, headers: { 'Content-Type': 'image/jpeg', 'x-ms-client-request-id': crypto.randomUUID(), 'x-ms-blob-type': 'BlockBlob' } });
+      if (r.status !== 201) return json(request, { err: 'upload-failed', errDesc: String(r.status) }, 502);
+      return json(request, { url: putUrl });
+    }
+    if (what === 'order') {   // 주문 넣기 (결제는 매장에서)
+      const o = await request.json();
+      const d = await wag(env, '/api/photo/order/submit/v3', {
+        act: 'submitphotoorder', firstName: o.firstName, lastName: o.lastName, phone: o.phone, email: o.email,
+        storeNum: o.storeNum, promiseTime: o.promiseTime, affNotes: 'posepop',
+        ...(env.WAG_PUBLISHER_ID ? { publisherId: env.WAG_PUBLISHER_ID } : {}),
+        productDetails: [{ productId: o.productId, imageDetails: [{ url: o.url, qty: String(o.qty) }] }],
+      });
+      return json(request, { orderId: d.vendorOrderId || '', err: d.status === 'success' ? '' : (d.err || 'order-failed'), errDesc: d.errDesc || '' });
+    }
+    if (what === 'status') {
+      const { orderId } = await request.json();
+      const d = await wag(env, '/api/photo/order/status/v3', { act: 'orderstatus', orders: [String(orderId)] });
+      const s = (d.statuses || [])[0] || {};
+      return json(request, { code: s.code, status: s.orderStatus || '' });
+    }
+  } catch (e) {
+    return json(request, { err: 'server', errDesc: String(e).slice(0, 200) }, 500);
+  }
+  return json(request, { err: 'not-found' }, 404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const pm = url.pathname.match(/^\/print\/(product|stores|upload|order|status)$/);
+    if (pm) return handlePrint(request, env, pm[1]);
     const m = url.pathname.match(/^\/room\/([A-Z0-9]{4,12})$/);
     if (!m) return new Response('PosePop relay is running.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
