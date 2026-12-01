@@ -302,12 +302,11 @@ dialog.settings .link-btn.wide { width: 100%; margin: 4px 0 2px; }
 /* 같이 찍기: 친구 폰은 꾸미기·컷 고치기 잠금 (방장 것이 그대로 보임) */
 /* 친구 폰은 방장 화면을 그대로 보는 창: 저장과 같이 찍기 끝내기만 남기고 나머지 버튼은 숨김 */
 body.duo-guest #result .panel.finish, body.duo-guest #result .colors, body.duo-guest #btnPrint, body.duo-guest #btnCombineFromResult,
-body.duo-guest #btnFollow, body.duo-guest #btnStart, body.duo-guest #camera .panel, body.duo-guest #btnBack,
+body.duo-guest #btnStart, body.duo-guest #camera .panel, body.duo-guest #btnBack,
 body.duo-guest #meterWrap, body.duo-guest .top-right { display: none !important; }
 body.duo-guest #camera .links { display: block; }
 body.duo-guest #btnRemote { width: 100%; }
 body.duo-guest #cutHits, body.duo-guest #editTip { display: none !important; }
-.big.follow { background: var(--primary); color: #fff; border: 0; }
 .duo-leave { width: 100%; margin-top: 4px; }
 /* 마이크 켜기/끄기 */
 .mic-btn { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 22px); z-index: 40; width: 58px; height: 58px; border-radius: 50%;
