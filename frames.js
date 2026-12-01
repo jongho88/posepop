@@ -30,8 +30,13 @@
     if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); }
   }
   // 글자마다 색을 바꿔 가며 가운데 정렬로 쓰기
+  // 긴 글귀(내 문구)는 가로 폭에 맞게 글씨 크기를 줄인다
+  function fitFont(ctx, s, font, maxW) {
+    ctx.font = font; const w = ctx.measureText(s).width; if (w <= maxW) return font;
+    return font.replace(/(\d+(?:\.\d+)?)px/, (_, n) => Math.max(28, Math.floor(n * maxW / w)) + 'px');
+  }
   function colorText(ctx, s, cx, cy, font, colors, outline) {
-    ctx.save(); ctx.font = font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.save(); font = fitFont(ctx, s, font, cx * 2 - 140); ctx.font = font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     const chars = [...s], ws = chars.map((c) => ctx.measureText(c).width);
     let x = cx - ws.reduce((a, b) => a + b, 0) / 2;
     chars.forEach((c, n) => {
@@ -42,7 +47,7 @@
     ctx.restore();
   }
   function dateLine(ctx, s, cx, cy, font, color) {
-    ctx.save(); ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, cx, cy); ctx.restore();
+    ctx.save(); ctx.font = fitFont(ctx, s, font, cx * 2 - 140); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, cx, cy); ctx.restore();
   }
   function face(ctx, cx, cy, s, ink = INK) {   // 점 눈 + 웃는 입
     ctx.fillStyle = ink;

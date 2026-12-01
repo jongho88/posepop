@@ -287,3 +287,9 @@ dialog.settings .link-btn.wide { width: 100%; margin: 4px 0 2px; }
 .share-row .qr-btn { background: #fff; color: var(--ink); border: 1.5px solid #ece2db; }
 .share-row button:active { transform: scale(.97); }
 #appQrDlg canvas { display: block; margin: 8px auto; width: 220px; height: 220px; border-radius: 12px; }
+
+/* 결과 화면: 필터 · 문구 */
+.panel.finish { margin: 2px 0 12px; }
+#captionInput { flex: 1; min-width: 0; max-width: 220px; border: 1.5px solid #e9dfd8; background: #fff; border-radius: 11px; padding: 9px 12px; font: inherit; font-size: 15px; color: var(--ink); text-align: right; }
+#captionInput:focus { outline: none; border-color: var(--primary); }
+#captionInput::placeholder { color: #b9aebf; }

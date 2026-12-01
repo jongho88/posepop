@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.21.0';
+  const APP_VERSION = '2.22.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -36,7 +36,7 @@
   // ---------- 문구 ----------
   const TEXT = {
     ko: {
-      appSub: '소품 보고 포즈 잡는 네컷', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', tabProps: '소품 테마', tabFrames: '꾸밈 프레임', props4: '컷마다 새 소품 4종',
+      appSub: '소품 보고 포즈 잡는 네컷', filter: '필터', fNone: '원본', fSoft: '뽀샤시', fMono: '흑백', fFilm: '필름', caption: '문구', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', tabProps: '소품 테마', tabFrames: '꾸밈 프레임', props4: '컷마다 새 소품 4종',
       start: '촬영 시작', stop: '멈추기', retakeN: (n) => `${n}컷 다시 찍기`,
       camera: '카메라', front: '앞', rear: '뒤', faceFollow: '얼굴 따라가기', on: '켜기', faceLoading: '얼굴 인식 준비 중…', faceCount: (n) => `얼굴 ${n}명`, faceFail: '얼굴 인식을 불러오지 못했어요. 소품은 정해진 자리에 나와요.', timer: '타이머', sec: (s) => `${s}초`, kimchi: '소리 감지',
       off: '끄기', low: '둔하게', mid: '보통', high: '민감',
@@ -59,7 +59,7 @@
       saved: '저장 메뉴를 열었어요', downloaded: '이미지를 내려받았어요', shareFail: '공유할 수 없는 환경이에요. 사진을 길게 눌러 저장해 주세요.',
     },
     en: {
-      appSub: 'Pose with the props, four cuts', frameColor: 'Frame color', pickTheme: 'Pick a theme', tabProps: 'Props', tabFrames: 'Frames', props4: '4 new props, one per cut',
+      appSub: 'Pose with the props, four cuts', filter: 'Filter', fNone: 'Original', fSoft: 'Soft', fMono: 'B&W', fFilm: 'Film', caption: 'Text', frameColor: 'Frame color', pickTheme: 'Pick a theme', tabProps: 'Props', tabFrames: 'Frames', props4: '4 new props, one per cut',
       start: 'Start', stop: 'Stop', retakeN: (n) => `Retake cut ${n}`,
       camera: 'Camera', front: 'Front', rear: 'Back', faceFollow: 'Face tracking', on: 'On', faceLoading: 'Loading face tracking…', faceCount: (n) => `${n} face${n > 1 ? 's' : ''}`, faceFail: "Couldn't load face tracking. Props will stay in place.", timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Sound trigger',
       off: 'Off', low: 'Low', mid: 'Mid', high: 'High',
@@ -90,6 +90,9 @@
   let stream = null;
   let shots = [null, null, null, null];     // { photo: canvas, props: [...] }
   let sessionDate = new Date();
+  let photoFilter = store.get('filter', 'none');   // 완성 네컷 사진 필터
+  let customTitle = '';                             // 네컷 아래 글귀를 내 문구로 (비우면 테마 글귀)
+  const titleOf = (th) => (customTitle.trim() || (th.title ? th.title[lang] : ''));
   let shooting = false, abortShoot = false;
   let pendingIndices = [0, 1, 2, 3];        // 다음 '시작'에 찍을 컷
   let curCut = 0;
@@ -320,7 +323,7 @@
     theme = th.pool ? { ...th, cuts: pickCuts(th) } : th;
     shots = [null, null, null, null];
     pendingIndices = [0, 1, 2, 3];
-    sessionDate = new Date();
+    sessionDate = new Date(); customTitle = '';
     scatterDecor();
     await preloadTheme(th);
     renderSlots();
@@ -730,19 +733,75 @@
     if (!dummyCache) { const d = document.createElement('canvas'); d.width = CUT_W; d.height = CUT_H; drawDummy(d.getContext('2d'), CUT_W, CUT_H, '#efe6f3', 'joy'); dummyCache = d; }
     return [0, 1, 2, 3].map(() => ({ photo: dummyCache, props: [] }));
   }
+  // ---------- 사진 필터 (완성 네컷에만) ----------
+  // 픽셀을 직접 바꿔서 아이폰 사파리 어디서나 똑같이 나오게 한다. 컷마다 한 번만 계산해 두고 다시 쓴다.
+  const FILTERS = ['none', 'soft', 'mono', 'film'];
+  const filterCache = new WeakMap();
+  function filtered(photo) {
+    if (photoFilter === 'none' || !photo || !photo.width) return photo;
+    let m = filterCache.get(photo); if (!m) { m = {}; filterCache.set(photo, m); }
+    if (m[photoFilter]) return m[photoFilter];
+    const c = document.createElement('canvas'); c.width = photo.width; c.height = photo.height;
+    const x = c.getContext('2d'); x.drawImage(photo, 0, 0);
+    let img; try { img = x.getImageData(0, 0, c.width, c.height); } catch { return photo; }
+    const d = img.data, cl = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      const l = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (photoFilter === 'soft') {          // 뽀샤시: 밝게, 대비 살짝 낮게, 볼빛 분홍기
+        r = (r - 128) * 0.9 + 128 + 18; g = (g - 128) * 0.9 + 128 + 12; b = (b - 128) * 0.9 + 128 + 14;
+        r = l + (r - l) * 1.05 + 4; g = l + (g - l) * 1.05; b = l + (b - l) * 1.05 + 2;
+      } else if (photoFilter === 'mono') {   // 흑백: 또렷한 흑백
+        const v = (l - 128) * 1.12 + 128 + 4; r = g = b = v;
+      } else if (photoFilter === 'film') {   // 필름: 따뜻한 색, 빛바랜 어두운 곳, 약한 입자
+        r = l + (r - l) * 0.78; g = l + (g - l) * 0.78; b = l + (b - l) * 0.78;
+        r = r * 0.9 + 22 + 10; g = g * 0.9 + 18 + 2; b = b * 0.88 + 16 - 8;
+        const n = (rnd() - 0.5) * 16; r += n; g += n; b += n;
+      }
+      d[i] = cl(r); d[i + 1] = cl(g); d[i + 2] = cl(b);
+    }
+    x.putImageData(img, 0, 0);
+    if (photoFilter === 'film') {            // 가장자리를 살짝 어둡게
+      const gr = x.createRadialGradient(c.width / 2, c.height / 2, c.height * 0.45, c.width / 2, c.height / 2, c.width * 0.65);
+      gr.addColorStop(0, 'rgba(40,20,10,0)'); gr.addColorStop(1, 'rgba(40,20,10,.28)');
+      x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height);
+    }
+    m[photoFilter] = c; return c;
+  }
+  function renderFinish() {
+    const seg = $('#segFilter'); if (!seg) return; seg.innerHTML = '';
+    const names = { none: 'fNone', soft: 'fSoft', mono: 'fMono', film: 'fFilm' };
+    for (const f of FILTERS) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t(names[f]);
+      if (f === photoFilter) b.className = 'on';
+      b.onclick = async () => { if (photoFilter === f) return; photoFilter = f; store.set('filter', f); renderFinish(); await buildResult(); };
+      seg.append(b);
+    }
+    const inp = $('#captionInput');
+    inp.placeholder = theme && theme.title ? theme.title[lang] : '';
+    if (document.activeElement !== inp) inp.value = customTitle;
+  }
+  let captionTimer = 0;
+  $('#captionInput').addEventListener('input', (e) => {
+    customTitle = e.target.value.slice(0, 16);
+    clearTimeout(captionTimer); captionTimer = setTimeout(() => buildResult(), 450);
+  });
+  $('#captionInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+
   // 꾸밈 프레임 네컷 (frames.js)
   function composeFrame(th, list, date) {
     const { W, H, pad, top, gap } = STRIP, F = FRAMES[th.frame];
     const cw = W - pad * 2, ch = Math.round(cw * 3 / 4), k = cw / 992;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
-    const S = { INK, FONT, lang, bg: frameHex(th), title: th.title[lang], date: formatDate(date) };
+    const S = { INK, FONT, lang, bg: frameHex(th), title: titleOf(th), date: formatDate(date) };
     ctx.save(); F.page(ctx, W, H, S); ctx.restore();
     list.forEach((s, i) => {
       const r = { x: pad, y: top + i * (ch + gap), w: cw, h: ch, k };
       ctx.save(); F.back(ctx, i, r, S); ctx.restore();
       ctx.save(); ctx.beginPath(); F.shape(ctx, i, r.x, r.y, r.w, r.h); ctx.clip();
-      if (s) { ctx.translate(r.x, r.y); ctx.drawImage(s.photo, 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
+      if (s) { ctx.translate(r.x, r.y); ctx.drawImage(filtered(s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
       ctx.save(); F.front(ctx, i, r, S); ctx.restore();
     });
@@ -769,15 +828,19 @@
       ctx.save();
       roundRect(ctx, pad, y, cw, ch, 24); ctx.clip();
       ctx.translate(pad, y);
-      if (s) { ctx.drawImage(s.photo, 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
+      if (s) { ctx.drawImage(filtered(s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
     });
     // 아래 글씨
     const fy = top + 4 * ch + 3 * gap;   // 아래 글씨 영역 시작
-    ctx.font = `900 58px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const title = theme.title[lang]; const tw = ctx.measureText(title).width;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const title = titleOf(theme);
     const iconImg = theme.icon ? propImg(theme.icon) : null, idef = theme.icon ? PROPS[theme.icon] : null;
     const iw = 80, ih = idef ? iw * idef.h / idef.w : 0;
+    let fs = 58; ctx.font = `900 ${fs}px ${FONT}`;   // 긴 문구는 글씨를 줄여 한 줄에
+    const maxTw = W - pad * 2 - (iconImg ? (iw + 24) * 2 : 0);
+    while (fs > 30 && ctx.measureText(title).width > maxTw) { fs -= 2; ctx.font = `900 ${fs}px ${FONT}`; }
+    const tw = ctx.measureText(title).width;
     if (iconImg && iconImg.naturalWidth) {
       ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 140 - ih / 2, iw, ih);
       ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 140 - ih / 2, iw, ih); ctx.restore();
@@ -840,10 +903,11 @@
 
   async function buildResult() {
     if (shots.some((s) => !s)) return;
+    renderFinish();
     await preloadTheme(theme);
     stripCanvas = composeStrip();
     const d = sessionDate;
-    const blob = await addPhotoInfo(await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92)), d, theme.title ? theme.title[lang] : '');
+    const blob = await addPhotoInfo(await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92)), d, titleOf(theme));
     const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
     stripFile = new File([blob], `posepop-${stamp}.jpg`, { type: 'image/jpeg' });
     stripSaved = false;
