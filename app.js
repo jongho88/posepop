@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.19.1';
+  const APP_VERSION = '2.20.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -54,6 +54,7 @@
       remoteWaiting: '다른 폰을 기다리는 중…', remoteConnected: (n) => `${n}대 연결됨`,
       remoteReconnect: '중계 서버에 다시 연결하는 중…',
       remoteNeedSetup: '아직 중계 서버 주소가 없어요. config.js에 Cloudflare 주소를 넣어주세요 (README 참고).',
+      kakaoShare: '카톡으로 알리기', appQR: 'QR코드', appQRTitle: '포즈팝 QR코드', appQRHow: '다른 사람 폰 카메라로 찍으면 포즈팝이 열려요.', shareText: '소품 보고 포즈 잡는 네컷 앱, 포즈팝! 같이 찍어요 📸', linkCopied: '링크를 복사했어요. 카톡에 붙여넣어 주세요.',
       close: '닫기', leaveConfirm: '찍은 사진이 사라져요. 테마 화면으로 갈까요?', leaveTitle: '찍은 사진이 사라져요', leaveBody: '테마 화면으로 가면 지금까지 찍은 컷이 지워져요.', leaveStay: '계속 찍기', leaveGo: '나가기', unsavedTitle: '아직 저장하지 않았어요', unsavedBody: '나가면 이 네컷이 사라져요.', unsavedSave: '저장 및 공유', unsavedGo: '그냥 나가기',
       saved: '저장 메뉴를 열었어요', downloaded: '이미지를 내려받았어요', shareFail: '공유할 수 없는 환경이에요. 사진을 길게 눌러 저장해 주세요.',
     },
@@ -76,6 +77,7 @@
       remoteWaiting: 'Waiting for the other phone…', remoteConnected: (n) => `${n} connected`,
       remoteReconnect: 'Reconnecting to the relay server…',
       remoteNeedSetup: 'The relay server address is not set yet. Put your Cloudflare address in config.js (see README).',
+      kakaoShare: 'Share on KakaoTalk', appQR: 'QR code', appQRTitle: 'PosePop QR code', appQRHow: 'Scan with another phone’s camera to open PosePop.', shareText: 'PosePop — a four-cut photo app where you pose with props! 📸', linkCopied: 'Link copied. Paste it in your chat.',
       close: 'Close', leaveConfirm: 'Your photos will be discarded. Go back to themes?', leaveTitle: 'Your photos will be lost', leaveBody: 'Going back to themes clears the cuts you took.', leaveStay: 'Keep shooting', leaveGo: 'Leave', unsavedTitle: "You haven't saved yet", unsavedBody: 'This strip will be lost if you leave.', unsavedSave: 'Save & Share', unsavedGo: 'Leave anyway',
       saved: 'Save menu opened', downloaded: 'Image downloaded', shareFail: "Sharing isn't available here. Long-press the photo to save it.",
     },
@@ -968,7 +970,16 @@
     if (navigator.canShare && navigator.canShare(data)) navigator.share(data).catch((err) => { if (err.name !== 'AbortError') dl(); });
     else dl();
   };
-  $('#btnSettings').onclick = () => openCombine('none');   // 프린터 버튼: 바로 4×6 인화 만들기
+  $('#btnSettings').onclick = () => openCombine('none');
+  // 4×6 화면 아래: 포즈팝 알리기 (카톡 등 공유 화면) / 포즈팝 주소 QR코드
+  const APP_URL = 'https://posepop.pages.dev/';
+  $('#btnKakao').onclick = async () => {
+    const data = { title: lang === 'ko' ? '포즈팝 PosePop' : 'PosePop', text: t('shareText'), url: APP_URL };
+    if (navigator.share) { try { await navigator.share(data); } catch { /* 닫음 */ } return; }
+    try { await navigator.clipboard.writeText(`${t('shareText')} ${APP_URL}`); toast(t('linkCopied')); } catch { prompt('', APP_URL); }
+  };
+  $('#btnAppQR').onclick = () => { drawQR(APP_URL, $('#appQr')); $('#appQrDlg').showModal(); };
+  $('#btnAppQrClose').onclick = () => $('#appQrDlg').close();   // 프린터 버튼: 바로 4×6 인화 만들기
   $('#btnSettingsClose').onclick = () => $('#settingsDlg').close();
   $('#btnCombineHome').onclick = () => { $('#settingsDlg').close(); openCombine('none'); };
   $('#btnCombineFromResult').onclick = () => openCombine('left');
@@ -1061,8 +1072,8 @@
     return s;
   }
   function viewerURL() { return new URL('viewer.html?room=' + remote.room, location.href).href; }
-  function drawQR(text) {
-    const m = window.PosePopQR(text), n = m.length, cv = $('#qr'), c = cv.getContext('2d');
+  function drawQR(text, cv = $('#qr')) {
+    const m = window.PosePopQR(text), n = m.length, c = cv.getContext('2d');
     const q = 4, size = n + q * 2, s = Math.floor(cv.width / size), off = Math.floor((cv.width - s * size) / 2);
     c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = INK;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) c.fillRect(off + (x + q) * s, off + (y + q) * s, s, s);

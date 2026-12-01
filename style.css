@@ -279,3 +279,11 @@ dialog.settings .link-btn.wide { width: 100%; margin: 4px 0 2px; }
 #themesTrack > .themes .theme-card .name { white-space: nowrap; overflow: hidden; }
 #themesTrack > .themes.two-line .theme-card .name { white-space: normal; }
 #themesTrack > .themes.two-line .theme-card .name .sub { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+/* v2.20.0 4×6 화면 아래: 카톡으로 알리기 · QR코드 */
+.share-row { display: flex; gap: 10px; margin: 18px 0 8px; }
+.share-row button { flex: 1; height: 50px; border-radius: 14px; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
+.share-row .kakao { background: #FEE500; color: #191919; border: 0; }
+.share-row .qr-btn { background: #fff; color: var(--ink); border: 1.5px solid #ece2db; }
+.share-row button:active { transform: scale(.97); }
+#appQrDlg canvas { display: block; margin: 8px auto; width: 220px; height: 220px; border-radius: 12px; }
