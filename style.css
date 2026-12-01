@@ -203,3 +203,13 @@ dialog.ask p { margin: 0 0 18px; font-size: 14px; color: var(--muted); line-heig
 .ask-go { background: var(--primary); color: #fff; }
 dialog.ask[open] { animation: askIn .16s ease-out; }
 @keyframes askIn { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 촬영 시작 버튼: 카메라 셔터(큰 동그라미 + 아래 글씨) */
+.shutter, .shutter.stop { width: auto; height: auto; margin: 8px auto 12px; padding: 0; background: transparent; color: var(--ink);
+  flex-direction: column; gap: 6px; font-size: 14px; box-shadow: none; -webkit-tap-highlight-color: transparent; }
+.shutter:active { transform: scale(.94); }
+.shutter .dot, .shutter.stop .dot { width: 78px; height: 78px; box-sizing: border-box; border-radius: 50%; border: 4px solid var(--primary);
+  background: #fff; box-shadow: none; display: grid; place-items: center; }
+.shutter .dot::after { content: ''; width: 60px; height: 60px; border-radius: 50%; background: var(--primary); transition: all .18s; }
+.shutter.stop .dot { border-color: #e46a6a; }
+.shutter.stop .dot::after { width: 30px; height: 30px; border-radius: 8px; background: #e46a6a; }
