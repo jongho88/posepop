@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.11.0';
+  const APP_VERSION = '2.12.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1138,6 +1138,50 @@
   };
   document.addEventListener('touchend', swipeEnd);
   document.addEventListener('touchcancel', swipeEnd);
+
+  // 첫 화면: 좌우로 밀어서 '소품 테마' ↔ '꾸밈 프레임' 탭 이동
+  const TABS = ['props', 'frames'];
+  const hs = { on: false, x0: 0, y0: 0, t0: 0, dx: 0, decided: false };
+  document.addEventListener('touchstart', (e) => {
+    if (screen !== 'home' || e.touches.length !== 1 || $('#remoteDlg').open) return;
+    if (e.target.closest('.top, .lang')) return;
+    const x = e.touches[0].clientX;
+    if (!standalone && (x < 24 || x > innerWidth - 24)) return;   // 사파리 자체 앞/뒤 스와이프와 겹치지 않게
+    Object.assign(hs, { on: true, x0: x, y0: e.touches[0].clientY, t0: performance.now(), dx: 0, decided: false });
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!hs.on) return;
+    const dx = e.touches[0].clientX - hs.x0, dy = e.touches[0].clientY - hs.y0;
+    if (!hs.decided) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      hs.decided = true;
+      if (Math.abs(dy) > Math.abs(dx)) { hs.on = false; return; }   // 세로 스크롤은 그대로
+    }
+    e.preventDefault();
+    const i = TABS.indexOf(homeTab), canGo = dx < 0 ? i < TABS.length - 1 : i > 0;
+    hs.dx = canGo ? dx : dx * 0.25;   // 더 갈 탭이 없으면 살짝만 끌려오게
+    const el = $('#themes'); el.style.transition = 'none'; el.style.transform = `translateX(${hs.dx}px)`;
+  }, { passive: false });
+  const homeSwipeEnd = () => {
+    if (!hs.on) return;
+    hs.on = false;
+    const el = $('#themes'), i = TABS.indexOf(homeTab), dir = hs.dx < 0 ? 1 : -1;
+    const v = Math.abs(hs.dx) / Math.max(1, performance.now() - hs.t0);
+    const next = TABS[i + dir];
+    const go = next && (Math.abs(hs.dx) > 80 || (Math.abs(hs.dx) > 35 && v > 0.45));
+    el.style.transition = 'transform .2s ease-out, opacity .2s ease-out';
+    if (!go) { el.style.transform = ''; return; }
+    el.style.transform = `translateX(${-dir * 100}%)`; el.style.opacity = '0';
+    setTimeout(() => {
+      homeTab = next; store.set('homeTab', next); renderThemes();
+      el.style.transition = 'none'; el.style.transform = `translateX(${dir * 40}%)`;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.transition = 'transform .22s ease-out, opacity .22s ease-out'; el.style.transform = ''; el.style.opacity = '';
+      }));
+    }, 180);
+  };
+  document.addEventListener('touchend', homeSwipeEnd);
+  document.addEventListener('touchcancel', homeSwipeEnd);
 
   // ---------- 공통 ----------
   let toastTimer = null;
