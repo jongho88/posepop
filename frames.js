@@ -187,8 +187,9 @@
       ctx.restore();
     },
     footer(ctx, W, fy, S) {
-      colorText(ctx, S.title, W / 2 + 6, fy + 136, `900 110px ${S.FONT}`, '#222');
-      colorText(ctx, S.title, W / 2, fy + 130, `900 110px ${S.FONT}`, '#f06d8f', { w: 14, c: '#222' });
+      // 손글씨 + 만화처럼 검은 그림자·테두리
+      colorText(ctx, S.title, W / 2 + 6, fy + 138, `170px ${HAND}`, '#222', { w: 10, c: '#222' });
+      colorText(ctx, S.title, W / 2, fy + 130, `170px ${HAND}`, '#f06d8f', { w: 10, c: '#222' });
       dateLine(ctx, S.date, W / 2, fy + 240, `60px ${HAND}`, '#222');
     },
   };
