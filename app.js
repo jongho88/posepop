@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.23.2';
+  const APP_VERSION = '2.23.3';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -203,7 +203,7 @@
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
     // 카메라는 화면을 떠나도 1분 동안 켜둔다. 다시 들어올 때 아이폰이 권한을 또 묻지 않게.
     clearTimeout(camIdleTimer);
-    if (name === 'camera') { startCamera(); requestWakeLock(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); }
+    if (name === 'camera') { startCamera(); requestWakeLock(); preloadSegmenter(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); }
     else if (!remote.active) { releaseWakeLock(); camIdleTimer = setTimeout(() => { if (screen !== 'camera' && !remote.active) stopCamera(); }, 60000); }
   }
 
@@ -889,13 +889,18 @@
     o.drawImage(person, 0, 0);
     m[col] = out; return out;
   }
+  // 전에 '지우기'를 써본 사람만, 카메라 화면에서 2초 뒤 조용히 미리 준비 (처음 3초 버벅임 숨기기)
+  function preloadSegmenter() {
+    if (seg.state !== 'idle' || !(store.get('bgUsed', false) || bgMode === 'remove')) return;
+    setTimeout(() => { if (seg.state === 'idle') loadSegmenter(); }, 2000);
+  }
   async function setBgMode(v) {
     if (v === 'remove' && seg.state !== 'ready') {
       toast(t('bgWorking'));
       await loadSegmenter();
       if (seg.state !== 'ready') { toast(t('bgFail')); bgMode = 'keep'; store.set('bg', 'keep'); renderFinish(); return; }
     }
-    bgMode = v; store.set('bg', v); renderFinish(); await buildResult();
+    bgMode = v; store.set('bg', v); if (v === 'remove') store.set('bgUsed', true); renderFinish(); await buildResult();
   }
   function renderFinish() {
     const sb = $('#segBg');
@@ -1041,7 +1046,12 @@
 
   async function buildResult() {
     if (shots.some((s) => !s)) return;
-    if (bgMode === 'remove' && seg.state !== 'ready') { await loadSegmenter(); if (seg.state !== 'ready') { bgMode = 'keep'; store.set('bg', 'keep'); } }
+    if (bgMode === 'remove' && seg.state !== 'ready') {
+      loadSegmenter().then(() => {
+        if (seg.state === 'ready') { if (screen === 'result' && bgMode === 'remove') buildResult(); }
+        else { bgMode = 'keep'; store.set('bg', 'keep'); renderFinish(); }
+      });
+    }
     renderFinish();
     await preloadTheme(theme);
     stripCanvas = composeStrip();
