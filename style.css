@@ -261,9 +261,7 @@ dialog.settings .link-btn.wide { width: 100%; margin: 4px 0 2px; }
 #camera .links .link-btn:disabled { opacity: .5; }
 /* 설명 글은 한 줄로: 국기 버튼을 조금 줄여 자리 만들기 */
 .logo-sub { white-space: nowrap; }
-.top .lang button { padding: 6px 6px; }
 .top .gear { width: 38px; height: 38px; }
-.top .lang button { font-size: 18px; padding: 6px 5px; }
 .top-right { gap: 5px; }
 .brand { min-width: 0; }
 @media (max-width: 380px) { .logo-sub { font-size: 11.5px; } .top .brand-icon { width: 38px; height: 38px; } .brand { gap: 8px; } }
@@ -373,3 +371,7 @@ dialog.hub .hint { white-space: pre-line; margin-bottom: 12px; }
 .send-sms { background: #fff; color: var(--ink); border: 1.5px solid #e2d7cf; }
 .send-row button:active { transform: scale(.97); }
 dialog .send-row button:focus { outline: none; }
+.gear.lang-btn { font-size: 22px; line-height: 1; padding: 0; }
+.brand .logo { min-width: 0; }
+.logo-sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-right { flex: none; margin-left: 8px; }

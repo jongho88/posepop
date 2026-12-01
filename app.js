@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.29.1';
+  const APP_VERSION = '2.29.2';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -165,7 +165,9 @@
   function applyText() {
     document.documentElement.lang = lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-    $$('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+    // 국기 하나: 지금 언어를 보여주고, 누르면 다른 언어로
+    $('#btnLang').textContent = lang === 'ko' ? '🇰🇷' : '🇺🇸';
+    $('#btnLang').setAttribute('aria-label', lang === 'ko' ? '한국어 → English' : 'English → 한국어');
     $('#btnRemote').textContent = t('connect');
     $('#btnBack').textContent = t('back');
     $('#btnSave').textContent = t('save');
@@ -1533,7 +1535,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && screen === 'camera') { requestWakeLock(); video.play().catch(() => {}); } });
 
   // ---------- 버튼 ----------
-  $$('[data-lang]').forEach((b) => { b.onclick = () => { if (lang === b.dataset.lang) return; lang = b.dataset.lang; store.set('lang', lang); applyText(); renderSlots(); }; });
+  $('#btnLang').onclick = () => { lang = lang === 'ko' ? 'en' : 'ko'; store.set('lang', lang); applyText(); renderSlots(); };
   $('#btnStart').onclick = () => {
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     if (!audioCtx && micOK) setupAudio();
