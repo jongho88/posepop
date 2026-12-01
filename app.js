@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.30.0';
+  const APP_VERSION = '2.30.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1208,6 +1208,16 @@
     $('#leaveGo').onclick = () => { dlg.close(); if (onGo) onGo(); };
     if (!dlg.open) dlg.showModal();
   }
+
+  // 창 바깥(어두운 곳)을 누르면 닫기 — 고르기·안내 창만. 확인 창·주문 창은 실수로 닫히지 않게 제외
+  ['#connectDlg', '#codeDlg', '#remoteDlg', '#duoDlg', '#appQrDlg', '#settingsDlg'].forEach((id) => {
+    const dlg = $(id); if (!dlg) return;
+    dlg.addEventListener('click', (e) => {
+      if (e.target !== dlg) return;
+      const r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+    });
+  });
 
   // ---------- 다른 전화기 연결 (리모컨 촬영: remote.js / 멀리서 같이 찍기: duo.js) ----------
   function randomCode() {
