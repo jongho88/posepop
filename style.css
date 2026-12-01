@@ -225,3 +225,8 @@ dialog.ask[open] { animation: askIn .16s ease-out; }
 #home .theme-tabs button { flex: 1; font-size: 15px; padding: 10px 0; letter-spacing: -0.03em; }
 #home .theme-tabs .n { font-weight: 600; opacity: .6; }
 #home .themes { margin-top: 0; }
+
+/* v2.12.1 첫 화면 탭: 옆 페이지가 손가락을 따라 함께 보이는 슬라이드 */
+.themes-view { overflow: hidden; margin: 0 -10px; padding: 4px 10px 8px; transition: height .3s ease; }
+.themes-track { display: flex; gap: 20px; align-items: flex-start; will-change: transform; }
+.themes-track > .themes { flex: 0 0 100%; min-width: 0; margin-top: 0; }

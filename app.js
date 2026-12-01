@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.12.0';
+  const APP_VERSION = '2.12.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -184,6 +184,7 @@
   function show(name) {
     screen = name;
     if (typeof sendRemoteState === 'function') sendRemoteState();
+    if (name === 'home') requestAnimationFrame(fitHeight);
     for (const s of ['home', 'camera', 'result', 'edit', 'combine']) $('#' + s).hidden = s !== name;
     window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
@@ -230,15 +231,16 @@
       if (id === homeTab) b.className = 'on';
       const n = document.createElement('span'); n.className = 'n'; n.textContent = THEMES.filter((th) => tabOf(th) === id).length;
       b.append(t(key) + ' ', n);
-      b.onclick = () => { if (homeTab === id) return; homeTab = id; store.set('homeTab', id); renderThemes(); };
+      b.onclick = () => { if (homeTab !== id) goTab(id); };
       box.append(b);
     }
   }
   function renderThemes() {
     renderThemeTabs();
-    const box = $('#themes'); box.innerHTML = '';
+    requestAnimationFrame(fitHeight);
+    for (const pane of $$('#themesTrack > .themes')) pane.innerHTML = '';
     for (const th of THEMES) {
-      if (tabOf(th) !== homeTab) continue;
+      const box = $(`#themesTrack > .themes[data-tab="${tabOf(th)}"]`);
       const card = document.createElement('button');
       card.type = 'button'; card.className = 'theme-card';
       const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
@@ -1139,8 +1141,23 @@
   document.addEventListener('touchend', swipeEnd);
   document.addEventListener('touchcancel', swipeEnd);
 
-  // 첫 화면: 좌우로 밀어서 '소품 테마' ↔ '꾸밈 프레임' 탭 이동
+  // 첫 화면: 두 탭을 옆으로 나란히 놓고, 밀면 옆 페이지가 손가락을 따라 함께 들어온다
   const TABS = ['props', 'frames'];
+  function placeTrack(dx = 0, animate = false) {
+    const i = TABS.indexOf(homeTab), track = $('#themesTrack');
+    track.style.transition = animate ? 'transform .32s cubic-bezier(.22,.8,.3,1)' : 'none';
+    track.style.transform = `translateX(calc(${-i * 100}% - ${i * 20}px + ${dx}px))`;
+  }
+  function fitHeight() {   // 보이는 탭 높이에 맞추기 (짧은 탭 아래 빈 공간 없게)
+    const pane = $(`#themesTrack > .themes[data-tab="${homeTab}"]`);
+    if (pane && pane.offsetHeight) $('#themesView').style.height = pane.offsetHeight + 12 + 'px';
+  }
+  function goTab(id) {
+    homeTab = id; store.set('homeTab', id);
+    renderThemeTabs(); placeTrack(0, true); fitHeight();
+  }
+  placeTrack(); requestAnimationFrame(fitHeight);
+  window.addEventListener('resize', () => { placeTrack(); fitHeight(); });
   const hs = { on: false, x0: 0, y0: 0, t0: 0, dx: 0, decided: false };
   document.addEventListener('touchstart', (e) => {
     if (screen !== 'home' || e.touches.length !== 1 || $('#remoteDlg').open) return;
@@ -1156,29 +1173,21 @@
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       hs.decided = true;
       if (Math.abs(dy) > Math.abs(dx)) { hs.on = false; return; }   // 세로 스크롤은 그대로
+      $('#themesView').style.height = 'auto';   // 미는 동안 옆 탭이 잘리지 않게
     }
     e.preventDefault();
     const i = TABS.indexOf(homeTab), canGo = dx < 0 ? i < TABS.length - 1 : i > 0;
     hs.dx = canGo ? dx : dx * 0.25;   // 더 갈 탭이 없으면 살짝만 끌려오게
-    const el = $('#themes'); el.style.transition = 'none'; el.style.transform = `translateX(${hs.dx}px)`;
+    placeTrack(hs.dx);
   }, { passive: false });
   const homeSwipeEnd = () => {
     if (!hs.on) return;
     hs.on = false;
-    const el = $('#themes'), i = TABS.indexOf(homeTab), dir = hs.dx < 0 ? 1 : -1;
+    if (!hs.decided) return;
+    const i = TABS.indexOf(homeTab), dir = hs.dx < 0 ? 1 : -1, next = TABS[i + dir];
     const v = Math.abs(hs.dx) / Math.max(1, performance.now() - hs.t0);
-    const next = TABS[i + dir];
-    const go = next && (Math.abs(hs.dx) > 80 || (Math.abs(hs.dx) > 35 && v > 0.45));
-    el.style.transition = 'transform .2s ease-out, opacity .2s ease-out';
-    if (!go) { el.style.transform = ''; return; }
-    el.style.transform = `translateX(${-dir * 100}%)`; el.style.opacity = '0';
-    setTimeout(() => {
-      homeTab = next; store.set('homeTab', next); renderThemes();
-      el.style.transition = 'none'; el.style.transform = `translateX(${dir * 40}%)`;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        el.style.transition = 'transform .22s ease-out, opacity .22s ease-out'; el.style.transform = ''; el.style.opacity = '';
-      }));
-    }, 180);
+    const go = next && (Math.abs(hs.dx) > innerWidth * 0.3 || (Math.abs(hs.dx) > 30 && v > 0.4));
+    if (go) goTab(next); else { placeTrack(0, true); fitHeight(); }
   };
   document.addEventListener('touchend', homeSwipeEnd);
   document.addEventListener('touchcancel', homeSwipeEnd);
