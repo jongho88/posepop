@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.23.1';
+  const APP_VERSION = '2.23.2';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -772,7 +772,13 @@
   }
   // ---------- 배경 지우기 (AI 사람 영역 찾기, 완성 네컷에만) ----------
   // 촬영 중에는 쓰지 않고, 결과 화면에서 '지우기'를 누를 때 네 장만 한 번 처리한다. 모델은 그때 처음 내려받는다.
-  const SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+  // 정교한 모델(머리카락·피부·옷·배경을 나눠 알려줌, 약 16MB)을 쓴다. 너무 느리면 SEG_USE를 'fast'로 되돌리기.
+  const SEG_MODELS = {
+    fine: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite',
+    fast: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+  };
+  const SEG_USE = 'fine';
+  const SEG_MODEL = SEG_MODELS[SEG_USE];
   const seg = { tool: null, state: 'idle', wait: null };
   const maskCache = new WeakMap();     // 사진 → 사람 모양(알파) 캔버스
   const bgCache = new WeakMap();       // 사진 → { 배경색: 합친 캔버스 }
@@ -798,17 +804,22 @@
   // 사진 한 장에서 사람 모양(흰=사람) 만들기
   function personMask(photo) {
     if (maskCache.has(photo)) return maskCache.get(photo);
-    let w, h, data;
+    let w, h, data, multi = false;
     if (window.__posepopFakeSeg) ({ w, h, data } = window.__posepopFakeSeg(photo));
     else {
       const res = seg.tool.segment(photo);
-      const m = res.confidenceMasks[0]; w = m.width; h = m.height; data = m.getAsFloat32Array().slice();
+      const ms = res.confidenceMasks, m = ms[0]; w = m.width; h = m.height;
+      if (ms.length > 1) {   // 정교한 모델: 0번이 배경 → 사람 = 1 - 배경 (머리카락·피부·옷·안경 모두 포함)
+        const bgArr = m.getAsFloat32Array(); data = new Float32Array(bgArr.length);
+        for (let i = 0; i < bgArr.length; i++) data[i] = 1 - bgArr[i];
+        multi = true;
+      } else data = m.getAsFloat32Array().slice();
       res.close && res.close();
     }
     // 모델에 따라 사람/배경이 뒤바뀌어 나올 수 있어, 가운데가 사람이 되도록 맞춘다
     const at = (x, y) => data[Math.floor(y * (h - 1)) * w + Math.floor(x * (w - 1))];
     const center = (at(.5, .55) + at(.45, .7) + at(.55, .7)) / 3, corner = (at(.02, .02) + at(.98, .02)) / 2;
-    const flip = center < corner;
+    const flip = !multi && center < corner;
     const small = document.createElement('canvas'); small.width = w; small.height = h;
     const sx = small.getContext('2d'), img = sx.createImageData(w, h);
     let p = new Float32Array(w * h);
