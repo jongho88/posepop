@@ -230,3 +230,10 @@ dialog.ask[open] { animation: askIn .16s ease-out; }
 .themes-view { overflow: hidden; margin: 0 -10px; padding: 4px 10px 8px; transition: height .3s ease; }
 .themes-track { display: flex; gap: 20px; align-items: flex-start; will-change: transform; }
 .themes-track > .themes { flex: 0 0 100%; min-width: 0; margin-top: 0; }
+
+/* v2.12.2 탭 물방울: 앞쪽이 먼저 늘어나고 뒤쪽이 따라붙는 흰 알약 */
+#home .theme-tabs { position: relative; }
+#home .theme-tabs button { position: relative; z-index: 1; transition: color .35s ease; }
+#home .theme-tabs button.on { background: transparent; box-shadow: none; }
+#home .theme-tabs .tab-pill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; z-index: 0; background: #fff; border-radius: 999px; box-shadow: 0 2px 8px rgba(74, 63, 85, .14); transform-origin: center; pointer-events: none; }
+#home .theme-tabs { border-radius: 999px; }

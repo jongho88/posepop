@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.12.1';
+  const APP_VERSION = '2.12.2';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -184,7 +184,7 @@
   function show(name) {
     screen = name;
     if (typeof sendRemoteState === 'function') sendRemoteState();
-    if (name === 'home') requestAnimationFrame(fitHeight);
+    if (name === 'home') requestAnimationFrame(() => { placeTrack(); fitHeight(); });
     for (const s of ['home', 'camera', 'result', 'edit', 'combine']) $('#' + s).hidden = s !== name;
     window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
@@ -226,6 +226,7 @@
   const tabOf = (th) => (th.frame || th.plain) ? 'frames' : 'props';
   function renderThemeTabs() {
     const box = $('#themeTabs'); box.innerHTML = '';
+    const pill = document.createElement('span'); pill.className = 'tab-pill'; box.append(pill);   // 움직이는 물방울
     for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames']]) {
       const b = document.createElement('button'); b.type = 'button';
       if (id === homeTab) b.className = 'on';
@@ -237,7 +238,7 @@
   }
   function renderThemes() {
     renderThemeTabs();
-    requestAnimationFrame(fitHeight);
+    requestAnimationFrame(() => { if (typeof placeTrack === 'function') placeTrack(); fitHeight(); });
     for (const pane of $$('#themesTrack > .themes')) pane.innerHTML = '';
     for (const th of THEMES) {
       const box = $(`#themesTrack > .themes[data-tab="${tabOf(th)}"]`);
@@ -1142,21 +1143,46 @@
   document.addEventListener('touchcancel', swipeEnd);
 
   // 첫 화면: 두 탭을 옆으로 나란히 놓고, 밀면 옆 페이지가 손가락을 따라 함께 들어온다
+  // 위쪽 흰 물방울은 앞쪽 끝이 먼저 쭈욱 늘어나고 뒤쪽 끝이 따라붙으며 옆 탭으로 옮겨간다
   const TABS = ['props', 'frames'];
-  function placeTrack(dx = 0, animate = false) {
-    const i = TABS.indexOf(homeTab), track = $('#themesTrack');
-    track.style.transition = animate ? 'transform .32s cubic-bezier(.22,.8,.3,1)' : 'none';
-    track.style.transform = `translateX(calc(${-i * 100}% - ${i * 20}px + ${dx}px))`;
+  let curP = Math.max(0, TABS.indexOf(homeTab)), pAnim = 0;
+  const easeIn = (t) => t * t, easeOut = (t) => 1 - (1 - t) * (1 - t);
+  function setP(p) {
+    curP = p;
+    $('#themesTrack').style.transform = `translateX(calc(${-p * 100}% - ${p * 20}px))`;
+    const bs = $$('#themeTabs button'), pill = $('#themeTabs .tab-pill');
+    if (!pill || bs.length < 2 || !bs[0].offsetWidth) return;
+    const a = bs[0], b = bs[1], f = Math.min(1, Math.max(0, p));
+    let L = a.offsetLeft + (b.offsetLeft - a.offsetLeft) * easeIn(f);                          // 뒤따라오는 왼쪽 끝
+    let R = a.offsetLeft + a.offsetWidth + (b.offsetLeft + b.offsetWidth - a.offsetLeft - a.offsetWidth) * easeOut(f);   // 먼저 나가는 오른쪽 끝
+    if (p > 1 || p < 0) { const o = (p > 1 ? p - 1 : p) * 60; L += o; R += o; }   // 끝에서 더 밀면 살짝 끌려감
+    const base = a.offsetWidth, stretch = Math.max(0, (R - L) / base - 1);
+    pill.style.width = (R - L) + 'px';
+    pill.style.transform = `translateX(${L}px) scaleY(${1 - Math.min(0.22, stretch * 0.3)})`;   // 늘어날수록 홀쭉해짐
+    const on = Math.round(f);
+    bs.forEach((btn, k) => btn.classList.toggle('on', k === on));
   }
+  function animateP(target, dur = 560) {
+    cancelAnimationFrame(pAnim);
+    const from = curP, t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / dur), e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      setP(from + (target - from) * e);
+      if (t < 1) pAnim = requestAnimationFrame(step); else fitHeight();
+    };
+    pAnim = requestAnimationFrame(step);
+  }
+  function placeTrack() { setP(curP); }
   function fitHeight() {   // 보이는 탭 높이에 맞추기 (짧은 탭 아래 빈 공간 없게)
     const pane = $(`#themesTrack > .themes[data-tab="${homeTab}"]`);
     if (pane && pane.offsetHeight) $('#themesView').style.height = pane.offsetHeight + 12 + 'px';
   }
   function goTab(id) {
     homeTab = id; store.set('homeTab', id);
-    renderThemeTabs(); placeTrack(0, true); fitHeight();
+    $('#themesView').style.height = 'auto';
+    animateP(TABS.indexOf(id));
   }
-  placeTrack(); requestAnimationFrame(fitHeight);
+  requestAnimationFrame(() => { placeTrack(); fitHeight(); });
   window.addEventListener('resize', () => { placeTrack(); fitHeight(); });
   const hs = { on: false, x0: 0, y0: 0, t0: 0, dx: 0, decided: false };
   document.addEventListener('touchstart', (e) => {
@@ -1178,7 +1204,8 @@
     e.preventDefault();
     const i = TABS.indexOf(homeTab), canGo = dx < 0 ? i < TABS.length - 1 : i > 0;
     hs.dx = canGo ? dx : dx * 0.25;   // 더 갈 탭이 없으면 살짝만 끌려오게
-    placeTrack(hs.dx);
+    cancelAnimationFrame(pAnim);
+    setP(i - hs.dx / ($('#themesView').clientWidth + 20));
   }, { passive: false });
   const homeSwipeEnd = () => {
     if (!hs.on) return;
@@ -1187,7 +1214,7 @@
     const i = TABS.indexOf(homeTab), dir = hs.dx < 0 ? 1 : -1, next = TABS[i + dir];
     const v = Math.abs(hs.dx) / Math.max(1, performance.now() - hs.t0);
     const go = next && (Math.abs(hs.dx) > innerWidth * 0.3 || (Math.abs(hs.dx) > 30 && v > 0.4));
-    if (go) goTab(next); else { placeTrack(0, true); fitHeight(); }
+    if (go) goTab(next); else animateP(i, 380);
   };
   document.addEventListener('touchend', homeSwipeEnd);
   document.addEventListener('touchcancel', homeSwipeEnd);
