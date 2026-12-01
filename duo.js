@@ -97,7 +97,7 @@ window.PosePopDuo = (app) => {
     const u = url(), link = { mobileWebUrl: u, webUrl: u };
     const ok = app.kakaoSend({
       objectType: 'feed',
-      content: { title: t('kakaoInviteTitle'), description: t('kakaoInviteDesc', S.code), imageUrl: app.APP_URL + 'og-image.png', imageWidth: 1200, imageHeight: 630, link },
+      content: { title: t('kakaoInviteTitle'), description: t('kakaoInviteDesc', S.code), imageUrl: app.APP_URL + 'og-image.png?v=2', imageWidth: 1200, imageHeight: 630, link },
       buttons: [{ title: t('kakaoInviteBtn'), link }],
     });
     if (!ok) share();   // 카카오를 못 불렀으면 아이폰 공유 메뉴로

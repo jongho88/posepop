@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.29.3';
+  const APP_VERSION = '2.29.4';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1097,7 +1097,7 @@
         const link = { mobileWebUrl: APP_URL, webUrl: APP_URL };
         Kakao.Share.sendDefault({
           objectType: 'feed',
-          content: { title: lang === 'ko' ? '포즈팝 PosePop' : 'PosePop', description: t('shareText'), imageUrl: APP_URL + 'og-image.png', imageWidth: 1200, imageHeight: 630, link },
+          content: { title: lang === 'ko' ? '포즈팝 PosePop' : 'PosePop', description: t('shareText'), imageUrl: APP_URL + 'og-image.png?v=2', imageWidth: 1200, imageHeight: 630, link },
           buttons: [{ title: lang === 'ko' ? '포즈팝 열기' : 'Open PosePop', link }],
         });
         return;
