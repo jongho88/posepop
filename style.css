@@ -348,3 +348,7 @@ dialog.connect { position: relative; }
 .code-err { color: #e46a6a; font-size: 13px; margin: 6px 0 0; }
 dialog.inapp { max-width: 340px; }
 dialog .duo-open:focus, dialog .chip:focus { outline: none; }
+.code-how { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.duo-code-line { font-size: 13.5px; color: var(--muted); margin: 0 0 8px; line-height: 1.5; }
+.duo-code-line b { color: var(--primary); letter-spacing: 2px; font-size: 15px; }
+#codeDlg .hint { white-space: pre-line; }

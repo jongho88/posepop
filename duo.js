@@ -49,7 +49,7 @@ window.PosePopDuo = (app) => {
   function open() {   // 방장: 같이 찍기 창 (처음이면 방 만들기)
     if (!app.signalReady()) { toast(t('duoNoServer')); return; }
     if (!on()) { S.role = 'host'; S.code = app.randomCode(); start(); }
-    app.drawQR(url(), $('#duoQr')); $('#duoCode').textContent = S.code;
+    app.drawQR(url(), $('#duoQr')); $('#duoCode').textContent = S.code; $('#duoCodeLine').innerHTML = t('duoCodeLine', S.code);
     refresh(); $('#duoDlg').showModal();
   }
   async function join(code) {   // 친구: 링크로 들어옴
