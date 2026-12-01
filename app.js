@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.16.0';
+  const APP_VERSION = '2.17.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -128,7 +128,7 @@
       const im = propImg(n);
       if (im.complete) return null;
       return new Promise((r) => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); });
-    }).concat(handFont ? [handFont] : []));
+    }).concat(handFont ? [handFont] : [], [charReady]));
   }
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // 컷 메뉴 아이콘 (선 아이콘, 소품 조정은 Lucide 'wand-sparkles' ISC 라이선스)
@@ -169,9 +169,16 @@
     }
   }
 
-  // 사진 없이 보여줄 귀여운 얼굴 실루엣 (테마 카드용)
-  function drawDummy(ctx, W, H, bg) {
+  // 사진 없이 보여줄 주인공 (테마 카드·썸네일용): 소품 테마는 포피, 꾸밈 프레임 테마는 조이
+  const CHAR_IMG = {};
+  const charReady = Promise.all(Object.entries(window.PosePopArt.CHARS || {}).map(([k, s]) => new Promise((r) => {
+    const im = new Image(); im.onload = r; im.onerror = r;
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); CHAR_IMG[k] = im;
+  })));
+  function drawDummy(ctx, W, H, bg, who = 'poppy') {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const im = CHAR_IMG[who];
+    if (im && im.complete && im.naturalWidth) { ctx.drawImage(im, 0, 0, W, H); return; }
     ctx.fillStyle = '#c9b6f2'; ctx.beginPath(); ctx.ellipse(W * .5, H * 1.02, W * .3, H * .3, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f6dccb'; ctx.beginPath(); ctx.ellipse(W * .5, H * .47, W * .13, H * .19, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = INK;
@@ -268,7 +275,7 @@
           c.drawImage(strip, 0, 40, 1200, 900, 0, 0, 400, 300);
         } else if (th.plain) {   // 프레임만: 색 테두리 안에 사진 자리
           c.fillStyle = frameHex(th); c.fillRect(0, 0, 400, 300);
-          c.save(); roundRect(c, 28, 28, 344, 244, 14); c.clip(); c.translate(28, 28); c.scale(344 / 400, 244 / 300); drawDummy(c, 400, 300, '#efe6f3'); c.restore();
+          c.save(); roundRect(c, 28, 28, 344, 244, 14); c.clip(); c.translate(28, 28); c.scale(344 / 400, 244 / 300); drawDummy(c, 400, 300, '#efe6f3', 'joy'); c.restore();
           c.strokeStyle = 'rgba(74,63,85,.15)'; c.lineWidth = 2; c.strokeRect(1, 1, 398, 298);
         } else { drawDummy(c, 400, 300, th.bg); drawProps(c, th.cuts[0], 400, 300); }
       });
@@ -591,7 +598,7 @@
       const cv = document.createElement('canvas'); cv.width = 240; cv.height = 180;
       const c = cv.getContext('2d');
       if (s) { c.drawImage(s.photo, 0, 0, 240, 180); drawProps(c, s.props, 240, 180, false); }
-      else { drawDummy(c, 240, 180, theme.plain ? '#efe6f3' : theme.bg); c.globalAlpha = 0.9; drawProps(c, theme.cuts[i], 240, 180, false); }
+      else { drawDummy(c, 240, 180, theme.plain ? '#efe6f3' : theme.bg, theme.plain ? 'joy' : 'poppy'); c.globalAlpha = 0.9; drawProps(c, theme.cuts[i], 240, 180, false); }
       if (theme.frame && FRAMES[theme.frame]) {   // 꾸밈 프레임: 창 모양 미리 보기
         c.globalAlpha = 0.7; c.beginPath(); c.rect(0, 0, 240, 180); FRAMES[theme.frame].shape(c, i, 0, 0, 240, 180);
         c.fillStyle = frameHex(); c.fill('evenodd'); c.globalAlpha = 1;
@@ -698,7 +705,7 @@
   }
   let dummyCache = null;
   function dummyShots() {
-    if (!dummyCache) { const d = document.createElement('canvas'); d.width = CUT_W; d.height = CUT_H; drawDummy(d.getContext('2d'), CUT_W, CUT_H, '#efe6f3'); dummyCache = d; }
+    if (!dummyCache) { const d = document.createElement('canvas'); d.width = CUT_W; d.height = CUT_H; drawDummy(d.getContext('2d'), CUT_W, CUT_H, '#efe6f3', 'joy'); dummyCache = d; }
     return [0, 1, 2, 3].map(() => ({ photo: dummyCache, props: [] }));
   }
   // 꾸밈 프레임 네컷 (frames.js)

@@ -1,6 +1,6 @@
 /* 포즈팝 서비스워커 — 인터넷이 되면 항상 최신 파일, 안 되면 저장해둔 파일 */
-const CACHE = 'posepop-v60';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'themes.js', 'props-hq.js', 'props-xmas.js', 'props-xmas-more.js', 'props-valentine.js', 'frames.js', 'qr.js', 'config.js', 'viewer.html', 'viewer.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'posepop-v61';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'themes.js', 'props-hq.js', 'props-xmas.js', 'props-xmas-more.js', 'props-valentine.js', 'characters.js', 'frames.js', 'qr.js', 'config.js', 'viewer.html', 'viewer.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
