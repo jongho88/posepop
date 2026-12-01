@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.18.3';
+  const APP_VERSION = '2.18.4';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -917,7 +917,7 @@
     if (navigator.canShare && navigator.canShare(data)) navigator.share(data).catch((err) => { if (err.name !== 'AbortError') dl(); });
     else dl();
   };
-  $('#btnSettings').onclick = () => $('#settingsDlg').showModal();
+  $('#btnSettings').onclick = () => openCombine('none');   // 프린터 버튼: 바로 4×6 인화 만들기
   $('#btnSettingsClose').onclick = () => $('#settingsDlg').close();
   $('#btnCombineHome').onclick = () => { $('#settingsDlg').close(); openCombine('none'); };
   $('#btnCombineFromResult').onclick = () => openCombine('left');
