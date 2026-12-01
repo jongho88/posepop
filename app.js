@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.19.0';
+  const APP_VERSION = '2.19.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -829,10 +829,10 @@
       const xmp = `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:CreatorTool="PosePop ${APP_VERSION}"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${desc}</rdf:li></rdf:Alt></dc:title><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${desc}</rdf:li></rdf:Alt></dc:description><dc:subject><rdf:Bag><rdf:li>PosePop</rdf:li><rdf:li>포즈팝</rdf:li></rdf:Bag></dc:subject></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
       const app1 = seg(0xE1, enc.encode('Exif\0\0'), tiff);
       const xmpSeg = seg(0xE1, enc.encode('http://ns.adobe.com/xap/1.0/\0'), enc.encode(xmp));
-      // 원래 JPG에 있던 APP0(JFIF)는 그대로 두고 그 뒤에 넣는다
+      // 아이폰 사진 앱은 Exif가 SOI 바로 뒤에 있어야 잘 읽는다 → 브라우저가 붙인 APP0(JFIF)는 빼고 맨 앞에 넣는다
       let at = 2;
       if (buf[2] === 0xFF && buf[3] === 0xE0) at = 4 + ((buf[4] << 8) | buf[5]);
-      return new Blob([buf.slice(0, at), app1, xmpSeg, buf.slice(at)], { type: 'image/jpeg' });
+      return new Blob([buf.slice(0, 2), app1, xmpSeg, buf.slice(at)], { type: 'image/jpeg' });
     } catch (e) { console.warn('photo info', e); return blob; }
   }
 
