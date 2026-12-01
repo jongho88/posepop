@@ -16,7 +16,7 @@ window.PosePopDuo = (app) => {
 
   const S = {
     phase: 'off', role: null,           // role: 'host' | 'guest'
-    code: null, ws: null, retry: 0,
+    code: null, ws: null, retry: 0, noHost: 0,
     pc: null, dc: null, peerId: null, iceQ: [], lostTimer: 0,
     mic: null, micOn: true, micReady: null, raudio: null, rvideo: null, peerFacing: 'user',
     result: 'none',                     // 방장 쪽: none | unsaved(친구가 아직 저장 안 함) | saved
@@ -67,7 +67,7 @@ window.PosePopDuo = (app) => {
   }
   function end(quiet) {
     if (isHost() && !quiet) send({ t: 'end' });
-    clearTimeout(S.lostTimer); clearTimeout(S.retry);
+    clearTimeout(S.lostTimer); clearTimeout(S.retry); clearTimeout(S.noHost);
     if (S.mic) S.mic.getTracks().forEach((tr) => tr.stop());
     S.mic = null; S.micReady = null; S.pendingTheme = null;
     if (S.raudio) S.raudio.srcObject = null;
@@ -92,9 +92,9 @@ window.PosePopDuo = (app) => {
     app.openConnect();
   }
   async function share() {
-    const u = url();
-    try { if (navigator.share) { await navigator.share({ title: 'PosePop', text: t('duoShareText'), url: u }); return; } } catch { return; }
-    try { await navigator.clipboard.writeText(u); toast(u); } catch { toast(u); }
+    const u = url(), text = t('duoShareText', S.code);   // 링크 + 코드 (앱이 있으면 코드로 들어올 수 있게)
+    try { if (navigator.share) { await navigator.share({ title: 'PosePop', text, url: u }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(text + '\n' + u); toast(t('linkCopied')); } catch { toast(u); }
   }
 
   // ---------- 연결 ----------
@@ -105,9 +105,16 @@ window.PosePopDuo = (app) => {
     ws.onmessage = async (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
       if (m.type === 'welcome') {
-        if (S.role === 'guest') { const h = (m.peers || []).find((p) => p.role === 'host'); if (h) signal({ type: 'hello', to: h.id }); }
+        if (S.role === 'guest') {
+          const h = (m.peers || []).find((p) => p.role === 'host');
+          if (h) signal({ type: 'hello', to: h.id });
+          else if (!S.pc) {   // 방이 비어 있으면 (코드가 틀렸거나 방장이 나감) 조금 기다렸다가 알려주기
+            clearTimeout(S.noHost);
+            S.noHost = setTimeout(() => { if (isGuest() && !S.pc) { end(true); toast(t('codeNotFound')); } }, 15000);
+          }
+        }
       } else if (m.type === 'join') {
-        if (S.role === 'guest' && m.role === 'host') signal({ type: 'hello', to: m.id });   // 친구가 hello를 보내면 방장이 연결을 건다
+        if (S.role === 'guest' && m.role === 'host') { clearTimeout(S.noHost); signal({ type: 'hello', to: m.id }); }   // 친구가 hello를 보내면 방장이 연결을 건다
       } else if (m.type === 'hello' && S.role === 'host') makePeer(m.from, true);
       else if (m.type === 'leave' && m.id === S.peerId) { end(true); toast(t('duoSolo')); }
       else if (m.type === 'offer' && S.role === 'guest') {
@@ -147,7 +154,7 @@ window.PosePopDuo = (app) => {
     send({ t: 'facing', facing: app.facing });
   }
   async function makePeer(id, offer) {
-    closePeer();
+    closePeer(); clearTimeout(S.noHost);
     S.peerId = id; S.iceQ = [];
     const pc = new RTCPeerConnection({ iceServers: app.ICE });
     S.pc = pc; setPhase('connecting');

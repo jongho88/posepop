@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.27.0';
+  const APP_VERSION = '2.28.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -179,6 +179,7 @@
     $('#btnEditDone').setAttribute('aria-label', t('done')); $('#btnEditDone').title = t('done');
     $('#btnRemoteClose').textContent = t('close');
     $('#btnConnectClose').textContent = t('close');
+    $('#btnJoinCode').setAttribute('aria-label', t('joinCodeBtn')); $('#btnJoinCode').title = t('joinCodeBtn');
     ['rStep1', 'rStep2', 'rStep3'].forEach((k) => { $('#' + k).innerHTML = t(k); });
     $('#btnDuoResend').textContent = t('duoResend'); $('#btnDuoLeave').textContent = t('duoLeave'); $('#btnDuoShare').textContent = t('duoShare'); $('#btnDuoEnd').textContent = t('duoEnd'); $('#btnDuoClose').textContent = t('close');
     renderSegs();
@@ -1245,6 +1246,52 @@
   }
   function openConnect() { $('#connectDlg').showModal(); }
 
+  // ---------- 코드로 같이 찍기 (포즈팝이 이미 깔린 친구용) ----------
+  function openCodeDlg() {
+    if (duo.on) { if (duo.isHost) duo.open(); return; }
+    $('#codeInput').value = ''; $('#codeErr').hidden = true;
+    $('#codeDlg').showModal(); setTimeout(() => $('#codeInput').focus(), 60);
+  }
+  // 코드만 넣어도, 받은 링크나 메시지를 통째로 붙여 넣어도 코드만 골라낸다
+  function parseCode(v) {
+    const m = String(v).match(/[?&]duo=([A-Za-z0-9]+)/);
+    const c = (m ? m[1] : String(v)).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    return /^[A-Z0-9]{6}$/.test(c) ? c : null;
+  }
+  $('#codeForm').onsubmit = (e) => {
+    e.preventDefault();
+    const c = parseCode($('#codeInput').value);
+    if (!c) { const er = $('#codeErr'); er.textContent = t('codeBad'); er.hidden = false; return; }
+    $('#codeDlg').close(); duo.join(c);
+  };
+  $('#codeInput').oninput = () => { $('#codeErr').hidden = true; };
+  $('#btnCodeClose').onclick = () => $('#codeDlg').close();
+  $('#btnJoinCode').onclick = openCodeDlg;
+  $('#pickCode').onclick = () => { $('#connectDlg').close(); openCodeDlg(); };
+
+  // ---------- 카톡 같은 앱 안 브라우저 → 사파리(기본 브라우저)로 넘기기 ----------
+  // 앱 안 브라우저는 카메라·저장이 잘 안 되고, 홈 화면 포즈팝과 따로 놀아서 바깥 브라우저로 연다.
+  const UA = navigator.userAgent;
+  const inApp = /KAKAOTALK/i.test(UA) ? 'kakao' : / Line\//i.test(UA) ? 'line'
+    : /Instagram|FBAN|FBAV|NAVER\(inapp|DaumApps|BAND\/|everytimeApp|; wv\)/i.test(UA) ? 'other' : null;
+  const isIOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function openOutside() {
+    if (inApp === 'kakao') location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+    else if (inApp === 'line' && !/openExternalBrowser=1/.test(location.search)) location.href = location.href + (location.search ? '&' : '?') + 'openExternalBrowser=1';
+  }
+  // 바깥 브라우저로 넘기고, 이 화면에는 안내 창을 남겨 둔다 ('그래도 여기서 열기'를 누르면 then)
+  function inAppGate(then) {
+    if (!inApp) { then(); return; }
+    const b = t(isIOS ? 'safari' : 'browser'), can = inApp !== 'other';
+    $('#inappTitle').textContent = t('inappTitle', b);
+    $('#btnInappOpen').textContent = t('inappOpen', b);
+    $('#btnInappOpen').hidden = !can; $('#inappOther').hidden = can;
+    $('#btnInappOpen').onclick = openOutside;
+    $('#btnInappStay').onclick = () => { $('#inappDlg').close(); then(); };
+    $('#inappDlg').showModal();
+    if (can) openOutside();
+  }
+
   // ---------- 뒤로 가기 (뒤로 버튼 · 사파리 뒤로 · 스와이프 모두 여기로) ----------
   let skipConfirm = false;
   function needLeaveAsk() {
@@ -1532,7 +1579,8 @@
   applyText();
   renderSlots();
   loop();
-  { const dc = new URLSearchParams(location.search).get('duo'); if (dc && /^[A-Z0-9]{4,10}$/.test(dc)) duo.join(dc); }
+  { const dc = new URLSearchParams(location.search).get('duo');
+    inAppGate(() => { if (dc && /^[A-Z0-9]{4,10}$/.test(dc)) duo.join(dc); }); }
 
   // 테스트용 훅
   window.__posepop = { get face() { return face; }, get theme() { return theme; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES, get bg() { return bgMode; }, get seg() { return seg.state; }, duo, remote };
