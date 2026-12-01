@@ -4,5 +4,5 @@
  * 비워두면 '다른 폰으로 보기'만 꺼지고 나머지는 그대로 동작합니다.
  */
 window.POSEPOP_CONFIG = {
-  signalUrl: '',
+  signalUrl: 'https://posepop-signal.jongho88.workers.dev',
 };
