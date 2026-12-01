@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.18.1';
+  const APP_VERSION = '2.18.2';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -191,7 +191,7 @@
   function show(name) {
     screen = name;
     if (typeof sendRemoteState === 'function') sendRemoteState();
-    if (name === 'home') requestAnimationFrame(() => { placeTrack(); fitHeight(); });
+    if (name === 'home') requestAnimationFrame(() => { fitFrameNames(); placeTrack(); fitHeight(); });
     for (const s of ['home', 'camera', 'result', 'edit', 'combine']) $('#' + s).hidden = s !== name;
     window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
@@ -244,9 +244,19 @@
       box.append(b);
     }
   }
+  // 꾸밈 프레임 카드 이름 + (제목)을 한 줄에 맞추기: 가장 긴 카드에 맞춰 모든 카드 글자를 똑같이 줄인다
+  function fitFrameNames() {
+    const names = $$('#themesTrack > .themes[data-tab="frames"] .theme-card .name');
+    if (!names.length || !names[0].clientWidth) return;
+    names.forEach((n) => { n.style.fontSize = ''; });
+    const base = parseFloat(getComputedStyle(names[0]).fontSize);
+    let scale = 1;
+    names.forEach((n) => { if (n.scrollWidth > n.clientWidth) scale = Math.min(scale, n.clientWidth / n.scrollWidth); });
+    if (scale < 1) { const px = Math.max(10, Math.floor(base * scale * 10) / 10); names.forEach((n) => { n.style.fontSize = px + 'px'; }); }
+  }
   function renderThemes() {
     renderThemeTabs();
-    requestAnimationFrame(() => { if (typeof placeTrack === 'function') placeTrack(); fitHeight(); });
+    requestAnimationFrame(() => { fitFrameNames(); if (typeof placeTrack === 'function') placeTrack(); fitHeight(); });
     for (const pane of $$('#themesTrack > .themes')) pane.innerHTML = '';
     for (const th of THEMES) {
       const box = $(`#themesTrack > .themes[data-tab="${tabOf(th)}"]`);
@@ -1222,7 +1232,7 @@
     animateP(TABS.indexOf(id));
   }
   requestAnimationFrame(() => { placeTrack(); fitHeight(); });
-  window.addEventListener('resize', () => { placeTrack(); fitHeight(); });
+  window.addEventListener('resize', () => { fitFrameNames(); placeTrack(); fitHeight(); });
   const hs = { on: false, x0: 0, y0: 0, t0: 0, dx: 0, decided: false };
   document.addEventListener('touchstart', (e) => {
     if (screen !== 'home' || e.touches.length !== 1 || $('#remoteDlg').open) return;
