@@ -293,3 +293,8 @@ dialog.settings .link-btn.wide { width: 100%; margin: 4px 0 2px; }
 #captionInput { flex: 1; min-width: 0; max-width: 220px; border: 1.5px solid #e9dfd8; background: #fff; border-radius: 11px; padding: 9px 12px; font: inherit; font-size: 15px; color: var(--ink); text-align: right; }
 #captionInput:focus { outline: none; border-color: var(--primary); }
 #captionInput::placeholder { color: #b9aebf; }
+
+/* 같이 찍기 */
+.duo-open { width: 100%; margin: 6px 0 8px; background: var(--primary); border-color: var(--primary); color: #fff; }
+#duoDlg canvas { display: block; margin: 4px auto 6px; width: 200px; height: 200px; }
+#duoDlg .chip.wide + .chip.wide { margin-top: 6px; }
