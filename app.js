@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.17.0';
+  const APP_VERSION = '2.18.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -40,7 +40,7 @@
       start: '촬영 시작', stop: '멈추기', retakeN: (n) => `${n}컷 다시 찍기`,
       camera: '카메라', front: '앞', rear: '뒤', faceFollow: '얼굴 따라가기', on: '켜기', faceLoading: '얼굴 인식 준비 중…', faceCount: (n) => `얼굴 ${n}명`, faceFail: '얼굴 인식을 불러오지 못했어요. 소품은 정해진 자리에 나와요.', timer: '타이머', sec: (s) => `${s}초`, kimchi: '소리 감지',
       off: '끄기', low: '둔하게', mid: '보통', high: '민감',
-      remote: '다른 폰으로 보기', back: '테마 선택',
+      remote: '원격제어', back: '테마 바꾸기', settings: '설정',
       hintIdle: '시작하면 컷마다 새 소품이 나와요', hintPlain: '시작하면 4컷을 연달아 찍어요', hintRetake: (n) => `${n}컷만 다시 찍어요`,
       kimchiShout: '찰칵!', cutLabel: (i) => `${i} / 4`,
       camError: '카메라를 켤 수 없어요. 설정 > Safari > 카메라에서 허용해 주세요.',
@@ -62,7 +62,7 @@
       start: 'Start', stop: 'Stop', retakeN: (n) => `Retake cut ${n}`,
       camera: 'Camera', front: 'Front', rear: 'Back', faceFollow: 'Face tracking', on: 'On', faceLoading: 'Loading face tracking…', faceCount: (n) => `${n} face${n > 1 ? 's' : ''}`, faceFail: "Couldn't load face tracking. Props will stay in place.", timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Sound trigger',
       off: 'Off', low: 'Low', mid: 'Mid', high: 'High',
-      remote: 'Live view', back: 'Themes',
+      remote: 'Remote', back: 'Change theme', settings: 'Settings',
       hintIdle: 'A new prop pops up for every cut', hintPlain: 'Press start to take four shots in a row', hintRetake: (n) => `Retaking cut ${n}`,
       kimchiShout: 'Snap!', cutLabel: (i) => `${i} / 4`,
       camError: "Can't open the camera. Allow it in Settings > Safari > Camera.",
@@ -212,6 +212,7 @@
     $('#btnPrint').textContent = t('print');
     $('#btnCombineFromResult').textContent = t('combineBtn');
     $('#btnCombineHome').textContent = t('combineHome');
+    $('#btnSettingsClose').textContent = t('close');
     $('#btnPickL').textContent = t('pickLeft');
     $('#btnPickR').textContent = t('pickRight');
     $('#btnCombineSave').textContent = t('combineSave');
@@ -897,7 +898,9 @@
     if (navigator.canShare && navigator.canShare(data)) navigator.share(data).catch((err) => { if (err.name !== 'AbortError') dl(); });
     else dl();
   };
-  $('#btnCombineHome').onclick = () => openCombine('none');
+  $('#btnSettings').onclick = () => $('#settingsDlg').showModal();
+  $('#btnSettingsClose').onclick = () => $('#settingsDlg').close();
+  $('#btnCombineHome').onclick = () => { $('#settingsDlg').close(); openCombine('none'); };
   $('#btnCombineFromResult').onclick = () => openCombine('left');
 
   // ---------- 4. 소품 조정 ----------
