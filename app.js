@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.18.6';
+  const APP_VERSION = '2.19.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -786,12 +786,62 @@
     ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 218);
     return cv;
   }
+  // ---------- 사진 정보 (EXIF + XMP) ----------
+  // 캔버스로 만든 JPG에는 사진 정보가 비어 있어서, 저장 전에 직접 넣는다.
+  // 카메라 제조사·모델 = PosePop, 찍은 날짜·시간대, 설명, 키워드 PosePop
+  // → Mac 사진 앱 스마트 앨범(카메라 모델이 PosePop / 키워드 PosePop)으로 자동 모으기
+  async function addPhotoInfo(blob, date, title) {
+    try {
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      if (buf[0] !== 0xFF || buf[1] !== 0xD8) return blob;
+      const p2 = (n) => String(n).padStart(2, '0');
+      const dt = `${date.getFullYear()}:${p2(date.getMonth() + 1)}:${p2(date.getDate())} ${p2(date.getHours())}:${p2(date.getMinutes())}:${p2(date.getSeconds())}`;
+      const tz = -date.getTimezoneOffset(), off = `${tz < 0 ? '-' : '+'}${p2(Math.floor(Math.abs(tz) / 60))}:${p2(Math.abs(tz) % 60)}`;
+      const ascii = (str) => [...str].map((c) => (c.charCodeAt(0) < 128 ? c.charCodeAt(0) : 63)).concat(0);
+      // TIFF (little endian): IFD0 → Exif IFD
+      const ifd0 = [[0x010E, ascii('PosePop four-cut photo')], [0x010F, ascii('PosePop')], [0x0110, ascii('PosePop')], [0x0131, ascii('PosePop ' + APP_VERSION)], [0x0132, ascii(dt)], [0x8769, null]];
+      const exif = [[0x9003, ascii(dt)], [0x9004, ascii(dt)], [0x9010, ascii(off)], [0x9011, ascii(off)]];
+      const ifdSize = (list) => 2 + list.length * 12 + 4;
+      const dataSize = (list) => list.reduce((n, [, v]) => n + (v && v.length > 4 ? v.length + (v.length & 1) : 0), 0);
+      const ifd0At = 8, ifd0Data = ifd0At + ifdSize(ifd0), exifAt = ifd0Data + dataSize(ifd0), exifData = exifAt + ifdSize(exif);
+      const tiff = new Uint8Array(exifData + dataSize(exif)), dv = new DataView(tiff.buffer);
+      tiff.set([0x49, 0x49, 0x2A, 0x00]); dv.setUint32(4, ifd0At, true);
+      const writeIfd = (at, list, dataAt) => {
+        dv.setUint16(at, list.length, true); let e = at + 2, d = dataAt;
+        for (const [tag, v] of list) {
+          dv.setUint16(e, tag, true);
+          if (!v) { dv.setUint16(e + 2, 4, true); dv.setUint32(e + 4, 1, true); dv.setUint32(e + 8, exifAt, true); }   // Exif IFD 위치
+          else {
+            dv.setUint16(e + 2, 2, true); dv.setUint32(e + 4, v.length, true);
+            if (v.length <= 4) tiff.set(v, e + 8); else { dv.setUint32(e + 8, d, true); tiff.set(v, d); d += v.length + (v.length & 1); }
+          }
+          e += 12;
+        }
+        dv.setUint32(e, 0, true);
+      };
+      writeIfd(ifd0At, ifd0, ifd0Data); writeIfd(exifAt, exif, exifData);
+      const seg = (marker, header, body) => {
+        const len = 2 + header.length + body.length, out = new Uint8Array(2 + len);
+        out.set([0xFF, marker, len >> 8, len & 255]); out.set(header, 4); out.set(body, 4 + header.length); return out;
+      };
+      const enc = new TextEncoder(), esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const desc = esc('PosePop' + (title ? ' · ' + title : ''));
+      const xmp = `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:CreatorTool="PosePop ${APP_VERSION}"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${desc}</rdf:li></rdf:Alt></dc:title><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${desc}</rdf:li></rdf:Alt></dc:description><dc:subject><rdf:Bag><rdf:li>PosePop</rdf:li><rdf:li>포즈팝</rdf:li></rdf:Bag></dc:subject></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
+      const app1 = seg(0xE1, enc.encode('Exif\0\0'), tiff);
+      const xmpSeg = seg(0xE1, enc.encode('http://ns.adobe.com/xap/1.0/\0'), enc.encode(xmp));
+      // 원래 JPG에 있던 APP0(JFIF)는 그대로 두고 그 뒤에 넣는다
+      let at = 2;
+      if (buf[2] === 0xFF && buf[3] === 0xE0) at = 4 + ((buf[4] << 8) | buf[5]);
+      return new Blob([buf.slice(0, at), app1, xmpSeg, buf.slice(at)], { type: 'image/jpeg' });
+    } catch (e) { console.warn('photo info', e); return blob; }
+  }
+
   async function buildResult() {
     if (shots.some((s) => !s)) return;
     await preloadTheme(theme);
     stripCanvas = composeStrip();
-    const blob = await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92));
     const d = sessionDate;
+    const blob = await addPhotoInfo(await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92)), d, theme.title ? theme.title[lang] : '');
     const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
     stripFile = new File([blob], `posepop-${stamp}.jpg`, { type: 'image/jpeg' });
     stripSaved = false;
@@ -889,8 +939,9 @@
     $('#btnCombineSave').classList.toggle('waiting', !ready);
     combine.file = null;
     if (ready) {
-      ccv.toBlob((blob) => {
+      ccv.toBlob(async (raw) => {
         const d = new Date();
+        const blob = await addPhotoInfo(raw, d, '4×6');
         const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
         combine.file = new File([blob], `posepop-${stamp}-4x6-mix.jpg`, { type: 'image/jpeg' });
         if (combine.url) URL.revokeObjectURL(combine.url);
