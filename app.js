@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.28.5';
+  const APP_VERSION = '2.29.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -181,7 +181,7 @@
     $('#btnConnectClose').textContent = t('close');
     $('#btnJoinCode').setAttribute('aria-label', t('joinCodeBtn')); $('#btnJoinCode').title = t('joinCodeBtn');
     ['rStep1', 'rStep2', 'rStep3'].forEach((k) => { $('#' + k).innerHTML = t(k); });
-    $('#btnDuoResend').textContent = t('duoResend'); $('#btnDuoLeave').textContent = t('duoLeave'); $('#btnDuoShare').textContent = t('duoShare'); $('#btnDuoEnd').textContent = t('duoEnd'); $('#btnDuoClose').textContent = t('close');
+    $('#btnDuoResend').textContent = t('duoResend'); $('#btnDuoLeave').textContent = t('duoLeave'); $('#btnDuoEnd').textContent = t('duoEnd'); $('#btnDuoClose').textContent = t('close');
     renderSegs();
     $$('[data-edit]').forEach((b) => { b.setAttribute('aria-label', t(b.dataset.edit)); b.title = t(b.dataset.edit); });
     updateStartButton();
@@ -1084,6 +1084,11 @@
     document.head.append(sc);
   }
   window.__prepKakao = prepKakao;
+  // 카카오톡 공유 카드 보내기 (준비가 안 됐으면 false → 다른 방법으로)
+  function kakaoSend(o) {
+    if (!kakaoReady) { prepKakao(); return false; }
+    try { Kakao.Share.sendDefault(o); return true; } catch (e) { console.warn(e); return false; }
+  }
   $('#btnKakao').onclick = async () => {
     if (kakaoReady) {   // 주소 글씨 없이 그림·제목·[포즈팝 열기] 버튼 카드로 보내기
       try {
@@ -1231,6 +1236,10 @@
     drawProps, drawVideo, coverRect, roundRect, drawQR, randomCode, openSignal, waitCamera, applyLook,
     openConnect: () => openConnect(), updateConnectButton: () => updateConnectButton(),
     signalReady: () => !!CFG.signalUrl,
+    APP_URL: 'https://posepop.pages.dev/',
+    isIOS: () => isIOS,
+    openUrl: (u) => { if (window.__posepopOpenUrl) window.__posepopOpenUrl(u); else location.href = u; },
+    kakaoSend: (o) => kakaoSend(o),
     abort: () => { abortShoot = true; },
     ICE, THEMES, CUT_W, CUT_H, FONT, INK, video, preview,
     get screen() { return screen; }, get theme() { return theme; }, get shots() { return shots; },
@@ -1244,14 +1253,25 @@
   function updateConnectButton() {
     $('#btnRemote').textContent = duo.on ? t(duo.isHost ? 'duoActive' : 'duoLeave') : remote.linked ? t('remoteLinkedBtn') : t('connect');
   }
-  function openConnect() { $('#connectDlg').showModal(); }
+  function openConnect() { prepKakao(); $('#connectDlg').showModal(); }
 
-  // ---------- 코드로 같이 찍기 (포즈팝이 이미 깔린 친구용) ----------
+  // ---------- 같이 찍기 창 (첫 화면 👥): 위는 친구 초대(내가 방장), 아래는 받은 코드로 들어가기 ----------
+  // 코드는 창을 열 때 미리 만들어 보여주기만 하고, 카톡·문자 버튼을 눌러야 방이 열린다
+  let hubCode = null;
   function openCodeDlg() {
     if (duo.on) { if (duo.isHost) duo.open(); return; }
+    hubCode = randomCode(); $('#hubCode').textContent = hubCode;
     $('#codeInput').value = ''; $('#codeErr').hidden = true;
-    $('#codeDlg').showModal(); setTimeout(() => $('#codeInput').focus(), 60);
+    prepKakao();
+    $('#codeDlg').showModal(); document.activeElement && document.activeElement.blur();
   }
+  function hubInvite(how) {
+    if (!duo.invite(hubCode, how)) return;
+    $('#codeDlg').close();
+    if (screen !== 'camera') chooseTheme(THEMES.find((x) => x.id === theme.id) || THEMES[0]);   // 마지막에 쓴 테마로 시작 (나중에 바꿀 수 있음)
+  }
+  $('#btnInviteKakao').onclick = () => hubInvite('kakao');
+  $('#btnInviteSms').onclick = () => hubInvite('sms');
   // 코드만 넣어도, 받은 링크나 메시지를 통째로 붙여 넣어도 코드만 골라낸다
   function parseCode(v) {
     const m = String(v).match(/[?&]duo=([A-Za-z0-9]+)/);
@@ -1554,7 +1574,8 @@
   $('#duoBack').onclick = duo.back;
   $('#btnRemoteClose').onclick = () => $('#remoteDlg').close();
 
-  $('#btnDuoShare').onclick = duo.share;
+  $('#btnDuoKakao').onclick = duo.sendKakao;
+  $('#btnDuoSms').onclick = duo.sendSms;
   $('#btnDuoResend').onclick = duo.share;
   $('#btnDuoEnd').onclick = () => duo.end();
   $('#btnMic').onclick = duo.toggleMic;

@@ -352,3 +352,24 @@ dialog .duo-open:focus, dialog .chip:focus { outline: none; }
 .duo-code-line { font-size: 13.5px; color: var(--muted); margin: 0 0 8px; line-height: 1.5; }
 .duo-code-line b { color: var(--primary); letter-spacing: 2px; font-size: 15px; }
 #codeDlg .hint { white-space: pre-line; }
+/* 같이 찍기 창: 위 친구 초대 / 아래 받은 코드로 들어가기 */
+dialog.hub .hint { white-space: pre-line; margin-bottom: 12px; }
+.hub-sec { border: 2px solid #f0e4dc; border-radius: 18px; padding: 14px 14px 12px; text-align: left; }
+.hub-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.hub-head b { font-size: 16.5px; }
+.hub-head .cx-tag { margin: 0; }
+.hub-code { display: flex; align-items: center; justify-content: space-between; background: #fff6f3; border-radius: 14px; padding: 8px 14px; margin: 0 0 10px; }
+.hub-code span { font-size: 13px; color: var(--muted); }
+.hub-code b { font-size: 28px; letter-spacing: 5px; color: var(--primary); font-weight: 900; }
+.hub-or { display: flex; align-items: center; gap: 10px; color: #b5abb9; font-size: 12.5px; margin: 10px 4px; }
+.hub-or::before, .hub-or::after { content: ''; flex: 1; height: 1px; background: #eadfd8; }
+.hub-join { display: flex; gap: 8px; margin: 0; }
+.hub-join .code-input { flex: 1; min-width: 0; margin: 0; font-size: 22px; letter-spacing: 4px; padding: 10px 6px; }
+.hub-join .link-btn { flex: none; width: 96px; margin: 0; }
+.send-row { display: flex; gap: 8px; margin: 6px 0 8px; }
+.send-row button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; padding: 13px 6px;
+  font: inherit; font-size: 14.5px; font-weight: 700; letter-spacing: -0.03em; cursor: pointer; }
+.send-kakao { background: #FEE500; color: #191919; border: 0; }
+.send-sms { background: #fff; color: var(--ink); border: 1.5px solid #e2d7cf; }
+.send-row button:active { transform: scale(.97); }
+dialog .send-row button:focus { outline: none; }

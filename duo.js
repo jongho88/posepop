@@ -91,6 +91,28 @@ window.PosePopDuo = (app) => {
     if (isHost()) end(true);
     app.openConnect();
   }
+  // 초대 보내기: 카톡(친구 고르기가 바로 열리는 카드) / 문자(내용이 채워진 메시지 앱)
+  // 버튼을 누른 그 순간에 열어야 아이폰이 막지 않아서, 방 열기보다 먼저 부른다
+  function sendKakao() {
+    const u = url(), link = { mobileWebUrl: u, webUrl: u };
+    const ok = app.kakaoSend({
+      objectType: 'feed',
+      content: { title: t('kakaoInviteTitle'), description: t('kakaoInviteDesc', S.code), imageUrl: app.APP_URL + 'og-image.png', imageWidth: 1200, imageHeight: 630, link },
+      buttons: [{ title: t('kakaoInviteBtn'), link }],
+    });
+    if (!ok) share();   // 카카오를 못 불렀으면 아이폰 공유 메뉴로
+  }
+  function sendSms() {
+    const body = t('duoShareText', S.code) + '\n' + url();
+    app.openUrl((app.isIOS() ? 'sms:&body=' : 'sms:?body=') + encodeURIComponent(body));
+  }
+  // 같이 찍기 창(첫 화면 👥)에서 초대: 미리 보여준 코드로 방을 열고 보내기
+  function invite(code, how) {
+    if (!app.signalReady()) { toast(t('duoNoServer')); return false; }
+    if (!on()) { S.role = 'host'; S.code = code; start(); }
+    if (how === 'kakao') sendKakao(); else sendSms();
+    return true;
+  }
   async function share() {
     const u = url(), text = t('duoShareText', S.code);   // 링크 + 코드 (앱이 있으면 코드로 들어올 수 있게)
     try { if (navigator.share) { await navigator.share({ title: 'PosePop', text, url: u }); return; } } catch { return; }
@@ -407,7 +429,7 @@ window.PosePopDuo = (app) => {
   return {
     get on() { return on(); }, get isHost() { return isHost(); }, get isGuest() { return isGuest(); },
     get linked() { return linked(); }, get code() { return S.code; }, get friendSaved() { return S.result === 'saved'; },
-    open, join, end, leaveAsk, back, share, toggleMic, resumeAudio, refresh,
+    open, join, invite, sendKakao, sendSms, end, leaveAsk, back, share, toggleMic, resumeAudio, refresh,
     afterShow, blockThemeChange, themeChosen, beforeStart, stopPressed, sessionStart, sessionDone,
     saved, sendLook, swapTrack, draw, capture,
   };
