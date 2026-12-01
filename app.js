@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.7.1';
+  const APP_VERSION = '2.8.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -36,7 +36,7 @@
   // ---------- 문구 ----------
   const TEXT = {
     ko: {
-      appSub: '소품 보고 포즈 잡는 네컷', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', props4: '컷마다 새 소품 4종',
+      appSub: '소품 보고 포즈 잡는 네컷', frameColor: '프레임 색', pickTheme: '테마를 골라주세요', tabProps: '소품 테마', tabFrames: '꾸밈 프레임', props4: '컷마다 새 소품 4종',
       start: '촬영 시작', stop: '멈추기', retakeN: (n) => `${n}컷 다시 찍기`,
       camera: '카메라', front: '앞', rear: '뒤', faceFollow: '얼굴 따라가기', on: '켜기', faceLoading: '얼굴 인식 준비 중…', faceCount: (n) => `얼굴 ${n}명`, faceFail: '얼굴 인식을 불러오지 못했어요. 소품은 정해진 자리에 나와요.', timer: '타이머', sec: (s) => `${s}초`, kimchi: '소리 감지',
       off: '끄기', low: '둔하게', mid: '보통', high: '민감',
@@ -58,7 +58,7 @@
       saved: '저장 메뉴를 열었어요', downloaded: '이미지를 내려받았어요', shareFail: '공유할 수 없는 환경이에요. 사진을 길게 눌러 저장해 주세요.',
     },
     en: {
-      appSub: 'Pose with the props, four cuts', frameColor: 'Frame color', pickTheme: 'Pick a theme', props4: '4 new props, one per cut',
+      appSub: 'Pose with the props, four cuts', frameColor: 'Frame color', pickTheme: 'Pick a theme', tabProps: 'Props', tabFrames: 'Frames', props4: '4 new props, one per cut',
       start: 'Start', stop: 'Stop', retakeN: (n) => `Retake cut ${n}`,
       camera: 'Camera', front: 'Front', rear: 'Back', faceFollow: 'Face tracking', on: 'On', faceLoading: 'Loading face tracking…', faceCount: (n) => `${n} face${n > 1 ? 's' : ''}`, faceFail: "Couldn't load face tracking. Props will stay in place.", timer: 'Timer', sec: (s) => `${s}s`, kimchi: 'Sound trigger',
       off: 'Off', low: 'Low', mid: 'Mid', high: 'High',
@@ -219,9 +219,25 @@
   }
 
   // ---------- 1. 테마 ----------
+  // 첫 화면 탭: 소품 테마 / 꾸밈 프레임 (마지막으로 본 탭 기억)
+  let homeTab = store.get('homeTab', 'props');
+  const tabOf = (th) => (th.frame || th.plain) ? 'frames' : 'props';
+  function renderThemeTabs() {
+    const box = $('#themeTabs'); box.innerHTML = '';
+    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames']]) {
+      const b = document.createElement('button'); b.type = 'button';
+      if (id === homeTab) b.className = 'on';
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = THEMES.filter((th) => tabOf(th) === id).length;
+      b.append(t(key) + ' ', n);
+      b.onclick = () => { if (homeTab === id) return; homeTab = id; store.set('homeTab', id); renderThemes(); };
+      box.append(b);
+    }
+  }
   function renderThemes() {
+    renderThemeTabs();
     const box = $('#themes'); box.innerHTML = '';
     for (const th of THEMES) {
+      if (tabOf(th) !== homeTab) continue;
       const card = document.createElement('button');
       card.type = 'button'; card.className = 'theme-card';
       const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;

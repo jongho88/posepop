@@ -219,3 +219,9 @@ dialog.ask[open] { animation: askIn .16s ease-out; }
 .theme-card .icons.has-more img { flex: 0 1 26px; min-width: 0; }
 .theme-card .icons .more { flex: none; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary); color: #fff;
   font-size: 11px; font-weight: 800; line-height: 18px; letter-spacing: -0.02em; }
+
+/* 첫 화면 탭: 소품 테마 / 꾸밈 프레임 */
+#home .theme-tabs { display: flex; margin: 14px 0 12px; }
+#home .theme-tabs button { flex: 1; font-size: 15px; padding: 10px 0; letter-spacing: -0.03em; }
+#home .theme-tabs .n { font-weight: 600; opacity: .6; }
+#home .themes { margin-top: 0; }
