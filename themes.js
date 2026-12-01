@@ -296,6 +296,17 @@
       ],
     },
     {
+      id: 'valentine', bg: '#ffe3ea', accent: '#e4507a', pattern: 'hearts', decor: ['smallHeart', 'sparkle', 'smallHeart'],
+      title: { ko: '사랑해 네컷', en: 'Love You' }, name: { ko: '발렌타인', en: "Valentine's" },
+      icon: 'heartGlasses',
+      cuts: [
+        [{ p: 'heartBoppers', x: 0.5, y: 0.19, w: 0.38 }],
+        [{ p: 'heartGlasses', x: 0.5, y: 0.445, w: 0.4 }],
+        [{ p: 'cupidBow', x: 0.82, y: 0.58, w: 0.27, r: -10 }],
+        [{ p: 'loveLetter', x: 0.8, y: 0.8, w: 0.28, r: 8 }, { p: 'kissLips', x: 0.585, y: 0.55, w: 0.1, r: -16 }],
+      ],
+    },
+    {
       // 소품 없이 프레임만. 프레임 색은 사용자가 고른다.
       id: 'plain', plain: true, bg: '#ffffff', accent: INK, pattern: 'none',
       title: { ko: '오늘의 네컷', en: "Today's Four Cuts" }, name: { ko: '프레임만', en: 'Frame only' },

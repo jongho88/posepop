@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.8.0';
+  const APP_VERSION = '2.9.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -426,7 +426,7 @@
   // ---------- 얼굴 따라가기 (MediaPipe Face Detector, 폰 안에서만 처리) ----------
   // 얼굴에 붙는 소품. 나머지(선물상자, 풍선, 말풍선 등)는 정해진 자리에 그대로 둔다.
   const FACE_PROPS = new Set(['santaHat', 'antlers', 'redNose', 'earmuffs', 'partyHat', 'crown', 'catEars', 'dogEars', 'dogNose',
-    'bunnyEars', 'bearEars', 'mustache', 'bigGlasses', 'afro', 'halo', 'wing', 'santaBeard', 'elfHat', 'elfEars', 'scarf']);
+    'bunnyEars', 'bearEars', 'mustache', 'bigGlasses', 'afro', 'halo', 'wing', 'santaBeard', 'elfHat', 'elfEars', 'scarf', 'heartBoppers', 'heartGlasses', 'kissLips']);
   // 테마 소품 위치를 정할 때 기준으로 삼은 얼굴 (카드 그림 속 얼굴): 얼굴 상자 가운데와 너비, 컷 비율 기준
   const REF_FACE = { x: 0.5, y: 0.5, w: 0.22 };
   const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
