@@ -316,3 +316,8 @@ body.duo-guest #cutHits, body.duo-guest #editTip { display: none !important; }
 .mic-btn.off { border-color: #e46a6a; color: #e46a6a; }
 .mic-btn.off .slash { display: inline; }
 .mic-btn:active { transform: scale(.94); }
+
+/* 친구 기다리는 동안 오른쪽 빈칸의 '링크 다시 보내기' */
+.stage { position: relative; }
+.duo-resend { position: absolute; left: 75%; top: 54%; transform: translate(-50%, 0); border: 0; border-radius: 999px; background: var(--primary); color: #fff;
+  font: inherit; font-size: 14px; padding: 9px 14px; white-space: nowrap; cursor: pointer; box-shadow: 0 4px 12px rgba(74,63,85,.2); }
