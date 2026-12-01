@@ -208,11 +208,11 @@ dialog.ask[open] { animation: askIn .16s ease-out; }
 .shutter, .shutter.stop { width: auto; height: auto; margin: 8px auto 12px; padding: 0; background: transparent; color: var(--ink);
   flex-direction: column; gap: 6px; font-size: 14px; box-shadow: none; -webkit-tap-highlight-color: transparent; }
 .shutter:active { transform: scale(.94); }
-.shutter .dot, .shutter.stop .dot { width: 78px; height: 78px; box-sizing: border-box; border-radius: 50%; border: 4px solid var(--primary);
-  background: #fff; box-shadow: none; display: grid; place-items: center; }
-.shutter .dot::after { content: ''; width: 60px; height: 60px; border-radius: 50%; background: var(--primary); transition: all .18s; }
-.shutter.stop .dot { border-color: #e46a6a; }
-.shutter.stop .dot::after { width: 30px; height: 30px; border-radius: 8px; background: #e46a6a; }
+/* 아이폰 비디오 촬영 버튼처럼: 흰 고리 + 빨간 동그라미, 찍는 중에는 빨간 네모 */
+.shutter .dot, .shutter.stop .dot { width: 78px; height: 78px; box-sizing: border-box; border-radius: 50%; border: 5px solid #fff;
+  background: #fff; box-shadow: 0 0 0 1.5px #d1d1d6, 0 3px 10px rgba(0, 0, 0, .12); display: grid; place-items: center; }
+.shutter .dot::after { content: ''; width: 58px; height: 58px; border-radius: 50%; background: #ff3b30; transition: all .18s; }
+.shutter.stop .dot::after { width: 30px; height: 30px; border-radius: 7px; background: #ff3b30; }
 
 /* 테마 카드: 소품 그림 옆 '+4' (한 줄에 맞추기) */
 .theme-card .icons.has-more { flex-wrap: nowrap; align-items: center; }
