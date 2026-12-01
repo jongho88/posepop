@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.18.2';
+  const APP_VERSION = '2.18.3';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -245,14 +245,19 @@
     }
   }
   // 꾸밈 프레임 카드 이름 + (제목)을 한 줄에 맞추기: 가장 긴 카드에 맞춰 모든 카드 글자를 똑같이 줄인다
-  function fitFrameNames() {
-    const names = $$('#themesTrack > .themes[data-tab="frames"] .theme-card .name');
+  function fitFrameNames() { fitNames('props'); fitNames('frames'); }
+  function fitNames(tab) {   // 탭마다 따로: 그 탭에서 가장 긴 카드에 맞춰 같은 크기로
+    const names = $$(`#themesTrack > .themes[data-tab="${tab}"] .theme-card .name`);
     if (!names.length || !names[0].clientWidth) return;
     names.forEach((n) => { n.style.fontSize = ''; });
+    names[0].closest('.themes').classList.remove('two-line');
     const base = parseFloat(getComputedStyle(names[0]).fontSize);
     let scale = 1;
     names.forEach((n) => { if (n.scrollWidth > n.clientWidth) scale = Math.min(scale, n.clientWidth / n.scrollWidth); });
-    if (scale < 1) { const px = Math.max(10, Math.floor(base * scale * 10) / 10); names.forEach((n) => { n.style.fontSize = px + 'px'; }); }
+    const px = Math.floor(base * scale * 10) / 10, pane = names[0].closest('.themes');
+    // 너무 작아지면(영어처럼 글귀가 긴 경우) 줄이지 않고 글귀를 이름 아래 둘째 줄로
+    pane.classList.toggle('two-line', px < 11.5);
+    if (scale < 1 && px >= 11.5) names.forEach((n) => { n.style.fontSize = px + 'px'; });
   }
   function renderThemes() {
     renderThemeTabs();
@@ -264,7 +269,7 @@
       card.type = 'button'; card.className = 'theme-card';
       const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
       const name = document.createElement('div'); name.className = 'name'; name.textContent = th.name[lang];
-      if (th.plain && th.title) {   // 꾸밈 프레임 탭: 네컷 아래에 들어가는 제목도 함께 보여주기
+      if (th.title) {   // 네컷 아래에 들어가는 글귀도 함께 보여주기
         const sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = `(${th.title[lang]})`;
         name.append(' ', sub);
       }

@@ -274,3 +274,8 @@ dialog.settings .link-btn.wide { width: 100%; margin: 4px 0 2px; }
 /* v2.18.2 꾸밈 프레임 카드 이름 + (제목) 한 줄로 */
 #themesTrack > .themes[data-tab="frames"] .theme-card .name { white-space: nowrap; overflow: hidden; }
 .theme-card .name .sub { font-size: .84em; }
+
+/* v2.18.3 소품 테마 카드도 이름 + (글귀) 한 줄로 */
+#themesTrack > .themes .theme-card .name { white-space: nowrap; overflow: hidden; }
+#themesTrack > .themes.two-line .theme-card .name { white-space: normal; }
+#themesTrack > .themes.two-line .theme-card .name .sub { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }

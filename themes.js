@@ -297,7 +297,7 @@
     },
     {
       id: 'valentine', bg: '#ffe3ea', accent: '#e4507a', pattern: 'hearts', decor: ['smallHeart', 'sparkle', 'smallHeart'],
-      title: { ko: '사랑해 네컷', en: 'Love You' }, name: { ko: '발렌타인', en: "Valentine's" },
+      title: { ko: '사랑해', en: 'Love You' }, name: { ko: '발렌타인', en: "Valentine's" },
       icon: 'heartGlasses',
       cuts: [
         [{ p: 'heartBoppers', x: 0.5, y: 0.19, w: 0.38 }],
