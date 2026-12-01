@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.12.2';
+  const APP_VERSION = '2.12.3';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1146,33 +1146,58 @@
   // 위쪽 흰 물방울은 앞쪽 끝이 먼저 쭈욱 늘어나고 뒤쪽 끝이 따라붙으며 옆 탭으로 옮겨간다
   const TABS = ['props', 'frames'];
   let curP = Math.max(0, TABS.indexOf(homeTab)), pAnim = 0;
-  const easeIn = (t) => t * t, easeOut = (t) => 1 - (1 - t) * (1 - t);
-  function setP(p) {
+  // 물방울: 양 끝이 각각 스프링. 가는 쪽 끝은 탄력 있게 먼저, 뒤쪽 끝은 느긋하게 따라오며 살짝 출렁이고 멈춘다
+  const drop = { L: null, R: null, vL: 0, vR: 0, tL: 0, tR: 0, raf: 0, last: 0 };
+  function dropTargets(p) {
+    const bs = $$('#themeTabs button');
+    if (bs.length < 2 || !bs[0].offsetWidth) return false;
+    const a = bs[0], b = bs[1], f = Math.min(1, Math.max(0, p));
+    const o = p > 1 ? (p - 1) * 50 : p < 0 ? p * 50 : 0;   // 끝에서 더 밀면 살짝 끌려감
+    drop.tL = a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f + o;
+    drop.tR = a.offsetLeft + a.offsetWidth + (b.offsetLeft + b.offsetWidth - a.offsetLeft - a.offsetWidth) * f + o;
+    drop.base = a.offsetWidth;
+    return true;
+  }
+  function drawDrop() {
+    const pill = $('#themeTabs .tab-pill'); if (!pill) return;
+    const w = Math.max(10, drop.R - drop.L), stretch = Math.max(0, w / drop.base - 1);
+    pill.style.width = w + 'px';
+    pill.style.transform = `translateX(${drop.L}px) scaleY(${1 - Math.min(0.2, stretch * 0.4)})`;   // 늘어날수록 홀쭉
+    const mid = (drop.L + drop.R) / 2, bs = $$('#themeTabs button');
+    bs.forEach((btn) => { const c = btn.offsetLeft + btn.offsetWidth / 2; btn.classList.toggle('on', Math.abs(c - mid) < btn.offsetWidth / 2); });
+  }
+  function dropTick(now) {
+    const dt = Math.min(0.032, (now - drop.last) / 1000 || 0.016); drop.last = now;
+    const movingRight = drop.tL + drop.tR > drop.L + drop.R;
+    const kLead = 240, kTrail = 75;   // 앞쪽 끝은 단단한 스프링, 뒤쪽 끝은 부드러운 스프링
+    const kR = movingRight ? kLead : kTrail, kL = movingRight ? kTrail : kLead;
+    const step = (x, v, t, k) => { const c = 2 * Math.sqrt(k) * 0.72; const a = k * (t - x) - c * v; v += a * dt; return [x + v * dt, v]; };
+    [drop.L, drop.vL] = step(drop.L, drop.vL, drop.tL, kL);
+    [drop.R, drop.vR] = step(drop.R, drop.vR, drop.tR, kR);
+    if (drop.R - drop.L < drop.base * 0.6) { const m = (drop.L + drop.R) / 2; drop.L = m - drop.base * 0.3; drop.R = m + drop.base * 0.3; }   // 너무 쪼그라들지 않게
+    drawDrop();
+    const done = Math.abs(drop.tL - drop.L) < 0.3 && Math.abs(drop.tR - drop.R) < 0.3 && Math.abs(drop.vL) < 2 && Math.abs(drop.vR) < 2;
+    if (done) { drop.L = drop.tL; drop.R = drop.tR; drop.vL = drop.vR = 0; drawDrop(); drop.raf = 0; }
+    else drop.raf = requestAnimationFrame(dropTick);
+  }
+  function setP(p, instant = false) {
     curP = p;
     $('#themesTrack').style.transform = `translateX(calc(${-p * 100}% - ${p * 20}px))`;
-    const bs = $$('#themeTabs button'), pill = $('#themeTabs .tab-pill');
-    if (!pill || bs.length < 2 || !bs[0].offsetWidth) return;
-    const a = bs[0], b = bs[1], f = Math.min(1, Math.max(0, p));
-    let L = a.offsetLeft + (b.offsetLeft - a.offsetLeft) * easeIn(f);                          // 뒤따라오는 왼쪽 끝
-    let R = a.offsetLeft + a.offsetWidth + (b.offsetLeft + b.offsetWidth - a.offsetLeft - a.offsetWidth) * easeOut(f);   // 먼저 나가는 오른쪽 끝
-    if (p > 1 || p < 0) { const o = (p > 1 ? p - 1 : p) * 60; L += o; R += o; }   // 끝에서 더 밀면 살짝 끌려감
-    const base = a.offsetWidth, stretch = Math.max(0, (R - L) / base - 1);
-    pill.style.width = (R - L) + 'px';
-    pill.style.transform = `translateX(${L}px) scaleY(${1 - Math.min(0.22, stretch * 0.3)})`;   // 늘어날수록 홀쭉해짐
-    const on = Math.round(f);
-    bs.forEach((btn, k) => btn.classList.toggle('on', k === on));
+    if (!dropTargets(p)) return;
+    if (instant || drop.L == null || !$('#themeTabs .tab-pill').style.width) { drop.L = drop.tL; drop.R = drop.tR; drop.vL = drop.vR = 0; drawDrop(); return; }
+    if (!drop.raf) { drop.last = performance.now(); drop.raf = requestAnimationFrame(dropTick); }
   }
-  function animateP(target, dur = 560) {
+  function animateP(target, dur = 520) {   // 페이지는 빠르게 출발해 부드럽게 멈춤 (아이폰 느낌)
     cancelAnimationFrame(pAnim);
     const from = curP, t0 = performance.now();
-    const step = (now) => {
-      const t = Math.min(1, (now - t0) / dur), e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const stepP = (now) => {
+      const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 4);
       setP(from + (target - from) * e);
-      if (t < 1) pAnim = requestAnimationFrame(step); else fitHeight();
+      if (t < 1) pAnim = requestAnimationFrame(stepP); else fitHeight();
     };
-    pAnim = requestAnimationFrame(step);
+    pAnim = requestAnimationFrame(stepP);
   }
-  function placeTrack() { setP(curP); }
+  function placeTrack() { setP(curP, true); }
   function fitHeight() {   // 보이는 탭 높이에 맞추기 (짧은 탭 아래 빈 공간 없게)
     const pane = $(`#themesTrack > .themes[data-tab="${homeTab}"]`);
     if (pane && pane.offsetHeight) $('#themesView').style.height = pane.offsetHeight + 12 + 'px';
