@@ -84,10 +84,19 @@ async function wag(env, path, body) {
   const text = await r.text();
   try { return JSON.parse(text); } catch { return { err: 'bad-response', errDesc: text.slice(0, 200) }; }
 }
+// 4×6 인화 상품 찾기. 못 찾으면 Walgreens가 보낸 내용을 짧게 돌려줘서 원인을 볼 수 있게 한다
 async function product4x6(env) {
-  const d = await wag(env, '/api/photo/products/v3', { productGroupId: 'STDPR', act: 'getphotoprods' });
-  const p = (d.products || []).find((x) => String(x.productSize).replace(/\s/g, '') === '4x6');
-  return p ? { productId: p.productId, price: p.productPrice, desc: p.productDesc } : null;
+  let d = await wag(env, '/api/photo/products/v3', { productGroupId: 'STDPR', act: 'getphotoprods' });
+  if (!(d.products || []).length) d = await wag(env, '/api/photo/products/v3', { act: 'getphotoprods' });
+  const list = d.products || [];
+  const is4x6 = (x) => /4\s*[x×X]\s*6/.test(`${x.productSize || ''} ${x.productDesc || ''}`);
+  const p = list.find((x) => is4x6(x) && /print/i.test(x.productDesc || '')) || list.find(is4x6);
+  if (p) return { productId: p.productId, price: p.productPrice, desc: p.productDesc };
+  return {
+    err: 'no-product', errDesc: String(d.errDesc || d.err || '').slice(0, 200),
+    seen: list.slice(0, 12).map((x) => `${x.productId}|${x.productSize}|${x.productDesc}`),
+    keys: Object.keys(d).slice(0, 10),
+  };
 }
 async function handlePrint(request, env, what) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: cors(request) });
@@ -95,7 +104,7 @@ async function handlePrint(request, env, what) {
   try {
     if (what === 'product') {   // 4×6 상품 번호와 한 장 가격
       const p = await product4x6(env);
-      return p ? json(request, p) : json(request, { err: 'no-product' }, 502);
+      return json(request, p, p.err ? 502 : 200);
     }
     if (what === 'stores') {   // 가까운 매장과 찾을 수 있는 시간
       const { lat, lng, productId, qty } = await request.json();
