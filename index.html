@@ -55,7 +55,7 @@
 
   <!-- 3. 결과 -->
   <section id="result" class="screen" hidden>
-    <div class="strip-wrap"><div class="strip-box"><img id="stripImg" alt="PosePop"><div id="cutHits"></div><div id="editTip" class="tip" hidden></div></div></div>
+    <div class="strip-wrap"><div class="strip-box"><img id="stripImg" alt="PosePop"><div id="cutHits"></div><div id="editTip" class="tip" hidden></div><button id="btnZoom" class="zoom-btn" type="button" aria-label="크게 보기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></button></div></div>
     <div class="colors" hidden></div>
     <div class="panel finish">
       <div class="opt"><span data-t="bgLabel"></span><div class="seg" id="segBg"></div></div>
@@ -76,7 +76,7 @@
       <div class="dim-h"><span data-t="paperH"></span></div>
       <div class="paper-col">
         <div class="dim-w"><span data-t="paperW"></span></div>
-        <div class="paper"><canvas id="combineCanvas" width="2400" height="3600"></canvas><div class="crop-guide"></div></div>
+        <div class="paper"><canvas id="combineCanvas" width="2400" height="3600"></canvas><div class="crop-guide"></div><button id="btnZoom46" class="zoom-btn" type="button" aria-label="크게 보기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></button></div>
       </div>
     </div>
     <p class="hint" data-t="cropHint"></p>
@@ -263,6 +263,7 @@
 <script src="remote.js?v=2.32.0"></script>
 <script src="duo.js?v=2.32.0"></script>
 <script src="print.js?v=2.32.0"></script>
+<script src="zoom.js?v=2.32.0"></script>
 <script src="app.js?v=2.32.0"></script>
 </body>
 </html>

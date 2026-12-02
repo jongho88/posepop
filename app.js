@@ -1067,6 +1067,9 @@
     else dl();
   };
   $('#btnSettings').onclick = () => openCombine('none');
+  // 사진 크게 보기 (zoom.js): 네컷 결과 / 4×6 종이
+  $('#btnZoom').onclick = (e) => { e.stopPropagation(); if (stripURL) window.PosePopZoom.open(stripURL, t('zoomHint')); };
+  $('#btnZoom46').onclick = (e) => { e.stopPropagation(); window.PosePopZoom.open(combine.url || ccv.toDataURL('image/jpeg', 0.9), t('zoomHint')); };
   // Walgreens 1시간 인화 (print.js). 설정에서 켜야 버튼이 보인다
   const printer = window.PosePopPrint({ t, toast, base: () => (CFG.printUrl || CFG.signalUrl || '').replace(/\/$/, ''), getFile: () => combine.file });
   // 시험용: 주소 뒤에 ?wg=1 을 붙이면 설정이 꺼져 있어도 버튼이 보인다 (그 폰에 기억됨, ?wg=0 으로 끄기)
