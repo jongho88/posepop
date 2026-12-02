@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.31.0';
+  const APP_VERSION = '2.31.1';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1068,7 +1068,9 @@
   $('#btnSettings').onclick = () => openCombine('none');
   // Walgreens 1시간 인화 (print.js). 설정에서 켜야 버튼이 보인다
   const printer = window.PosePopPrint({ t, toast, base: () => (CFG.printUrl || CFG.signalUrl || '').replace(/\/$/, ''), getFile: () => combine.file });
-  $('#btnWalgreens').hidden = !(CFG.walgreens && (CFG.printUrl || CFG.signalUrl));
+  // 시험용: 주소 뒤에 ?wg=1 을 붙이면 설정이 꺼져 있어도 버튼이 보인다 (그 폰에 기억됨, ?wg=0 으로 끄기)
+  { const q = new URLSearchParams(location.search).get('wg'); if (q === '1') store.set('wgTest', true); else if (q === '0') store.set('wgTest', false); }
+  $('#btnWalgreens').hidden = !((CFG.walgreens || store.get('wgTest', false)) && (CFG.printUrl || CFG.signalUrl));
   $('#btnWalgreens').onclick = () => printer.open();
   // 4×6 화면 아래: 포즈팝 알리기 (카톡 등 공유 화면) / 포즈팝 주소 QR코드
   const APP_URL = 'https://posepop.pages.dev/';
