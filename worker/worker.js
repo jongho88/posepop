@@ -79,7 +79,7 @@ const json = (request, obj, status = 200) => new Response(JSON.stringify(obj), {
 async function wag(env, path, body) {
   const r = await fetch(wagBase(env) + path, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ apiKey: env.WAG_API_KEY, affId: env.WAG_AFF_ID, appVer: '2.0', devInf: 'web,1.0', ...body }),
+    body: JSON.stringify({ apiKey: String(env.WAG_API_KEY).trim(), affId: String(env.WAG_AFF_ID).trim(), appVer: '2.0', devInf: 'web,1.0', ...body }),
   });
   const text = await r.text();
   try { return JSON.parse(text); } catch { return { err: 'bad-response', errDesc: text.slice(0, 200) }; }
@@ -102,6 +102,22 @@ async function handlePrint(request, env, what) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: cors(request) });
   if (!env.WAG_API_KEY || !env.WAG_AFF_ID) return json(request, { err: 'not-configured' }, 503);
   try {
+    if (what === 'check') {   // 연결 점검: 연습·실제 서버에서 각 단계가 되는지 (키 값은 보여주지 않음)
+      const aff = String(env.WAG_AFF_ID), key = String(env.WAG_API_KEY);
+      const out = { env: env.WAG_ENV || 'qa', affId: { length: aff.length, looks: aff.length > 2 ? aff[0] + '…' + aff[aff.length - 1] : aff, spaces: /\s/.test(aff) }, keyLength: key.length, keySpaces: /\s/.test(key) };
+      for (const [name, base] of [['qa', 'https://services-qa.walgreens.com'], ['prod', 'https://services.walgreens.com']]) {
+        const call = async (path, body) => {
+          const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ apiKey: key.trim(), affId: aff.trim(), appVer: '2.0', devInf: 'web,1.0', ...body }) });
+          const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { raw: t.slice(0, 80) }; }
+          return `${r.status} ${d.status || ''} ${d.err || d.errCode || ''} ${d.errDesc || d.raw || ''} ${d.products ? d.products.length + ' products' : ''}${d.cloud ? ' creds-ok' : ''}`.replace(/\s+/g, ' ').trim();
+        };
+        out[name] = {
+          creds: await call('/api/photo/creds/v3', { platform: 'android', transaction: 'photocheckoutv2' }),
+          products: await call('/api/photo/products/v3', { productGroupId: 'STDPR', act: 'getphotoprods' }),
+        };
+      }
+      return json(request, out);
+    }
     if (what === 'product') {   // 4×6 상품 번호와 한 장 가격
       const p = await product4x6(env);
       return json(request, p, p.err ? 502 : 200);
@@ -150,7 +166,7 @@ async function handlePrint(request, env, what) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const pm = url.pathname.match(/^\/print\/(product|stores|upload|order|status)$/);
+    const pm = url.pathname.match(/^\/print\/(check|product|stores|upload|order|status)$/);
     if (pm) return handlePrint(request, env, pm[1]);
     const m = url.pathname.match(/^\/room\/([A-Z0-9]{4,12})$/);
     if (!m) return new Response('PosePop relay is running.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
