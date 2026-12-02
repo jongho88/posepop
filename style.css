@@ -179,7 +179,7 @@ body { padding-top: 0; }
 
 /* 안내 말풍선: 엽기 얼굴 테마의 말풍선 스티커 모양 + 손글씨 */
 /* '사진을 눌러 수정하기' 말풍선: 얼굴을 가리지 않게 왼쪽 위 바깥쪽에 비스듬히 */
-.tip { position: absolute; left: -20%; top: -1%; z-index: 2; pointer-events: none; white-space: pre; width: max-content; text-align: center;
+.tip { position: absolute; left: -20%; top: 3.5%; z-index: 2; pointer-events: none; white-space: pre; width: max-content; text-align: center;
   font-family: 'Nanum Pen Script', 'Gaegu', var(--sans); font-size: 20px; line-height: 1.05; color: #e46a6a;
   background: rgba(255, 255, 255, .92); border: 3px solid rgba(74, 63, 85, .85); border-radius: 50%; padding: 12px 20px 14px;
   box-shadow: 0 0 0 4px rgba(255, 255, 255, .6), 0 6px 16px rgba(0, 0, 0, .18); transform-origin: 30% 80%; animation: tipBob 1.6s ease-in-out infinite; }
