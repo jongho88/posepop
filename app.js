@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.33.1';
+  const APP_VERSION = '2.34.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -450,6 +450,8 @@
     face.state = 'failed';
     if (screen === 'camera') toast(t('faceFail'));
   }
+  // 얼굴 찾기 시간표는 늘 앞으로만 (실시간 화면과 사진 찾기가 같은 도구를 같이 씀)
+  function faceTs(now) { face.ts = Math.max(now, (face.ts || 0) + 1); return face.ts; }
   function faceActive() { return faceMode === 'on' && !theme.plain && face.list.length > 0; }
   function updateFaces(now) {
     if (window.__posepopFakeFaces) { face.list = window.__posepopFakeFaces; return; }   // 테스트용
@@ -457,7 +459,7 @@
     if (now - face.lastRun < 66) return;
     face.lastRun = now;
     let res;
-    try { res = face.det.detectForVideo(video, now); } catch { return; }
+    try { res = face.det.detectForVideo(video, faceTs(now)); } catch { return; }
     const vw = video.videoWidth, vh = video.videoHeight;
     const [sx, sy, sw, sh] = coverRect(vw, vh, CUT_W / CUT_H);
     const mirror = facing === 'user';
@@ -709,7 +711,35 @@
   // 픽셀을 직접 바꿔서 아이폰 사파리 어디서나 똑같이 나오게 한다. 컷마다 한 번만 계산해 두고 다시 쓴다.
   const FILTERS = ['none', 'soft', 'mono', 'film'];
   const filterCache = new WeakMap();
-  function filtered(photo) {
+  // 뽀샤시는 얼굴 부분에만: 사진마다 얼굴 상자를 한 번 찾아 기억해 둔다 (찍은 원본 사진 기준)
+  const photoFaces = new WeakMap();   // 원본 사진 → [{x,y,w,h}] (픽셀) / [] 못 찾음
+  async function prepareFaces(list) {
+    const need = list.filter((s) => s && s.photo && !photoFaces.has(s.photo));
+    if (!need.length) return;
+    if (face.state === 'idle') await loadFaceDetector();
+    for (let k = 0; k < 20 && face.state === 'loading'; k++) await sleep(150);
+    for (const s of need) {
+      if (window.__posepopFakePhotoFaces) { photoFaces.set(s.photo, window.__posepopFakePhotoFaces); continue; }   // 테스트용
+      if (face.state !== 'ready') { photoFaces.set(s.photo, []); continue; }
+      let res; try { res = face.det.detectForVideo(s.photo, faceTs(performance.now())); } catch { res = null; }
+      photoFaces.set(s.photo, ((res && res.detections) || []).map((d) => d.boundingBox).filter(Boolean)
+        .map((b) => ({ x: b.originX, y: b.originY, w: b.width, h: b.height })));
+    }
+  }
+  // 얼굴 둘레만 부드럽게 보이는 타원 모양 (가장자리는 서서히 흐려짐)
+  function faceMask(W, H, faces) {
+    const m = document.createElement('canvas'); m.width = W; m.height = H;
+    const x = m.getContext('2d');
+    for (const f of faces) {
+      const cx = f.x + f.w / 2, cy = f.y + f.h * 0.42, rx = f.w * 0.78, ry = f.h * 0.95;
+      x.save(); x.translate(cx, cy); x.scale(1, ry / rx);
+      const g = x.createRadialGradient(0, 0, rx * 0.55, 0, 0, rx);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, Math.PI * 2); x.fill(); x.restore();
+    }
+    return m;
+  }
+  function filtered(photo, src = photo) {
     if (photoFilter === 'none' || !photo || !photo.width) return photo;
     let m = filterCache.get(photo); if (!m) { m = {}; filterCache.set(photo, m); }
     if (m[photoFilter]) return m[photoFilter];
@@ -738,6 +768,23 @@
       const gr = x.createRadialGradient(c.width / 2, c.height / 2, c.height * 0.45, c.width / 2, c.height / 2, c.width * 0.65);
       gr.addColorStop(0, 'rgba(40,20,10,0)'); gr.addColorStop(1, 'rgba(40,20,10,.28)');
       x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height);
+    }
+    if (photoFilter === 'soft') {
+      // 피부를 살짝 매끈하게: 작게 줄였다 키운 뽀얀 층을 은은하게 덮기
+      const sm = document.createElement('canvas'); sm.width = Math.max(1, c.width >> 3); sm.height = Math.max(1, c.height >> 3);
+      const sx = sm.getContext('2d'); sx.imageSmoothingQuality = 'high'; sx.drawImage(c, 0, 0, sm.width, sm.height);
+      x.save(); x.globalAlpha = 0.3; x.imageSmoothingQuality = 'high'; x.drawImage(sm, 0, 0, c.width, c.height); x.restore();
+      // 얼굴을 찾았으면 얼굴 둘레에만 (못 찾았으면 사진 전체에)
+      const faces = photoFaces.get(src) || photoFaces.get(photo);
+      if (faces && faces.length) {
+        const W = c.width, H = c.height, sc = W / src.width;
+        x.globalCompositeOperation = 'destination-in';
+        x.drawImage(faceMask(W, H, faces.map((f) => ({ x: f.x * sc, y: f.y * sc, w: f.w * sc, h: f.h * sc }))), 0, 0);
+        x.globalCompositeOperation = 'source-over';
+        const out = document.createElement('canvas'); out.width = W; out.height = H;
+        const o = out.getContext('2d'); o.drawImage(photo, 0, 0); o.drawImage(c, 0, 0);
+        m[photoFilter] = out; return out;
+      }
     }
     m[photoFilter] = c; return c;
   }
@@ -825,7 +872,7 @@
       const r = { x: pad, y: top + i * (ch + gap), w: cw, h: ch, k };
       ctx.save(); F.back(ctx, i, r, S); ctx.restore();
       ctx.save(); ctx.beginPath(); F.shape(ctx, i, r.x, r.y, r.w, r.h); ctx.clip();
-      if (s) { ctx.translate(r.x, r.y); ctx.drawImage(filtered(withBg(s.photo, th)), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
+      if (s) { ctx.translate(r.x, r.y); ctx.drawImage(filtered(withBg(s.photo, th), s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
       ctx.save(); F.front(ctx, i, r, S); ctx.restore();
     });
@@ -852,7 +899,7 @@
       ctx.save();
       roundRect(ctx, pad, y, cw, ch, 24); ctx.clip();
       ctx.translate(pad, y);
-      if (s) { ctx.drawImage(filtered(withBg(s.photo, th)), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
+      if (s) { ctx.drawImage(filtered(withBg(s.photo, th), s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
     });
     // 아래 글씨
@@ -935,6 +982,7 @@
     }
     renderFinish();
     await preloadTheme(theme);
+    if (photoFilter === 'soft') await prepareFaces(shots);   // 뽀샤시는 얼굴 부분만
     stripCanvas = composeStrip();
     const d = sessionDate;
     const blob = await addPhotoInfo(await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92)), d, titleOf(theme));
