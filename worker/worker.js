@@ -181,9 +181,55 @@ async function handleTurn(request, env) {
   return json(request, { iceServers, ttl: TURN_TTL });
 }
 
+// ---------- 매주 TURN 사용량 보고 (ntfy 폰 알림) ----------
+// 비밀값: CF_ACCOUNT_ID (계정 ID), CF_API_TOKEN (Account Analytics 읽기 전용 토큰), NTFY_TOPIC (ntfy 구독 주소 이름)
+// 매주 월요일 아침 자동 (wrangler.toml의 crons). 지금 바로 시험: /report?t=<NTFY_TOPIC>
+const FREE_GB = 1000, PRICE_PER_GB = 0.05;
+async function turnBytes(env, from, to) {
+  const query = `query($a: String!, $f: Date!, $t: Date!) { viewer { accounts(filter: { accountTag: $a }) {
+    callsTurnUsageAdaptiveGroups(limit: 1, filter: { date_geq: $f, date_leq: $t }) { sum { egressBytes } } } } }`;
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+    method: 'POST', headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables: { a: env.CF_ACCOUNT_ID, f: from, t: to } }),
+  });
+  const d = await r.json();
+  if (d.errors && d.errors.length) throw new Error(d.errors[0].message);
+  const g = d.data.viewer.accounts[0].callsTurnUsageAdaptiveGroups[0];
+  return g ? g.sum.egressBytes : 0;
+}
+async function sendReport(env) {
+  const day = (dt) => dt.toISOString().slice(0, 10);
+  const now = new Date(), monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const weekAgo = new Date(now.getTime() - 7 * 864e5);
+  const gb = (b) => b / 1e9, fmt = (v) => (v < 10 ? v.toFixed(2) : v.toFixed(1));
+  let message, tags = 'bar_chart', priority = 3;
+  try {
+    const month = gb(await turnBytes(env, day(monthStart), day(now)));
+    const week = gb(await turnBytes(env, day(weekAgo), day(now)));
+    const pct = (month / FREE_GB) * 100, cost = Math.max(0, month - FREE_GB) * PRICE_PER_GB;
+    message = `이번 달 TURN 중계: ${fmt(month)}GB / 무료 ${FREE_GB}GB (${pct.toFixed(1)}%)\n지난 7일: ${fmt(week)}GB\n예상 요금: $${cost.toFixed(2)}`;
+    if (pct >= 80) { tags = 'warning'; priority = 4; message += '\n⚠️ 무료 한도의 80%를 넘었어요'; }
+  } catch (e) {
+    message = `사용량을 읽지 못했어요: ${String(e.message || e).slice(0, 160)}`; tags = 'x';
+  }
+  await fetch('https://ntfy.sh/', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic: env.NTFY_TOPIC, title: '포즈팝 주간 사용량', message, tags: [tags], priority }),
+  });
+  return message;
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    if (env.NTFY_TOPIC && env.CF_API_TOKEN && env.CF_ACCOUNT_ID) ctx.waitUntil(sendReport(env));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/report') {   // 지금 바로 보내 보기 (구독 주소 이름을 아는 사람만)
+      if (!env.NTFY_TOPIC || url.searchParams.get('t') !== env.NTFY_TOPIC) return new Response('no', { status: 403 });
+      if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID) return new Response('CF_API_TOKEN / CF_ACCOUNT_ID missing', { status: 503 });
+      return new Response('보냈어요:\n' + (await sendReport(env)), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
     if (url.pathname === '/turn') return handleTurn(request, env);
     const pm = url.pathname.match(/^\/print\/(check|product|stores|upload|order|status)$/);
     if (pm) return handlePrint(request, env, pm[1]);

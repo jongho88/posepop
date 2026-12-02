@@ -133,3 +133,16 @@ window.POSEPOP_CONFIG = {
 3. 브라우저에서 `https://<worker 주소>/turn` 을 열어 `iceServers`가 보이면 완료. 키가 없으면 앱은 직접 연결(STUN)만 씁니다.
 
 요금: 매달 1,000GB까지 무료, 그 뒤 GB당 $0.05 (Cloudflare 데이터 기준). 직접 연결이 될 때는 TURN을 거치지 않습니다.
+
+## 매주 TURN 사용량 폰 알림 (ntfy)
+
+1. 폰에 **ntfy** 앱을 깔고, 남이 짐작하기 어려운 이름(예: `posepop-ab12cd34`)을 **구독(Subscribe)** 합니다.
+2. Cloudflare 대시보드 → My Profile → API Tokens → Create Token → **Account Analytics: Read** 권한만 준 토큰을 만듭니다.
+3. ```
+   cd worker
+   npx wrangler secret put NTFY_TOPIC      # 1의 이름
+   npx wrangler secret put CF_API_TOKEN    # 2의 토큰
+   npx wrangler secret put CF_ACCOUNT_ID   # 대시보드 오른쪽의 Account ID
+   npx wrangler deploy
+   ```
+4. 시험: `https://<worker 주소>/report?t=<구독 이름>` 을 열면 바로 알림이 옵니다. 이후 매주 월요일 아침 자동.
