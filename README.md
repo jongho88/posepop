@@ -118,3 +118,18 @@ window.POSEPOP_CONFIG = {
 3. `config.js`의 `walgreens: false` 를 `true`로 바꾸면 버튼이 나타납니다.
 
 결제는 매장에서 찾을 때 합니다. 포즈팝은 카드 정보를 다루지 않습니다.
+
+## 멀리서 같이 찍기 — Cloudflare TURN 중계 설정
+
+셀룰러·회사 와이파이처럼 두 폰의 직접 연결이 막히는 곳에서도 연결되도록 Cloudflare TURN을 씁니다. 키는 중계 서버에만 둡니다.
+
+1. Cloudflare 대시보드 → **Realtime**(예전 이름 Calls) → **TURN Server** → **Create** 로 TURN 키를 만듭니다 → **Turn Token ID**와 **API Token**을 받습니다.
+2. ```
+   cd worker
+   npx wrangler secret put TURN_KEY_ID      # Turn Token ID
+   npx wrangler secret put TURN_KEY_TOKEN   # API Token
+   npx wrangler deploy
+   ```
+3. 브라우저에서 `https://<worker 주소>/turn` 을 열어 `iceServers`가 보이면 완료. 키가 없으면 앱은 직접 연결(STUN)만 씁니다.
+
+요금: 매달 1,000GB까지 무료, 그 뒤 GB당 $0.05 (Cloudflare 데이터 기준). 직접 연결이 될 때는 TURN을 거치지 않습니다.

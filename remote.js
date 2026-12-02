@@ -59,7 +59,7 @@ window.PosePopRemote = (app) => {
   }
   async function offerTo(id) {
     closePeer(id);
-    const pc = new RTCPeerConnection({ iceServers: app.ICE });
+    const pc = new RTCPeerConnection({ iceServers: await app.getIce() });
     S.peers.set(id, pc);
     S.stream.getTracks().forEach((tr) => {
       const sender = pc.addTrack(tr, S.stream);

@@ -73,7 +73,7 @@ const wagBase = (env) => (env.WAG_ENV === 'prod' ? 'https://services.walgreens.c
 function cors(request) {
   const o = request.headers.get('Origin') || '';
   const ok = PRINT_ORIGINS.includes(o) || o.endsWith('.posepop.pages.dev');
-  return { 'Access-Control-Allow-Origin': ok ? o : PRINT_ORIGINS[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type', Vary: 'Origin' };
+  return { 'Access-Control-Allow-Origin': ok ? o : PRINT_ORIGINS[0], 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type', Vary: 'Origin' };
 }
 const json = (request, obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...cors(request) } });
 async function wag(env, path, body) {
@@ -163,9 +163,28 @@ async function handlePrint(request, env, what) {
   return json(request, { err: 'not-found' }, 404);
 }
 
+// ---------- Cloudflare TURN 중계 접속 정보 (셀룰러 등에서 직접 연결이 막힐 때) ----------
+// 비밀값: npx wrangler secret put TURN_KEY_ID / npx wrangler secret put TURN_KEY_TOKEN
+const TURN_TTL = 6 * 3600;   // 접속 정보 유효 시간 (초)
+async function handleTurn(request, env) {
+  if (request.method === 'OPTIONS') return new Response(null, { headers: cors(request) });
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_TOKEN) return json(request, { err: 'not-configured' }, 503);
+  const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.TURN_KEY_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ttl: TURN_TTL }),
+  });
+  if (!r.ok) return json(request, { err: 'turn-failed', status: r.status }, 502);
+  const d = await r.json();
+  // 53번 포트 주소는 브라우저에서 자주 멈춰서 뺀다
+  const iceServers = (d.iceServers || []).map((s) => ({ ...s, urls: [].concat(s.urls).filter((u) => !/:53\b/.test(u)) })).filter((s) => s.urls.length);
+  return json(request, { iceServers, ttl: TURN_TTL });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/turn') return handleTurn(request, env);
     const pm = url.pathname.match(/^\/print\/(check|product|stores|upload|order|status)$/);
     if (pm) return handlePrint(request, env, pm[1]);
     const m = url.pathname.match(/^\/room\/([A-Z0-9]{4,12})$/);

@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.31.1';
+  const APP_VERSION = '2.32.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -18,7 +18,8 @@
   const METER_MAX = 34;          // 막대 끝 = 기준보다 34dB 큰 소리
   const SOUND_HOLD = 3;          // 약 0.1초 이상 이어져야 (딸깍 소리에 안 찍히게)
   const ARM_DELAY = 1200;                   // 소품이 나온 뒤 이 시간(ms)이 지나야 소리 감지
-  const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
+  // 연결 길잡이: STUN + (서버에 키가 있으면) Cloudflare TURN 중계 — ice.js
+  const ice = window.PosePopIce(CFG.signalUrl);
 
   // ---------- 저장된 설정 ----------
   const store = {
@@ -1256,7 +1257,7 @@
     openUrl: (u) => { if (window.__posepopOpenUrl) window.__posepopOpenUrl(u); else location.href = u; },
     kakaoSend: (o) => kakaoSend(o),
     abort: () => { abortShoot = true; },
-    ICE, THEMES, CUT_W, CUT_H, FONT, INK, video, preview,
+    getIce: () => ice.get(), THEMES, CUT_W, CUT_H, FONT, INK, video, preview,
     get screen() { return screen; }, get theme() { return theme; }, get shots() { return shots; },
     get shooting() { return shooting; }, get stream() { return stream; }, get facing() { return facing; },
     get stripSaved() { return stripSaved; },

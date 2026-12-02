@@ -140,10 +140,11 @@ window.PosePopDuo = (app) => {
       } else if (m.type === 'hello' && S.role === 'host') makePeer(m.from, true);
       else if (m.type === 'leave' && m.id === S.peerId) { end(true); toast(t('duoSolo')); }
       else if (m.type === 'offer' && S.role === 'guest') {
+        if (S.peerId !== m.from) { S.peerId = m.from; S.iceQ = []; }   // 기다리는 동안 오는 연결 후보 모으기
         await app.waitCamera();   // 내 카메라가 켜진 뒤에 답하기
         await openMic();
-        makePeer(m.from, false);
-        const pc = S.pc;
+        await makePeer(m.from, false);
+        const pc = S.pc; if (!pc) return;
         await pc.setRemoteDescription(m.sdp);
         addTracks();
         await pc.setLocalDescription(await pc.createAnswer());
@@ -151,8 +152,8 @@ window.PosePopDuo = (app) => {
         flushIce();
       } else if (m.type === 'answer' && S.role === 'host' && S.pc && m.from === S.peerId) {
         await S.pc.setRemoteDescription(m.sdp).catch(console.warn); flushIce();
-      } else if (m.type === 'ice' && S.pc && m.from === S.peerId && m.candidate) {
-        if (S.pc.remoteDescription) S.pc.addIceCandidate(m.candidate).catch(() => {}); else S.iceQ.push(m.candidate);
+      } else if (m.type === 'ice' && m.from === S.peerId && m.candidate) {   // 연결 준비 중이면 모아 뒀다가
+        if (S.pc && S.pc.remoteDescription) S.pc.addIceCandidate(m.candidate).catch(() => {}); else S.iceQ.push(m.candidate);
       }
     };
     ws.onclose = () => { if (S.ws === ws && on()) S.retry = setTimeout(connect, 2500); };
@@ -176,10 +177,14 @@ window.PosePopDuo = (app) => {
     send({ t: 'facing', facing: app.facing });
   }
   async function makePeer(id, offer) {
+    const keepQ = S.peerId === id ? S.iceQ : [];   // 같은 친구면 먼저 온 연결 후보는 살려 두기
     closePeer(); clearTimeout(S.noHost);
-    S.peerId = id; S.iceQ = [];
-    const pc = new RTCPeerConnection({ iceServers: app.ICE });
-    S.pc = pc; setPhase('connecting');
+    S.peerId = id; S.iceQ = keepQ;
+    setPhase('connecting');
+    const iceServers = await app.getIce();
+    if (S.peerId !== id) return;   // 기다리는 사이 다른 연결이 시작됨
+    const pc = new RTCPeerConnection({ iceServers });
+    S.pc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) signal({ type: 'ice', to: id, candidate: e.candidate }); };
     pc.ontrack = (e) => {
       if (e.track.kind === 'audio') {   // 친구 목소리
