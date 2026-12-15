@@ -152,7 +152,7 @@ window.PosePopCostume = function (app) {
     $('#csDone').hidden = true; $('#csEdit').hidden = true; $('#csLive').hidden = false;
     $('#csTitle').textContent = S.C.name[app.lang()];
     renderSlots(); setMission(); setButtons();
-    app.ensureFace();
+    app.faces.load();
     cancelAnimationFrame(S.raf); S.raf = requestAnimationFrame(tick);
   }
   function leave() { cancelAnimationFrame(S.raf); S.raf = 0; S.busy = false; }
@@ -189,14 +189,13 @@ window.PosePopCostume = function (app) {
     let box = null;
     if (now - S.lastDet > 70) {
       S.lastDet = now;
-      const res = window.__posepopFakeCostumeFace ? { detections: [{ boundingBox: window.__posepopFakeCostumeFace }] } : app.detect(v);   // 테스트용 가짜 얼굴
-      let best = null;
-      for (const d of (res && res.detections) || []) { const b = d.boundingBox; if (b && (!best || b.width > best.width)) best = b; }
+      let best = null;   // 가장 큰 얼굴 (face.js · 픽셀 상자)
+      for (const b of app.faces.detect(v) || []) if (!best || b.w > best.w) best = b;
       if (best) { S.det = best; S.faceSeen = now; }
     }
     if (S.det) box = S.det;   // 잠깐 놓쳐도 마지막 얼굴 자리를 그대로 (가운데로 튀지 않게)
     let cx, cy, s;
-    if (box) { s = (h.w * C.fit) / box.width; cx = box.originX + box.width / 2; cy = box.originY + box.height / 2; }
+    if (box) { s = (h.w * C.fit) / box.w; cx = box.x + box.w / 2; cy = box.y + box.h / 2; }
     else { s = (h.h * 2.6) / vh; cx = vw / 2; cy = vh * 0.45; }   // 얼굴을 못 찾으면 화면 가운데를
     // 카메라 화면이 얼굴 자리보다 작으면 키운다 (빈칸이 생기지 않게)
     const pad = 6;
@@ -230,7 +229,7 @@ window.PosePopCostume = function (app) {
       lctx.restore();
     }
     if (S.flash > 0) { lctx.fillStyle = `rgba(255,255,255,${S.flash})`; lctx.fillRect(0, 0, live.width, live.height); S.flash = Math.max(0, S.flash - 0.08); }
-    $('#csHint').hidden = !!(S.xf && S.xf.found) || app.faceFailed();
+    $('#csHint').hidden = !!(S.xf && S.xf.found) || app.faces.state === 'failed';
   }
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));

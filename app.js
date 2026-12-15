@@ -42,7 +42,6 @@
   let theme = THEMES[0];
   let costume = null;   // 캐릭터 (costume.js) — 아래에서 만든다
   let screen = 'home';
-  let stream = null;
   let shots = [null, null, null, null];     // { photo: canvas, props: [...] }
   let sessionDate = new Date();
   let photoFilter = store.get('filter', 'none');
@@ -53,8 +52,8 @@
   let pendingIndices = [0, 1, 2, 3];        // 다음 '시작'에 찍을 컷
   let curCut = 0;
   const overlay = { count: null, shout: 0, flash: 0 };
-  let level = 0, ambientDb = -60, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
-  let wakeLock = null, camIdleTimer = null;
+  let level = 0, ambientDb = -60, audioCtx = null, analyser = null, audioBuf = null;
+  let camIdleTimer = null;
   let stripCanvas = null, stripPhoto = null;   // stripPhoto: 저장할 네컷 사진 (export.js)
   // 화면 표: 새 화면은 index.html의 <section id>와 여기 한 줄 (nav.js)
   const nav = window.PosePopNav({
@@ -369,39 +368,21 @@
   }
 
   // ---------- 2. 카메라 ----------
-  async function startCamera() {
-    if (stream) {
-      // 켜둔 카메라가 살아 있으면 다시 재생만, 멈췄거나 끊겼으면 새로 연결
-      const tr = stream.getVideoTracks()[0];
-      if (tr && tr.readyState === 'live' && !tr.muted) { video.play().catch(() => {}); return; }
-      stopCamera();
-    }
-    const wantAudio = soundMode !== 'off';
-    const vid = { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } };
-    micOK = false;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: vid, audio: wantAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false });
-      micOK = wantAudio;
-    } catch (e) {
-      if (wantAudio) {
-        try { stream = await navigator.mediaDevices.getUserMedia({ video: vid, audio: false }); toast(t('micDenied')); }
-        catch (e2) { toast(t('camError')); console.error(e2); return; }
-      } else { toast(t('camError')); console.error(e); return; }
-    }
-    if (!camScreen() && !remote.active && !duo.on) { stopCamera(); return; }
-    video.srcObject = stream;
-    try { await video.play(); } catch { /* 자동재생은 muted라 대부분 통과 */ }
-    setupAudio();
-    duo.swapTrack();
-  }
-  function stopCamera() {
-    if (stream) stream.getTracks().forEach((tr) => tr.stop());
-    stream = null; video.srcObject = null; analyser = null; micOK = false;
-  }
+  // 카메라 (camera.js): 켜기 · 끄기 · 마이크 · 멈춤 감시 · 화면 꺼짐 방지
+  const cam = window.PosePopCamera({
+    video, toast, t,
+    facing: () => facing, wantMic: () => soundMode !== 'off',
+    keep: () => camScreen() || remote.active || duo.on,
+    watching: () => camScreen(),
+    onLive: () => { setupAudio(); duo.swapTrack(); },
+    onStop: () => { analyser = null; },
+  });
+  const startCamera = () => cam.start(), stopCamera = () => cam.stop();
 
   function setupAudio() {
     analyser = null;
-    if (!micOK || !stream || !stream.getAudioTracks().length) return;
+    const stream = cam.stream;
+    if (!cam.mic || !stream || !stream.getAudioTracks().length) return;
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       const src = audioCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
@@ -469,54 +450,31 @@
     'tiara', 'partyBlower', 'birthdaySash', 'foxEars', 'pigNose', 'catWhiskers', 'pixelShades', 'buckTeeth', 'unicornHorn', 'dizzyStars', 'flowerCrown', 'crossNecklace', 'cheekHearts']);
   // 테마 소품 위치를 정할 때 기준으로 삼은 얼굴 (카드 그림 속 얼굴): 얼굴 상자 가운데와 너비, 컷 비율 기준
   const REF_FACE = { x: 0.5, y: 0.5, w: 0.22 };
-  const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
-  const FACE_LIBS = ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1', 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'];
-  const face = { det: null, state: 'idle', list: [], lastSeen: 0, lastRun: 0 };
-  async function loadFaceDetector() {
-    if (face.state !== 'idle') return;
-    face.state = 'loading';
-    for (const base of FACE_LIBS) {
-      try {
-        const v = await import(base + '/vision_bundle.mjs');
-        const files = await v.FilesetResolver.forVisionTasks(base + '/wasm');
-        const opts = (delegate) => ({ baseOptions: { modelAssetPath: FACE_MODEL, delegate }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 });
-        try { face.det = await v.FaceDetector.createFromOptions(files, opts('GPU')); }
-        catch { face.det = await v.FaceDetector.createFromOptions(files, opts('CPU')); }
-        face.state = 'ready';
-        return;
-      } catch (e) { console.warn('face tracking', base, e); }
-    }
-    face.state = 'failed';
-    if (screen === 'camera') toast(t('faceFail'));
-  }
-  // 얼굴 찾기 시간표는 늘 앞으로만 (실시간 화면과 사진 찾기가 같은 도구를 같이 씀)
-  function faceTs(now) { face.ts = Math.max(now, (face.ts || 0) + 1); return face.ts; }
+  const face = { list: [], lastSeen: 0, lastRun: 0 };   // 실시간 화면에서 찾은 얼굴 (컷 비율 기준)
+  const faces = window.PosePopFace({ onFail: () => { if (screen === 'camera') toast(t('faceFail')); } });   // 얼굴 찾기 도구 (face.js)
+  const loadFaceDetector = () => faces.load();
   function faceActive() { return faceMode === 'on' && !theme.plain && face.list.length > 0; }
   function updateFaces(now) {
-    if (window.__posepopFakeFaces) { face.list = window.__posepopFakeFaces; return; }   // 테스트용
-    if (faceMode !== 'on' || theme.plain || face.state !== 'ready' || !video.videoWidth) { face.list = []; return; }
+    if (faceMode !== 'on' || theme.plain || faces.state !== 'ready' || !video.videoWidth) { face.list = []; return; }
     if (now - face.lastRun < 66) return;
     face.lastRun = now;
-    let res;
-    try { res = face.det.detectForVideo(video, faceTs(now)); } catch { return; }
+    const boxes = faces.detect(video); if (!boxes) return;
     const vw = video.videoWidth, vh = video.videoHeight;
     const [sx, sy, sw, sh] = coverRect(vw, vh, CUT_W / CUT_H);
     const mirror = facing === 'user';
     const toCut = (px, py) => { let x = (px - sx) / sw; const y = (py - sy) / sh; if (mirror) x = 1 - x; return { x, y }; };
     const found = [];
-    for (const d of (res && res.detections) || []) {
-      const b = d.boundingBox; if (!b) continue;
-      const c = toCut(b.originX + b.width / 2, b.originY + b.height / 2);
+    for (const b of boxes) {
+      const c = toCut(b.x + b.w / 2, b.y + b.h / 2);
       if (c.x < -0.05 || c.x > 1.05 || c.y < -0.05 || c.y > 1.05) continue;
       let roll = 0;
-      const k = d.keypoints;
-      if (k && k.length >= 2) {   // 두 눈을 이은 선의 기울기 = 고개 기울기
-        const e1 = toCut(k[0].x * vw, k[0].y * vh), e2 = toCut(k[1].x * vw, k[1].y * vh);
+      if (b.eyes) {   // 두 눈을 이은 선의 기울기 = 고개 기울기
+        const e1 = toCut(...b.eyes[0]), e2 = toCut(...b.eyes[1]);
         const L = e1.x < e2.x ? e1 : e2, R = e1.x < e2.x ? e2 : e1;
         roll = Math.atan2((R.y - L.y) * CUT_H, (R.x - L.x) * CUT_W) * 180 / Math.PI;
         if (Math.abs(roll) > 40) roll = 0;
       }
-      found.push({ x: c.x, y: c.y, w: b.width / sw, roll });
+      found.push({ x: c.x, y: c.y, w: b.w / sw, roll });
     }
     found.sort((p, q) => q.w - p.w); found.length = Math.min(found.length, 4);   // 큰 얼굴 4명까지
     found.sort((p, q) => p.x - q.x);
@@ -565,8 +523,8 @@
       ctx.setLineDash([10, 8]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke(); ctx.restore();
     }
     // 얼굴 따라가기 상태
-    if (!duo.on && faceMode === 'on' && !theme.plain && (face.state === 'loading' || face.list.length)) {
-      const label = face.state === 'loading' ? t('faceLoading') : t('faceCount', face.list.length);
+    if (!duo.on && faceMode === 'on' && !theme.plain && (faces.state === 'loading' || face.list.length)) {
+      const label = faces.state === 'loading' ? t('faceLoading') : t('faceCount', face.list.length);
       ctx.save(); ctx.font = `400 20px ${FONT}`; const lw = ctx.measureText(label).width;
       ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(ctx, W - lw - 46, 14, lw + 32, 40, 20); ctx.fill();
       ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, W - lw / 2 - 30, 35); ctx.restore();
@@ -593,27 +551,15 @@
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  // 화면이 멈춘 채로 찍히지 않게: 카메라 영상이 2초 넘게 안 움직이면 다시 연결
-  const freeze = { t: 0, at: 0, restarting: false };
-  function watchFreeze(now) {
-    if (!camScreen() || !stream || !video.videoWidth || freeze.restarting) { freeze.at = now; return; }
-    if (video.paused) video.play().catch(() => {});
-    if (video.currentTime !== freeze.t) { freeze.t = video.currentTime; freeze.at = now; return; }
-    if (now - freeze.at > 2000) {
-      freeze.restarting = true; freeze.at = now;
-      stopCamera();
-      startCamera().finally(() => { freeze.restarting = false; freeze.at = performance.now(); });
-    }
-  }
   function loop() {
     requestAnimationFrame(loop);
-    watchFreeze(performance.now());
+    cam.watch(performance.now());
     readLevel();
     if (screen === 'camera' || remote.active) updateFaces(performance.now());
     if (screen === 'camera' || remote.active || duo.on) renderPreview();
     if (screen === 'camera') {
       const th = SOUND_MARGIN[soundMode] || METER_MAX;
-      const on = micOK && soundMode !== 'off';
+      const on = cam.mic && soundMode !== 'off';
       $('#meterWrap').style.opacity = on ? 1 : 0.35;
       $('#meterBar').style.width = on ? Math.min(100, level / METER_MAX * 100) + '%' : '0%';
       $('#meterBar').style.background = on && level > th ? '#f4877f' : '#8fd3a8';
@@ -664,7 +610,7 @@
         const el = (now - start) / 1000;
         overlay.count = Math.max(1, Math.ceil(timerSec - el));
         const th = duo.linked ? 0 : SOUND_MARGIN[soundMode];   // 같이 찍을 때는 말소리에 찍히지 않게
-        held = micOK && th && now > armedAt && level > th ? held + 1 : 0;
+        held = cam.mic && th && now > armedAt && level > th ? held + 1 : 0;
         if (held >= SOUND_HOLD) {
           overlay.count = null; overlay.shout = now + 700; return resolve('sound');
         }
@@ -755,15 +701,8 @@
   async function prepareFaces(list) {
     const need = list.filter((s) => s && s.photo && !photoFaces.has(s.photo));
     if (!need.length) return;
-    if (face.state === 'idle') await loadFaceDetector();
-    for (let k = 0; k < 20 && face.state === 'loading'; k++) await sleep(150);
-    for (const s of need) {
-      if (window.__posepopFakePhotoFaces) { photoFaces.set(s.photo, window.__posepopFakePhotoFaces); continue; }   // 테스트용
-      if (face.state !== 'ready') { photoFaces.set(s.photo, []); continue; }
-      let res; try { res = face.det.detectForVideo(s.photo, faceTs(performance.now())); } catch { res = null; }
-      photoFaces.set(s.photo, ((res && res.detections) || []).map((d) => d.boundingBox).filter(Boolean)
-        .map((b) => ({ x: b.originX, y: b.originY, w: b.width, h: b.height })));
-    }
+    await faces.ready();
+    for (const s of need) photoFaces.set(s.photo, (faces.detect(s.photo) || []).map(({ x, y, w, h }) => ({ x, y, w, h })));
   }
   // 얼굴 둘레만 부드럽게 보이는 타원 모양 (가장자리는 서서히 흐려짐)
   function faceMask(W, H, faces) {
@@ -828,7 +767,7 @@
     m[photoFilter] = c; return c;
   }
   // ---------- 배경 지우기 (segment.js가 사람 영역을 찾고, 여기서 테마 배경과 합친다) ----------
-  const seg = window.PosePopSeg(FACE_LIBS);
+  const seg = window.PosePopSeg(window.PosePopFace.LIBS);
   const bgCache = new WeakMap();       // 사진 → { 배경색: 합친 캔버스 }
   function cutBgColor(th) {
     if (th.frame || th.plain) { const c = frameHex(th); return c; }
@@ -1230,7 +1169,7 @@
     const base = CFG.signalUrl.replace(/\/$/, '').replace(/^http/, 'ws');
     return new WebSocket(`${base}/room/${room}?role=${role}`);
   }
-  async function waitCamera() { for (let k = 0; k < 50 && !(stream && stream.getVideoTracks()[0]); k++) await sleep(100); }
+  const waitCamera = () => cam.ready();
   // 방장 꾸미기(필터·문구·프레임 색·배경·소품 위치)를 친구 폰에 그대로
   async function applyLook(m) {
     photoFilter = m.filter || 'none'; customTitle = m.caption || '';
@@ -1254,7 +1193,7 @@
     abort: () => { abortShoot = true; },
     getIce: () => ice.get(), THEMES, CUT_W, CUT_H, FONT, INK, video, preview,
     get screen() { return screen; }, get theme() { return theme; }, get shots() { return shots; },
-    get shooting() { return shooting; }, get stream() { return stream; }, get facing() { return facing; },
+    get shooting() { return shooting; }, get stream() { return cam.stream; }, get facing() { return facing; },
     get stripSaved() { return !!(stripPhoto && stripPhoto.saved); },
     get pendingIndices() { return pendingIndices; }, set pendingIndices(v) { pendingIndices = v; },
   };
@@ -1266,9 +1205,7 @@
     version: APP_VERSION, video,
     lang: () => lang, screen: () => screen,
     mirror: () => facing === 'user',
-    ensureFace: () => loadFaceDetector(),
-    faceFailed: () => face.state === 'failed',
-    detect: (src) => { if (face.state !== 'ready') return null; try { return face.det.detectForVideo(src, faceTs(performance.now())); } catch { return null; } },
+    faces,
     sampleFace: () => CHAR_IMG.joy,
     shutter: () => shutterSound(),
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
@@ -1489,17 +1426,13 @@
     const el = $('#toast'); el.textContent = msg; el.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 3600);
   }
-  async function requestWakeLock() {
-    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch { /* 지원 안 함 */ }
-  }
-  function releaseWakeLock() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && camScreen()) { requestWakeLock(); video.play().catch(() => {}); } });
+  const requestWakeLock = () => cam.wake(true), releaseWakeLock = () => cam.wake(false);
 
   // ---------- 버튼 ----------
   $('#btnLang').onclick = () => { lang = lang === 'ko' ? 'en' : 'ko'; store.set('lang', lang); applyText(); renderSlots(); };
   $('#btnStart').onclick = () => {
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    if (!audioCtx && micOK) setupAudio();
+    if (!audioCtx && cam.mic) setupAudio();
     if (shooting) { abortShoot = true; duo.stopPressed(); return; }
     duo.beforeStart(runSession);
   };
@@ -1554,7 +1487,7 @@
 
   // 오디오는 사용자 터치 후에만 켜지는 브라우저가 많아서 첫 터치에 깨운다
   document.addEventListener('pointerdown', () => {
-    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (micOK) setupAudio(); } catch { /* 무시 */ } }
+    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (cam.mic) setupAudio(); } catch { /* 무시 */ } }
     else if (audioCtx.state === 'suspended') audioCtx.resume();
     duo.resumeAudio();
   }, { capture: true });
