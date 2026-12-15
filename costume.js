@@ -234,20 +234,25 @@ window.PosePopCostume = function (app) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   async function shoot() {
     if (S.busy) return;
+    if (S.i >= 4) { S.i = Math.max(0, S.shots.findIndex((x) => !x)); }   // 다 못 찍었는데 끝난 상태면 빈 칸부터
     S.busy = true; setButtons();
-    await S.ready;
-    while (S.i < 4 && S.busy) {
-      setMission(); renderSlots();
-      for (let n = 3; n >= 1 && S.busy; n--) { S.count = n;  await wait(800); }
-      S.count = null;
-      if (!S.busy) break;
-      await capture(S.i);
-      S.flash = 1; app.shutter();
-      S.i++;
-      renderSlots();
-      if (S.i < 4) { setMission(); await wait(900); }
-    }
-    S.busy = false; setButtons();
+    try {
+      await S.ready;
+      while (S.i < 4 && S.busy) {
+        setMission(); renderSlots();
+        for (let n = 3; n >= 1 && S.busy; n--) { S.count = n; await wait(800); }
+        S.count = null;
+        if (!S.busy) break;
+        await capture(S.i);
+        S.flash = 1; app.shutter();
+        S.i++;
+        renderSlots();
+        if (S.i < 4) { setMission(); await wait(900); }
+      }
+    } catch (e) {   // 문제가 생겨도 버튼이 멈춘 채로 남지 않게, 무슨 일인지 알려 준다
+      console.error('costume shoot', e);
+      app.toast((app.lang() === 'ko' ? '찍다가 문제가 생겼어요: ' : 'Something went wrong: ') + ((e && e.message) || e));
+    } finally { S.busy = false; S.count = null; setButtons(); }
     if (S.shots.every(Boolean)) {
       if (S.bg) { const seg = segOf(); if (seg.state !== 'ready') { app.toast(tx('bgWork')); try { await seg.load(); } catch {} } for (let i = 0; i < 4; i++) await renderShot(i); }
       finish();

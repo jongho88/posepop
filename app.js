@@ -1402,6 +1402,7 @@
   requestAnimationFrame(() => { placeTrack(); fitHeight(); });
   window.addEventListener('resize', () => { fitFrameNames(); placeTrack(); fitHeight(); });
   const hs = { on: false, x0: 0, y0: 0, t0: 0, dx: 0, decided: false };
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;   // 홈 화면 앱으로 열었나
   document.addEventListener('touchstart', (e) => {
     if (screen !== 'home' || e.touches.length !== 1 || $('#remoteDlg').open) return;
     if (e.target.closest('.top, .lang')) return;
