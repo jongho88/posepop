@@ -56,6 +56,27 @@
   let level = 0, ambientDb = -60, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
   let wakeLock = null, camIdleTimer = null;
   let stripCanvas = null, stripPhoto = null;   // stripPhoto: 저장할 네컷 사진 (export.js)
+  // 화면 표: 새 화면은 index.html의 <section id>와 여기 한 줄 (nav.js)
+  const nav = window.PosePopNav({
+    onShow: (name) => afterShow(name),
+    guard: () => {   // 같이 찍는 친구 폰: 방장이 진행하니 제자리에
+      if (duo.isGuest && screen !== 'combine') { toast(t('hostLeads')); return true; }
+      return false;
+    },
+    screens: {
+      home: {},
+      camera: { camera: true, swipe: true, hold: () => shooting, ask: () => needLeaveAsk(), askLeave: () => askLeave(), back: leaveToHome },
+      result: { swipe: true, hold: () => shooting, ask: () => needLeaveAsk(), askLeave: () => askLeave(), back: leaveToHome },
+      edit: { swipe: true, back: async () => { await buildResult(); return 'result'; } },
+      combine: { swipe: true, back: (target) => (target === 'result' && shots.every(Boolean) ? 'result' : 'home') },
+      costume: {
+        camera: true, swipe: () => !costume.busy(),
+        ask: () => costume.unsaved(),
+        askLeave: () => { costume.stop(); askLeave(costume.done(), () => costume.save()); },
+        back: () => { costume.stop(); return 'home'; },
+      },
+    },
+  });
   const exporter = window.PosePopExport({ t: (k) => t(k), toast: (m) => toast(m), version: APP_VERSION });   // 사진 만들기 · 저장 (네컷 · 4×6 · 캐릭터)
   let stripDeco = [];   // 꾸미기: 네컷 위에 붙인 스티커 · 펜 · 글씨 (deco.js)
 
@@ -150,24 +171,24 @@
     ctx.beginPath(); ctx.arc(W * .5, H * .53, W * .03, .2, Math.PI - .2); ctx.stroke();
   }
 
-  // ---------- 화면 전환 ----------
-  function show(name) {
+  // ---------- 화면 전환 (nav.js: 화면 표 · 뒤로 가기 · 밀어서 뒤로) ----------
+  const show = (name) => nav.show(name);   // 뒤로 가기 기록 없이 화면만 바꾸기
+  // 화면이 바뀐 뒤 앱이 할 일
+  function afterShow(name) {
     screen = name;
     remote.sendState();
     duo.afterShow(name);
     if (name === 'home') requestAnimationFrame(() => { fitFrameNames(); placeTrack(); fitHeight(); });
-    for (const s of ['home', 'camera', 'result', 'edit', 'combine', 'costume']) $('#' + s).hidden = s !== name;
-    window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
     // 카메라는 화면을 떠나도 1분 동안 켜둔다. 다시 들어올 때 아이폰이 권한을 또 묻지 않게.
     clearTimeout(camIdleTimer);
     if (name === 'camera') { startCamera(); requestWakeLock(); preloadSegmenter(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); }
-    else if (name === 'costume') { startCamera(); requestWakeLock(); loadFaceDetector(); }
+    else if (nav.usesCamera(name)) { startCamera(); requestWakeLock(); loadFaceDetector(); }
     else if (!remote.active && !duo.on) { releaseWakeLock(); camIdleTimer = setTimeout(() => { if (!camScreen() && !remote.active && !duo.on) stopCamera(); }, 60000); }
     if (name !== 'costume' && costume) costume.leave();
   }
 
-  const camScreen = () => screen === 'camera' || screen === 'costume';   // 카메라를 쓰는 화면
+  const camScreen = () => nav.usesCamera(screen);   // 카메라를 쓰는 화면 (화면 표의 camera)
 
   // ---------- 문구 적용 ----------
   function applyText() {
@@ -242,7 +263,7 @@
       const name = document.createElement('div'); name.className = 'name'; name.textContent = costume.name(C) + ' ';
       const sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = `(${costume.sub()})`; name.append(sub);
       card.append(cv, name);
-      card.onclick = () => { history.pushState({ s: 'costume' }, ''); show('costume'); costume.open(C.id); };
+      card.onclick = () => { nav.go('costume'); costume.open(C.id); };
       $('#themesTrack > .themes[data-tab="chars"]').append(card);
       charReady.then(() => costume.drawThumb(cv, C));
     }
@@ -312,9 +333,7 @@
     renderSegs();
     updateStartButton();
     duo.themeChosen();
-    if (fromHost && history.state && history.state.s !== 'home') history.replaceState({ s: 'camera' }, '');   // 친구 폰: 방장이 바꾼 테마는 뒤로 가기 기록을 쌓지 않게
-    else history.pushState({ s: 'camera' }, '');
-    show('camera');
+    nav.go('camera', { replace: fromHost && history.state && history.state.s !== 'home' });   // 친구 폰: 방장이 바꾼 테마는 뒤로 가기 기록을 쌓지 않게
   }
 
   // 프레임 색 고르기 (프레임만 테마)
@@ -696,7 +715,7 @@
     pendingIndices = missing.length ? missing : [0, 1, 2, 3];
     updateStartButton(); renderSlots();
     if (!abortShoot && !missing.length) { scatterDecor(); duo.sessionDone();   // 다음에 다시 찍을 때는 새 자리에
-      await buildResult(); history.replaceState({ s: 'result' }, ''); show('result'); }
+      await buildResult(); nav.go('result', { replace: true }); }
   }
 
   // ---------- 3. 결과 ----------
@@ -970,7 +989,7 @@
       const menu = document.createElement('div'); menu.className = 'cut-menu';
       const r = document.createElement('button'); r.type = 'button'; r.innerHTML = ICON_RETAKE;
       r.setAttribute('aria-label', t('retake')); r.title = t('retake');
-      r.onclick = (e) => { e.stopPropagation(); pendingIndices = [i]; updateStartButton(); renderSlots(); history.replaceState({ s: 'camera' }, ''); show('camera'); };
+      r.onclick = (e) => { e.stopPropagation(); pendingIndices = [i]; updateStartButton(); renderSlots(); nav.go('camera', { replace: true }); };
       menu.append(r);
       if (!theme.plain) {
         const ad = document.createElement('button'); ad.type = 'button'; ad.innerHTML = ICON_ADJUST;
@@ -1001,8 +1020,7 @@
   function openCombine(mode) {
     const cur = stripCanvas && shots.every(Boolean) ? stripCanvas : null;
     combine.imgs = [mode !== 'none' ? cur : null, mode === 'both' ? cur : null];
-    history.pushState({ s: 'combine' }, '');
-    show('combine');
+    nav.go('combine');
     if (window.__prepKakao) window.__prepKakao();   // 카톡 공유 도구 미리 불러두기
     drawCombine();
   }
@@ -1119,7 +1137,7 @@
   // ---------- 4. 소품 조정 ----------
   const edit = { i: 0, sel: 0, pointers: new Map(), start: null };
   const ecv = $('#editCanvas'), ectx = ecv.getContext('2d');
-  function openEdit(i) { edit.i = i; edit.sel = 0; history.pushState({ s: 'edit' }, ''); show('edit'); renderEdit(); }
+  function openEdit(i) { edit.i = i; edit.sel = 0; nav.go('edit'); renderEdit(); }
   function renderEdit() {
     const s = shots[edit.i]; if (!s) return;
     ectx.drawImage(s.photo, 0, 0);
@@ -1194,7 +1212,7 @@
     }
     renderEdit();
   }));
-  $('#btnEditDone').onclick = () => history.back();
+  $('#btnEditDone').onclick = () => nav.back();
 
   // 앱 안에서 띄우는 확인 창 (아이폰 기본 알림창 대신). 버튼 두 개: stay(왼쪽) / go(오른쪽)
   function ask({ title, body = '', stay, go, onStay, onGo }) {
@@ -1246,7 +1264,7 @@
   }
   // 두 모듈이 앱 본체에서 쓰는 것 (여기 적힌 것만 주고받는다)
   const app = {
-    t, toast, show, sleep, ask, chooseTheme, runSession, buildResult, renderSlots, updateStartButton, shareFile,
+    t, toast, show, nav, sleep, ask, chooseTheme, runSession, buildResult, renderSlots, updateStartButton, shareFile,
     drawProps, drawVideo, coverRect, roundRect, drawQR, randomCode, openSignal, waitCamera, applyLook,
     openConnect: () => openConnect(), updateConnectButton: () => updateConnectButton(),
     signalReady: () => !!CFG.signalUrl,
@@ -1263,7 +1281,7 @@
   };
   const remote = window.PosePopRemote(app);
   const duo = window.PosePopDuo(app);
-  const deco = window.PosePopDeco({ lang: () => lang });
+  const deco = window.PosePopDeco({ lang: () => lang, ask: (o) => ask(o), nav });
   // 캐릭터 (costume.js): 얼굴은 카메라, 몸은 캐릭터 그림
   costume = window.PosePopCostume({
     version: APP_VERSION, video,
@@ -1275,7 +1293,7 @@
     sampleFace: () => CHAR_IMG.joy,
     shutter: () => shutterSound(),
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
-    seg, store, toast, deco, exporter,
+    seg, store, toast, deco, exporter, nav,
   });
   // 촬영 화면 연결 버튼 이름: 지금 상태를 보여준다
   function updateConnectButton() {
@@ -1340,88 +1358,20 @@
     if (can) openOutside();
   }
 
-  // ---------- 뒤로 가기 (뒤로 버튼 · 사파리 뒤로 · 스와이프 모두 여기로) ----------
-  let skipConfirm = false;
+  // ---------- 나가기 확인 (화면 표의 ask · askLeave) ----------
   function needLeaveAsk() {
-    return !skipConfirm && shots.some(Boolean) && !(screen === 'result' && stripPhoto && stripPhoto.saved);
+    return shots.some(Boolean) && !(screen === 'result' && stripPhoto && stripPhoto.saved);
   }
-  function askLeave() {
-    const unsaved = screen === 'result';
+  // unsaved: 다 찍었는데 저장 안 함 → '저장하고 나가기'를 권함 / 아니면 '찍던 것이 사라져요'
+  function askLeave(unsaved = screen === 'result', save = shareFile) {
     ask({
       title: t(unsaved ? 'unsavedTitle' : 'leaveTitle'), body: t(unsaved ? 'unsavedBody' : 'leaveBody'),
       stay: t(unsaved ? 'unsavedSave' : 'leaveStay'), go: t(unsaved ? 'unsavedGo' : 'leaveGo'),
-      onStay: () => { if (unsaved) shareFile(); },
-      onGo: () => { skipConfirm = true; history.back(); },
+      onStay: () => { if (unsaved) save(); },
+      onGo: () => nav.leave(),
     });
   }
-  window.addEventListener('popstate', async (e) => {
-    const target = (e.state && e.state.s) || 'home';
-    if (deco.isOpen()) { deco.close(true); return; }   // 꾸미기: 닫으면서 꾸민 것 저장
-    if (duo.isGuest && screen !== 'combine') {   // 같이 찍는 친구: 방장이 진행하니 제자리에
-      history.pushState({ s: screen }, ''); toast(t('hostLeads')); return;
-    }
-    if (screen === 'edit') { await buildResult(); show('result'); return; }
-    if (screen === 'costume') {   // 캐릭터: 편집 중이면 편집만 닫고, 아니면 멈추고 첫 화면으로
-      if (costume.editing()) { history.pushState({ s: 'costume' }, ''); costume.closeEdit(); return; }
-      costume.stop(); show('home'); return;
-    }
-    if (screen === 'combine') { show(target === 'result' && shots.every(Boolean) ? 'result' : 'home'); return; }
-    if (target === 'home' && screen !== 'home') {
-      if (shooting) { history.pushState({ s: screen }, ''); return; }
-      if (needLeaveAsk()) {
-        history.pushState({ s: screen }, '');   // 일단 제자리에 두고, 앱 안의 확인 창으로 묻기
-        askLeave();
-        return;
-      }
-      skipConfirm = false;
-      shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3]; stripDeco = [];
-      show('home');
-    }
-  });
-
-  // 오른쪽으로 밀어서 뒤로 가기 (촬영 화면 → 테마, 소품 조정 → 결과)
-  const swipe = { on: false, x0: 0, y0: 0, t0: 0, dx: 0, el: null, decided: false };
-  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  document.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || shooting || $('#remoteDlg').open) return;
-    if (screen !== 'camera' && screen !== 'edit' && screen !== 'combine' && screen !== 'result' && screen !== 'costume') return;
-    if (e.target.closest('#editCanvas, select, .colors')) return;
-    const x = e.touches[0].clientX;
-    if (!standalone && x < 24) return;   // 사파리 자체 뒤로 스와이프와 겹치지 않게
-    Object.assign(swipe, { on: true, x0: x, y0: e.touches[0].clientY, t0: performance.now(), dx: 0, el: $('#' + screen), decided: false });
-  }, { passive: true });
-  document.addEventListener('touchmove', (e) => {
-    if (!swipe.on) return;
-    const dx = e.touches[0].clientX - swipe.x0, dy = e.touches[0].clientY - swipe.y0;
-    if (!swipe.decided) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      swipe.decided = true;
-      if (Math.abs(dy) > Math.abs(dx) || dx < 0) { swipe.on = false; return; }   // 세로 스크롤은 그대로
-    }
-    e.preventDefault();   // 브라우저 자체 뒤로 가기와 겹치지 않게
-    swipe.dx = Math.max(0, dx);
-    swipe.el.style.transition = 'none';
-    swipe.el.style.transform = `translateX(${swipe.dx}px)`;
-    swipe.el.style.opacity = String(1 - Math.min(0.5, swipe.dx / 600));
-  }, { passive: false });
-  const swipeEnd = () => {
-    if (!swipe.on) return;
-    swipe.on = false;
-    const el = swipe.el, v = swipe.dx / Math.max(1, performance.now() - swipe.t0);
-    const go = swipe.dx > 90 || (swipe.dx > 40 && v > 0.5);
-    el.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
-    if (go && (screen === 'camera' || screen === 'result') && needLeaveAsk()) {   // 사진이 사라질 땐 화면은 제자리, 확인 창 먼저
-      el.style.transform = ''; el.style.opacity = '';
-      askLeave();
-      return;
-    }
-    if (go) {
-      el.style.transform = 'translateX(100%)'; el.style.opacity = '0';
-      setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; history.back(); }, 180);
-    } else { el.style.transform = ''; el.style.opacity = ''; }
-  };
-  document.addEventListener('touchend', swipeEnd);
-  document.addEventListener('touchcancel', swipeEnd);
+  function leaveToHome() { shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3]; stripDeco = []; return 'home'; }
 
   // 첫 화면: 두 탭을 옆으로 나란히 놓고, 밀면 옆 페이지가 손가락을 따라 함께 들어온다
   // 위쪽 흰 물방울은 앞쪽 끝이 먼저 쭈욱 늘어나고 뒤쪽 끝이 따라붙으며 옆 탭으로 옮겨간다
@@ -1595,7 +1545,7 @@
     $('#optFace').hidden = theme.plain;
   }
   document.addEventListener('click', () => { $$('#cutHits .cut-hit.on').forEach((h) => h.classList.remove('on')); });
-  $('#btnBack').onclick = () => history.back();
+  $('#btnBack').onclick = () => nav.back();
   $('#btnRemote').onclick = () => {
     if (duo.on) { if (duo.isHost) duo.open(); else duo.leaveAsk(); return; }
     if (remote.linked) { remote.open(); return; }
@@ -1630,11 +1580,10 @@
     duo.resumeAudio();
   }, { capture: true });
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=' + APP_VERSION)   // 주소가 바뀌면 서비스워커도 새로 설치.catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=' + APP_VERSION).catch(() => {});   // 주소가 바뀌면 서비스워커도 새로 설치
 
   $$('[data-edit]').forEach((b) => { b.innerHTML = EDIT_ICONS[b.dataset.edit]; });
   $('#btnEditDone').innerHTML = EDIT_ICONS.done;
-  history.replaceState({ s: 'home' }, '');
   $('#ver').textContent = 'v' + APP_VERSION;
   applyText();
   renderSlots();

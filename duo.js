@@ -301,9 +301,9 @@ window.PosePopDuo = (app) => {
   }
   function followScreen(s) {
     if (app.shooting) return;
-    if (s === 'camera' && app.screen !== 'camera') { history.replaceState({ s: 'camera' }, ''); app.show('camera'); }
+    if (s === 'camera' && app.screen !== 'camera') app.nav.go('camera', { replace: true });
     else if (s === 'result' && app.screen !== 'result' && app.shots.every(Boolean)) {
-      app.buildResult().then(() => { history.replaceState({ s: 'result' }, ''); app.show('result'); });
+      app.buildResult().then(() => app.nav.go('result', { replace: true }));
     }
   }
   function askSave() {   // 방장이 저장하면 친구 폰에 저장 창 (아이폰은 사람이 직접 눌러야 저장돼서 버튼 하나로)
@@ -326,7 +326,7 @@ window.PosePopDuo = (app) => {
       case 'start':
         if (app.shooting) return;
         if (S.pendingTheme) await applyTheme(S.pendingTheme);
-        if (app.screen !== 'camera') { history.pushState({ s: 'camera' }, ''); app.show('camera'); }
+        if (app.screen !== 'camera') app.nav.go('camera');
         if (Array.isArray(m.list) && m.list.length) app.pendingIndices = m.list.slice();
         app.runSession();
         break;

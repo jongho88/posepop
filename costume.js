@@ -341,6 +341,7 @@ window.PosePopCostume = function (app) {
   function openEdit(i) {
     if (!S.shots[i] || !S.shots[i].xf) return;
     E.i = i; $('#csDone').hidden = true; $('#csEdit').hidden = false;
+    app.nav.overlay({ close: closeEdit, swipe: true, el: $('#csEdit') });   // 뒤로 가기 · 밀기 · 완료 = 편집 닫기
     $('#csEditTitle').textContent = tx('editTitle');
     for (const b of document.querySelectorAll('#csEdit [data-cs]')) b.textContent = tx(b.dataset.cs);
     drawEdit();
@@ -359,9 +360,10 @@ window.PosePopCostume = function (app) {
     smaller: () => zoomBy(1 / 1.06), bigger: () => zoomBy(1.06),
     rotL: () => { S.shots[E.i].xf.r -= 4; drawEdit(); }, rotR: () => { S.shots[E.i].xf.r += 4; drawEdit(); },
     reset: () => { const sh = S.shots[E.i]; sh.xf = { ...sh.xf0 }; drawEdit(); },
-    done: async () => { await renderShot(E.i); E.i = -1; $('#csEdit').hidden = true; await finish(); },
+    done: () => app.nav.back(),
   };
   for (const b of document.querySelectorAll('#csEdit [data-cs]')) b.onclick = () => EDIT[b.dataset.cs]();
+  async function closeEdit() { if (E.i < 0) return; const i = E.i; E.i = -1; await renderShot(i); $('#csEdit').hidden = true; await finish(); }
   const toEc = (e) => { const r = ec.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   const mid = (a) => [a.reduce((s2, q) => s2 + q[0], 0) / a.length, a.reduce((s2, q) => s2 + q[1], 0) / a.length];
   const dist = (a) => Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
@@ -383,8 +385,8 @@ window.PosePopCostume = function (app) {
   const save = () => app.exporter.save(sheet);
 
   $('#csShoot').onclick = shoot;
-  $('#csBack').onclick = () => history.back();
-  $('#csHome').onclick = () => history.back();
+  $('#csBack').onclick = () => app.nav.back();
+  $('#csHome').onclick = () => app.nav.back();
   $('#csAgain').onclick = () => open(S.C.id);
   $('#csSave').onclick = save;
   $('#csDeco').onclick = () => app.deco.open(composeSheet(false), S.deco, (items) => { S.deco = items; finish(); });
@@ -397,8 +399,8 @@ window.PosePopCostume = function (app) {
     drawThumb, open, leave,
     busy: () => S.busy,
     unsaved: () => S.shots.some(Boolean) && !(sheet && sheet.for === S.shots && sheet.saved),   // 찍은 사진이 있는데 아직 저장 안 함
-    editing: () => E.i >= 0,
-    closeEdit: () => EDIT.done(),
+    done: () => S.shots.every(Boolean),   // 4컷 다 찍음
+    save: () => save(),
     stop: () => { S.busy = false; S.count = null; },
     refreshText: () => { if (S.C) { setMission(); setButtons(); renderSlots(); $('#csTitle').textContent = S.C.name[app.lang()]; } },
     _state: S,

@@ -93,8 +93,8 @@ window.PosePopDeco = function (app) {
   const PENS = ['#ff4fd8', '#3ef0ff', '#b6ff3b', '#ffd93b', '#9b6bff', '#ffffff', '#2a2340'];
   const TEXTC = ['#2a2340', '#ffffff', '#ff5c93', '#2f6bff', '#ff7a1a', '#9b6bff'];
   const TXT = {
-    ko: { title: '꾸미기', done: '완료', st: '스티커', pen: '펜', tx: '글씨', thin: '가늘게', thick: '굵게', add: '넣기', ph: '쓰고 싶은 말', hint: '사진 위에 그려 보세요', empty: '스티커를 눌러 붙여요' },
-    en: { title: 'Decorate', done: 'Done', st: 'Stickers', pen: 'Pen', tx: 'Text', thin: 'Thin', thick: 'Thick', add: 'Add', ph: 'Type something', hint: 'Draw on the photo', empty: 'Tap a sticker to add it' },
+    ko: { askTitle: '꾸민 것을 저장할까요?', askBody: '저장하지 않으면 방금 꾸민 것이 사라져요.', askSave: '저장하기', askDrop: '버리기', title: '꾸미기', done: '완료', st: '스티커', pen: '펜', tx: '글씨', thin: '가늘게', thick: '굵게', add: '넣기', ph: '쓰고 싶은 말', hint: '사진 위에 그려 보세요', empty: '스티커를 눌러 붙여요' },
+    en: { askTitle: 'Save your decorations?', askBody: 'If you don’t save, the changes will be lost.', askSave: 'Save', askDrop: 'Discard', title: 'Decorate', done: 'Done', st: 'Stickers', pen: 'Pen', tx: 'Text', thin: 'Thin', thick: 'Thick', add: 'Add', ph: 'Type something', hint: 'Draw on the photo', empty: 'Tap a sticker to add it' },
   };
   const tx = (k) => TXT[app.lang()][k];
 
@@ -143,11 +143,23 @@ window.PosePopDeco = function (app) {
   const D = { base: null, items: [], undo: [], redo: [], sel: -1, mode: 'st', cat: 'spark', pen: PENS[0], penW: 0.012, textC: TEXTC[2], onDone: null, open: false, k: 1, ox: 0, oy: 0, ptr: new Map(), act: null };
 
   function open(base, items, onDone) {
-    D.base = base; D.items = JSON.parse(JSON.stringify(items || [])); D.undo = []; D.redo = []; D.sel = -1; D.onDone = onDone; D.open = true;
+    D.base = base; D.items = JSON.parse(JSON.stringify(items || [])); D.start = JSON.stringify(D.items); D.undo = []; D.redo = []; D.sel = -1; D.onDone = onDone; D.open = true; D.exit = null;
     root.hidden = false; document.body.classList.add('deco-on');
-    history.pushState({ s: 'deco' }, '');
+    app.nav.overlay({ close: onBack, swipe: false });   // 펜과 겹치니 밀어서 뒤로는 막는다
     texts(); setMode(D.mode); fit();
     prepare(D.items).then(draw);
+  }
+  // 뒤로 가기: 완료면 저장, 바뀐 게 있으면 저장할지 묻고, 아니면 그냥 닫기
+  function onBack() {
+    const changed = JSON.stringify(D.items) !== D.start;
+    if (D.exit === 'save' || !changed) { close(true); return true; }
+    if (D.exit === 'discard') { close(false); return true; }
+    app.ask({
+      title: tx('askTitle'), body: tx('askBody'), stay: tx('askSave'), go: tx('askDrop'),
+      onStay: () => { D.exit = 'save'; app.nav.back(); },
+      onGo: () => { D.exit = 'discard'; app.nav.back(); },
+    });
+    return false;   // 묻는 동안은 열어 둔다
   }
   function close(save = true) {
     if (!D.open) return;
@@ -320,8 +332,8 @@ window.PosePopDeco = function (app) {
   }
   for (const b of root.querySelectorAll('[data-dm]')) b.onclick = () => setMode(b.dataset.dm);
   $('#decoUndo').onclick = undo; $('#decoRedo').onclick = redo;
-  $('#decoDone').onclick = () => history.back();   // 뒤로 가기와 같은 길로 닫는다 (꾸민 것은 저장)
-  $('#decoBack').onclick = () => history.back();
+  $('#decoDone').onclick = () => { D.exit = 'save'; app.nav.back(); };   // 완료 = 저장하고 닫기
+  $('#decoBack').onclick = () => app.nav.back();
   $('#decoAdd').onclick = addText;
   $('#decoText').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addText(); } });
   window.addEventListener('resize', () => { if (D.open) fit(); });
