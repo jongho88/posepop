@@ -1,0 +1,307 @@
+/* 포즈팝 캐릭터 — 얼굴은 카메라로, 몸은 캐릭터 그림으로. 4포즈를 찍어 4×6 한 장(2×2)
+ * 그림 한 장 = 832×1248 (2:3). 얼굴 자리(hole)는 그림마다 같은 자리.
+ * 사진은 폰 안에서만 합성한다.
+ */
+window.PosePopCostume = function (app) {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const W = 832, H = 1248, SHEET = { W: 1200, H: 1800 };
+  const INK = '#2a2340';
+  const FONT = '"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif';
+
+  // ---------- 캐릭터 목록 ----------
+  // hole: 얼굴 자리 상자. mask: 얼굴을 오려낼 그림(없으면 타원). fit: 얼굴 너비 / 자리 너비
+  const LIST = [
+    {
+      id: 'dino', title: 'DINO SQUAD', name: { ko: '3D 공룡', en: '3D Dino' },
+      hole: { x: 253, y: 336, w: 274, h: 233 }, mask: 'costumes/dino-hole.webp', fit: 0.8, dy: 0.06,
+      shade: '20,40,10', sheetBg: '#fffaf0', foot: '#3f9a4c', style: 'pastel',
+      poses: [
+        { img: 'costumes/dino-roar.webp', t: { ko: '크앙!', en: 'ROAR!' }, m: { ko: '무섭게 크앙!', en: 'Roar like a dino!' }, c: '#ffd34d', bg: ['#ffe6a8', '#ffb36b'] },
+        { img: 'costumes/dino-skate.webp', t: { ko: '슝~', en: 'Whoosh!' }, m: { ko: '신나게 웃어요!', en: 'Big happy smile!' }, c: '#ff8fb1', bg: ['#cfeeff', '#8fd0ff'] },
+        { img: 'costumes/dino-jump.webp', t: { ko: '점프!', en: 'JUMP!' }, m: { ko: '깜짝 놀란 얼굴!', en: 'Surprised face!' }, c: '#7fe0ff', bg: ['#e3d6ff', '#b49aff'] },
+        { img: 'costumes/dino-wave.webp', t: { ko: '안녕!', en: 'Hi!' }, m: { ko: '멋지게 윙크!', en: 'Cool wink!' }, c: '#c7f36b', bg: ['#d9f7c8', '#8fdc8f'] },
+      ],
+    },
+    {
+      id: 'bunny', title: 'BUNNY POP', name: { ko: '스티커 토끼', en: 'Sticker Bunny' },
+      hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.86, dy: 0.04,
+      shade: '30,20,40', sheetBg: '#f4f0e8', foot: '#ff5c7a', style: 'memphis',
+      poses: [
+        { img: 'costumes/bunny-1.webp', t: { ko: '깡총!', en: 'HOP!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#ffd93b' },
+        { img: 'costumes/bunny-2.webp', t: { ko: '냠냠', en: 'Yum!' }, m: { ko: '볼 빵빵!', en: 'Puff your cheeks!' }, c: '#4fd6a6' },
+        { img: 'costumes/bunny-3.webp', t: { ko: '슝!', en: 'ZOOM!' }, m: { ko: '진지하게!', en: 'Serious face!' }, c: '#ff5c7a' },
+        { img: 'costumes/bunny-4.webp', t: { ko: '사랑해', en: 'Love!' }, m: { ko: '윙크해 봐요!', en: 'Give a wink!' }, c: '#ff9fb8' },
+      ],
+    },
+  ];
+  const TXT = {
+    ko: { shoot: '촬영 시작', again: '다시 찍기', save: '사진 저장', home: '처음으로', back: '뒤로', noFace: '얼굴을 동그라미 안에 맞춰 주세요', poses: '4포즈', ready: '준비!' },
+    en: { shoot: 'Start', again: 'Retake', save: 'Save photo', home: 'Home', back: 'Back', noFace: 'Put your face in the circle', poses: '4 poses', ready: 'Ready!' },
+  };
+  const tx = (k) => TXT[app.lang()][k];
+
+  // ---------- 그림 불러오기 ----------
+  const imgs = {}, done = {};   // done: 다 불러온 그림 (실시간 화면에서 바로 쓴다)
+  const load = (src) => imgs[src] || (imgs[src] = new Promise((res, rej) => {
+    const im = new Image(); im.onload = () => { done[src] = im; res(im); }; im.onerror = rej; im.src = src + '?v=' + app.version;
+  }));
+  const loadAll = (C) => Promise.all([...C.poses.map((p) => load(p.img)), C.mask ? load(C.mask) : null]);
+
+  // 바탕 (포즈마다 한 번만 그려 둔다)
+  const bgCache = new Map();
+  function background(C, i) {
+    const key = C.id + i;
+    if (bgCache.has(key)) return bgCache.get(key);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    const P = C.poses[i];
+    if (C.style === 'pastel') {
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, P.bg[0]); g.addColorStop(1, P.bg[1]);
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(255,255,255,.35)';
+      [[120, 180, 70], [700, 260, 50], [650, 980, 90], [90, 860, 60], [420, 90, 34]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+    } else {   // 멤피스: 크림 바탕 + 색 조각
+      c.fillStyle = '#f4f0e8'; c.fillRect(0, 0, W, H);
+      const cols = ['#ffd93b', '#ff5c7a', '#4fd6a6', '#2448d6'];
+      const rnd = mulberry(7 + i * 13);
+      for (let k = 0; k < 16; k++) {
+        const x = rnd() * W, y = rnd() * H, col = cols[k % 4], r = 10 + rnd() * 16, kind = k % 4;
+        if (Math.abs(x - W / 2) < 240 && y > 200 && y < 1150) continue;   // 몸 자리는 비우기
+        c.save(); c.translate(x, y); c.rotate(rnd() * 6.28); c.lineWidth = 6; c.strokeStyle = col; c.fillStyle = col; c.lineCap = 'round';
+        if (kind === 0) { c.beginPath(); c.moveTo(-r, 0); c.quadraticCurveTo(-r / 2, -r, 0, 0); c.quadraticCurveTo(r / 2, r, r, 0); c.stroke(); }
+        else if (kind === 1) { c.beginPath(); c.moveTo(0, -r); c.lineTo(r, r); c.lineTo(-r, r); c.closePath(); c.fill(); }
+        else if (kind === 2) { c.beginPath(); c.arc(0, 0, r * 0.6, 0, 7); c.fill(); }
+        else { c.fillRect(-r, -4, r * 2, 8); c.fillRect(-4, -r, 8, r * 2); }
+        c.restore();
+      }
+    }
+    c.fillStyle = 'rgba(40,40,60,.16)'; c.beginPath(); c.ellipse(W / 2, 1195, 250, 26, 0, 0, 7); c.fill();
+    bgCache.set(key, cv);
+    return cv;
+  }
+  function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // ---------- 카드 한 장 그리기 ----------
+  // src: 얼굴이 들어 있는 그림(비디오/사진), xf: {x,y,s,m} — src의 점(0,0)이 카드의 (x,y)로, 배율 s, m=거울
+  const faceCv = document.createElement('canvas');
+  async function drawCard(ctx, C, i, src, xf, sc = 1, opt = {}) {
+    const P = C.poses[i], h = C.hole;
+    const [cos, mask] = await Promise.all([load(P.img), C.mask ? load(C.mask) : null]);
+    paint(ctx, C, i, src, xf, sc, cos, mask, opt);
+  }
+  function paint(ctx, C, i, src, xf, sc, cos, mask, opt = {}) {
+    const P = C.poses[i], h = C.hole, w = Math.round(W * sc), hh = Math.round(H * sc);
+    ctx.drawImage(background(C, i), 0, 0, w, hh);
+    // 얼굴 칸: 얼굴만 오려 내고 위쪽에 후드 그늘
+    if (faceCv.width !== w || faceCv.height !== hh) { faceCv.width = w; faceCv.height = hh; }
+    const f = faceCv.getContext('2d');
+    const cx = h.x + h.w / 2, cy = h.y + h.h / 2;
+    f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, w, hh);
+    f.setTransform(sc, 0, 0, sc, 0, 0);
+    if (src && xf) {
+      f.save(); f.translate(xf.x, xf.y); f.scale(xf.m ? -xf.s : xf.s, xf.s); f.drawImage(src, 0, 0); f.restore();
+    } else {
+      f.fillStyle = '#fbe3d3'; f.fillRect(h.x - 10, h.y - 10, h.w + 20, h.h + 20);
+      if (opt.face) { const k = h.w * C.fit / 100; f.drawImage(opt.face, cx - 200 * k, cy + h.h * C.dy - 141 * k, 400 * k, 300 * k); }   // 조이 얼굴: 가운데 (200,141), 너비 100
+    }
+    const top = f.createLinearGradient(0, h.y, 0, h.y + h.h * 0.45);
+    top.addColorStop(0, `rgba(${C.shade},.42)`); top.addColorStop(1, `rgba(${C.shade},0)`);
+    f.fillStyle = top; f.fillRect(h.x - 20, h.y - 20, h.w + 40, h.h);
+    const rim = f.createRadialGradient(cx, cy, h.w * 0.32, cx, cy, h.w * 0.62);
+    rim.addColorStop(0, `rgba(${C.shade},0)`); rim.addColorStop(1, `rgba(${C.shade},.3)`);
+    f.fillStyle = rim; f.fillRect(h.x - 20, h.y - 20, h.w + 40, h.h + 40);
+    f.globalCompositeOperation = 'destination-in';
+    if (mask) f.drawImage(mask, 0, 0, W, H);
+    else { f.fillStyle = '#000'; f.beginPath(); f.ellipse(cx, cy, h.w / 2, h.h / 2, 0, 0, 7); f.fill(); }
+    f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-over';
+    ctx.drawImage(faceCv, 0, 0);
+    ctx.drawImage(cos, 0, 0, w, hh);
+    if (opt.noText) return;
+    ctx.save(); ctx.scale(sc, sc);
+    ctx.translate(i % 2 ? 640 : 190, 120); ctx.rotate((i % 2 ? 8 : -10) * Math.PI / 180);
+    ctx.font = `900 92px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 18; ctx.strokeStyle = INK; ctx.strokeText(P.t[app.lang()], 0, 30);
+    ctx.fillStyle = P.c; ctx.fillText(P.t[app.lang()], 0, 30);
+    ctx.restore();
+  }
+
+  // ---------- 첫 화면 카드 (400×300: 포즈 두 개를 나란히) ----------
+  async function drawThumb(cv, C) {
+    await loadAll(C).catch(() => {});
+    const c = cv.getContext('2d'), face = app.sampleFace();
+    const t = document.createElement('canvas'); t.width = 200; t.height = 300; const tc = t.getContext('2d');
+    for (const [k, i] of [[0, 0], [1, 3]]) {
+      tc.clearRect(0, 0, 200, 300);
+      await drawCard(tc, C, i, null, null, 200 / W, { noText: true, face });
+      c.drawImage(t, k * 200, 0);
+    }
+  }
+
+  // ---------- 촬영 화면 ----------
+  const S = { C: null, shots: [], i: 0, busy: false, xf: null, raf: 0, lastDet: 0, faceSeen: 0, count: null, flash: 0, ready: null };
+  const live = $('#csCanvas'), lctx = live.getContext('2d');
+  const LIVE_SC = live.width / W;
+
+  function open(id) {
+    S.C = LIST.find((c) => c.id === id) || LIST[0];
+    S.shots = [null, null, null, null]; S.i = 0; S.busy = false; S.xf = null; S.count = null;
+    S.ready = loadAll(S.C);
+    $('#csDone').hidden = true; $('#csLive').hidden = false;
+    $('#csTitle').textContent = S.C.name[app.lang()];
+    renderSlots(); setMission(); setButtons();
+    app.ensureFace();
+    cancelAnimationFrame(S.raf); S.raf = requestAnimationFrame(tick);
+  }
+  function leave() { cancelAnimationFrame(S.raf); S.raf = 0; S.busy = false; }
+  function setMission() {
+    const P = S.C.poses[S.i];
+    $('#csMission').innerHTML = '';
+    const b = document.createElement('b'); b.textContent = `${S.i + 1}/4 · ${P.t[app.lang()]}`;
+    const s = document.createElement('span'); s.textContent = P.m[app.lang()];
+    $('#csMission').append(b, s);
+  }
+  function setButtons() {
+    $('#csShoot .label').textContent = tx('shoot');
+    $('#csBack').textContent = tx('back');
+    $('#csAgain').textContent = tx('again'); $('#csSave').textContent = tx('save'); $('#csHome').textContent = tx('home');
+    $('#csShoot').disabled = S.busy;
+    $('#csHint').textContent = tx('noFace');
+  }
+  function renderSlots() {
+    const box = $('#csSlots'); box.innerHTML = '';
+    S.C.poses.forEach((P, i) => {
+      const d = document.createElement('div'); d.className = 'cs-slot' + (i === S.i && !S.shots.every(Boolean) ? ' on' : '');
+      if (S.shots[i]) { const im = document.createElement('img'); im.src = S.shots[i].thumb; im.alt = ''; d.append(im); }
+      else { const sp = document.createElement('span'); sp.textContent = P.t[app.lang()]; d.append(sp); }
+      box.append(d);
+    });
+  }
+
+  // 얼굴 찾아서 얼굴 자리에 맞추기 (부드럽게 따라감)
+  function targetXf(now) {
+    const v = app.video, vw = v.videoWidth, vh = v.videoHeight;
+    if (!vw) return null;
+    const C = S.C, h = C.hole, m = app.mirror();
+    let box = null;
+    if (now - S.lastDet > 70) {
+      S.lastDet = now;
+      const res = window.__posepopFakeCostumeFace ? { detections: [{ boundingBox: window.__posepopFakeCostumeFace }] } : app.detect(v);   // 테스트용 가짜 얼굴
+      let best = null;
+      for (const d of (res && res.detections) || []) { const b = d.boundingBox; if (b && (!best || b.width > best.width)) best = b; }
+      if (best) { S.det = best; S.faceSeen = now; }
+    }
+    if (S.det && now - S.faceSeen < 1500) box = S.det;
+    let cx, cy, s;
+    if (box) { s = (h.w * C.fit) / box.width; cx = box.originX + box.width / 2; cy = box.originY + box.height / 2; }
+    else { s = (h.h * 2.6) / vh; cx = vw / 2; cy = vh * 0.45; }   // 얼굴을 못 찾으면 화면 가운데를
+    const tx_ = h.x + h.w / 2, ty_ = h.y + h.h / 2 + h.h * C.dy;
+    // 비디오 점 (cx,cy) → 카드 (tx_,ty_). 거울이면 x를 뒤집는다
+    return { x: tx_ + (m ? cx * s : -cx * s), y: ty_ - cy * s, s, m, found: !!box };
+  }
+  function tick(now) {
+    S.raf = requestAnimationFrame(tick);
+    if (app.screen() !== 'costume' || $('#csLive').hidden) return;
+    const t = targetXf(now);
+    if (t) {
+      if (!S.xf || S.xf.m !== t.m) S.xf = { ...t };
+      else { const k = 0.3; S.xf.x += (t.x - S.xf.x) * k; S.xf.y += (t.y - S.xf.y) * k; S.xf.s += (t.s - S.xf.s) * k; S.xf.found = t.found; }
+    }
+    const C = S.C, pi = Math.min(S.i, 3), P = C.poses[pi];
+    const cos = done[P.img], mask = C.mask && done[C.mask];
+    if (!cos || (C.mask && !mask)) return;
+    paint(lctx, C, pi, app.video.videoWidth ? app.video : null, S.xf, LIVE_SC, cos, mask);
+    // 카운트다운 · 번쩍
+    if (S.count != null) {
+      lctx.save(); lctx.font = `900 ${Math.round(live.width * 0.34)}px ${FONT}`; lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
+      lctx.lineWidth = live.width * 0.03; lctx.strokeStyle = INK; lctx.lineJoin = 'round';
+      lctx.strokeText(S.count, live.width / 2, live.height * 0.8); lctx.fillStyle = '#fff'; lctx.fillText(S.count, live.width / 2, live.height * 0.8);
+      lctx.restore();
+    }
+    if (S.flash > 0) { lctx.fillStyle = `rgba(255,255,255,${S.flash})`; lctx.fillRect(0, 0, live.width, live.height); S.flash = Math.max(0, S.flash - 0.08); }
+    $('#csHint').hidden = !!(S.xf && S.xf.found) || app.faceFailed();
+  }
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function shoot() {
+    if (S.busy) return;
+    S.busy = true; setButtons();
+    await S.ready;
+    while (S.i < 4 && S.busy) {
+      setMission(); renderSlots();
+      for (let n = 3; n >= 1 && S.busy; n--) { S.count = n;  await wait(800); }
+      S.count = null;
+      if (!S.busy) break;
+      await capture(S.i);
+      S.flash = 1; app.shutter();
+      S.i++;
+      renderSlots();
+      if (S.i < 4) { setMission(); await wait(900); }
+    }
+    S.busy = false; setButtons();
+    if (S.shots.every(Boolean)) finish();
+  }
+  // 지금 화면의 비디오 한 장을 그대로 떠서 보관 (나중에 원본 크기로 다시 그린다)
+  async function capture(i) {
+    const v = app.video;
+    const fr = document.createElement('canvas'); fr.width = v.videoWidth || 4; fr.height = v.videoHeight || 3;
+    if (v.videoWidth) fr.getContext('2d').drawImage(v, 0, 0);
+    const xf = S.xf ? { ...S.xf } : null;
+    const card = document.createElement('canvas'); card.width = W; card.height = H;
+    await drawCard(card.getContext('2d'), S.C, i, v.videoWidth ? fr : null, xf, 1);
+    const th = document.createElement('canvas'); th.width = 160; th.height = 240; th.getContext('2d').drawImage(card, 0, 0, 160, 240);
+    S.shots[i] = { card, thumb: th.toDataURL('image/jpeg', 0.8) };
+  }
+
+  // ---------- 4×6 완성 ----------
+  let sheetFile = null, sheetURL = null;
+  function composeSheet() {
+    const C = S.C, o = document.createElement('canvas'); o.width = SHEET.W; o.height = SHEET.H;
+    const x = o.getContext('2d');
+    x.fillStyle = C.sheetBg; x.fillRect(0, 0, SHEET.W, SHEET.H);
+    S.shots.forEach((s, i) => {
+      const cx = 26 + (i % 2) * 588, cy = 26 + Math.floor(i / 2) * 868;
+      x.save(); x.beginPath(); x.roundRect(cx, cy, 560, 840, 30); x.clip(); x.drawImage(s.card, cx, cy, 560, 840); x.restore();
+      x.lineWidth = 6; x.strokeStyle = '#fff'; x.beginPath(); x.roundRect(cx, cy, 560, 840, 30); x.stroke();
+    });
+    const d = new Date();
+    x.fillStyle = C.foot; x.font = `800 40px ${FONT}`; x.textAlign = 'center';
+    x.fillText(`${C.title} · PosePop · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`, 600, 1776);
+    return o;
+  }
+  async function finish() {
+    const o = composeSheet();
+    const blob = await new Promise((r) => o.toBlob(r, 'image/jpeg', 0.92));
+    if (sheetURL) URL.revokeObjectURL(sheetURL);
+    sheetURL = URL.createObjectURL(blob);
+    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+    sheetFile = new File([blob], `posepop-${S.C.id}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.jpg`, { type: 'image/jpeg' });
+    $('#csSheet').src = sheetURL;
+    $('#csLive').hidden = true; $('#csDone').hidden = false;
+    window.scrollTo(0, 0);
+  }
+  function save() {
+    if (!sheetFile) return;
+    const data = { files: [sheetFile] };
+    if (navigator.canShare && navigator.canShare(data)) navigator.share(data).catch((e) => { if (e.name !== 'AbortError') dl(); });
+    else dl();
+  }
+  function dl() { const a = document.createElement('a'); a.href = sheetURL; a.download = sheetFile.name; document.body.append(a); a.click(); a.remove(); }
+
+  $('#csShoot').onclick = shoot;
+  $('#csBack').onclick = () => history.back();
+  $('#csHome').onclick = () => history.back();
+  $('#csAgain').onclick = () => open(S.C.id);
+  $('#csSave').onclick = save;
+  $('#csSheet').onclick = () => app.zoom && app.zoom(sheetURL);
+
+  return {
+    list: LIST,
+    name: (C) => C.name[app.lang()],
+    sub: () => tx('poses'),
+    drawThumb, open, leave,
+    busy: () => S.busy,
+    stop: () => { S.busy = false; S.count = null; },
+    refreshText: () => { if (S.C) { setMission(); setButtons(); renderSlots(); $('#csTitle').textContent = S.C.name[app.lang()]; } },
+    _state: S,
+  };
+};

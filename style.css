@@ -430,3 +430,20 @@ dialog:has(> .dlg-x) > h3 { padding: 0 34px; }
   background: rgba(255,255,255,.18); color: #fff; font-size: 18px; cursor: pointer; }
 .zoom-hint { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center; color: rgba(255,255,255,.75); font-size: 13px; transition: opacity .3s; }
 .zoom-view.zoomed .zoom-hint { opacity: 0; }
+
+/* ---------- 캐릭터 (costume.js) ---------- */
+.cs-title { text-align: center; margin: 6px 0 8px; font-size: 18px; }
+.cs-stage { position: relative; display: flex; justify-content: center; }
+.cs-stage canvas { width: min(100%, calc(58vh * 2 / 3)); aspect-ratio: 2 / 3; border-radius: 22px; background: #fff; box-shadow: 0 6px 18px rgba(74, 63, 85, .16); display: block; }
+.cs-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; padding: 7px 14px; border-radius: 999px; background: rgba(42, 35, 64, .78); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.cs-mission { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 12px 0 8px; }
+.cs-mission b { font-size: 15px; color: var(--primary); }
+.cs-mission span { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
+.cs-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px auto 10px; max-width: 320px; }
+.cs-slot { aspect-ratio: 2 / 3; border-radius: 10px; background: var(--soft); border: 2.5px solid transparent; overflow: hidden; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--muted); }
+.cs-slot.on { border-color: var(--primary); }
+.cs-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cs-sheet { display: flex; justify-content: center; margin: 4px 0 14px; }
+.cs-sheet img { width: min(100%, calc(70vh * 2 / 3)); border-radius: 6px; box-shadow: 0 8px 24px rgba(74, 63, 85, .22); }
+#costume .links { grid-template-columns: 1fr; }
+.char-card .name .sub { font-weight: 600; opacity: .6; font-size: .85em; }

@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.35.0';
+  const APP_VERSION = '2.36.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -40,6 +40,7 @@
 
   // ---------- 상태 ----------
   let theme = THEMES[0];
+  let costume = null;   // 캐릭터 (costume.js) — 아래에서 만든다
   let screen = 'home';
   let stream = null;
   let shots = [null, null, null, null];     // { photo: canvas, props: [...] }
@@ -153,14 +154,18 @@
     remote.sendState();
     duo.afterShow(name);
     if (name === 'home') requestAnimationFrame(() => { fitFrameNames(); placeTrack(); fitHeight(); });
-    for (const s of ['home', 'camera', 'result', 'edit', 'combine']) $('#' + s).hidden = s !== name;
+    for (const s of ['home', 'camera', 'result', 'edit', 'combine', 'costume']) $('#' + s).hidden = s !== name;
     window.scrollTo(0, 0);
     // 원격 보기 중에는 카메라를 계속 켜둬서 다른 폰 화면이 끊기지 않게 한다
     // 카메라는 화면을 떠나도 1분 동안 켜둔다. 다시 들어올 때 아이폰이 권한을 또 묻지 않게.
     clearTimeout(camIdleTimer);
     if (name === 'camera') { startCamera(); requestWakeLock(); preloadSegmenter(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); }
-    else if (!remote.active && !duo.on) { releaseWakeLock(); camIdleTimer = setTimeout(() => { if (screen !== 'camera' && !remote.active && !duo.on) stopCamera(); }, 60000); }
+    else if (name === 'costume') { startCamera(); requestWakeLock(); loadFaceDetector(); }
+    else if (!remote.active && !duo.on) { releaseWakeLock(); camIdleTimer = setTimeout(() => { if (!camScreen() && !remote.active && !duo.on) stopCamera(); }, 60000); }
+    if (name !== 'costume' && costume) costume.leave();
   }
+
+  const camScreen = () => screen === 'camera' || screen === 'costume';   // 카메라를 쓰는 화면
 
   // ---------- 문구 적용 ----------
   function applyText() {
@@ -189,6 +194,7 @@
     renderColors();
     if (screen === 'result') buildResult();
     if (screen === 'combine') drawCombine();
+    if (costume) costume.refreshText();
     remote.refresh();
   }
 
@@ -199,10 +205,10 @@
   function renderThemeTabs() {
     const box = $('#themeTabs'); box.innerHTML = '';
     const pill = document.createElement('span'); pill.className = 'tab-pill'; box.append(pill);   // 움직이는 물방울
-    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames']]) {
+    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames'], ['chars', 'tabChars']]) {
       const b = document.createElement('button'); b.type = 'button';
       if (id === homeTab) b.className = 'on';
-      const n = document.createElement('span'); n.className = 'n'; n.textContent = THEMES.filter((th) => tabOf(th) === id).length;
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = id === 'chars' ? (costume ? costume.list.length : 0) : THEMES.filter((th) => tabOf(th) === id).length;
       b.append(t(key) + ' ', n);
       b.onclick = () => { if (homeTab !== id) goTab(id); };
       box.append(b);
@@ -227,6 +233,16 @@
     renderThemeTabs();
     requestAnimationFrame(() => { fitFrameNames(); if (typeof placeTrack === 'function') placeTrack(); fitHeight(); });
     for (const pane of $$('#themesTrack > .themes')) pane.innerHTML = '';
+    if (costume) for (const C of costume.list) {   // 캐릭터: 얼굴만 찍고 몸은 캐릭터 그림
+      const card = document.createElement('button'); card.type = 'button'; card.className = 'theme-card char-card';
+      const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
+      const name = document.createElement('div'); name.className = 'name'; name.textContent = costume.name(C) + ' ';
+      const sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = `(${costume.sub()})`; name.append(sub);
+      card.append(cv, name);
+      card.onclick = () => { history.pushState({ s: 'costume' }, ''); show('costume'); costume.open(C.id); };
+      $('#themesTrack > .themes[data-tab="chars"]').append(card);
+      charReady.then(() => costume.drawThumb(cv, C));
+    }
     for (const th of THEMES) {
       const box = $(`#themesTrack > .themes[data-tab="${tabOf(th)}"]`);
       const card = document.createElement('button');
@@ -350,7 +366,7 @@
         catch (e2) { toast(t('camError')); console.error(e2); return; }
       } else { toast(t('camError')); console.error(e); return; }
     }
-    if (screen !== 'camera' && !remote.active && !duo.on) { stopCamera(); return; }
+    if (!camScreen() && !remote.active && !duo.on) { stopCamera(); return; }
     video.srcObject = stream;
     try { await video.play(); } catch { /* 자동재생은 muted라 대부분 통과 */ }
     setupAudio();
@@ -558,7 +574,7 @@
   // 화면이 멈춘 채로 찍히지 않게: 카메라 영상이 2초 넘게 안 움직이면 다시 연결
   const freeze = { t: 0, at: 0, restarting: false };
   function watchFreeze(now) {
-    if (screen !== 'camera' || !stream || !video.videoWidth || freeze.restarting) { freeze.at = now; return; }
+    if (!camScreen() || !stream || !video.videoWidth || freeze.restarting) { freeze.at = now; return; }
     if (video.paused) video.play().catch(() => {});
     if (video.currentTime !== freeze.t) { freeze.t = video.currentTime; freeze.at = now; return; }
     if (now - freeze.at > 2000) {
@@ -1317,6 +1333,18 @@
   };
   const remote = window.PosePopRemote(app);
   const duo = window.PosePopDuo(app);
+  // 캐릭터 (costume.js): 얼굴은 카메라, 몸은 캐릭터 그림
+  costume = window.PosePopCostume({
+    version: APP_VERSION, video,
+    lang: () => lang, screen: () => screen,
+    mirror: () => facing === 'user',
+    ensureFace: () => loadFaceDetector(),
+    faceFailed: () => face.state === 'failed',
+    detect: (src) => { if (face.state !== 'ready') return null; try { return face.det.detectForVideo(src, faceTs(performance.now())); } catch { return null; } },
+    sampleFace: () => CHAR_IMG.joy,
+    shutter: () => shutterSound(),
+    zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
+  });
   // 촬영 화면 연결 버튼 이름: 지금 상태를 보여준다
   function updateConnectButton() {
     $('#btnRemote').textContent = duo.on ? t(duo.isHost ? 'duoActive' : 'duoLeave') : remote.linked ? t('remoteLinkedBtn') : t('connect');
@@ -1400,6 +1428,9 @@
       history.pushState({ s: screen }, ''); toast(t('hostLeads')); return;
     }
     if (screen === 'edit') { await buildResult(); show('result'); return; }
+    if (screen === 'costume') {   // 캐릭터: 찍는 중이면 멈추고 첫 화면으로
+      costume.stop(); show('home'); return;
+    }
     if (screen === 'combine') { show(target === 'result' && shots.every(Boolean) ? 'result' : 'home'); return; }
     if (target === 'home' && screen !== 'home') {
       if (shooting) { history.pushState({ s: screen }, ''); return; }
@@ -1419,7 +1450,7 @@
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1 || shooting || $('#remoteDlg').open) return;
-    if (screen !== 'camera' && screen !== 'edit' && screen !== 'combine' && screen !== 'result') return;
+    if (screen !== 'camera' && screen !== 'edit' && screen !== 'combine' && screen !== 'result' && screen !== 'costume') return;
     if (e.target.closest('#editCanvas, select, .colors')) return;
     const x = e.touches[0].clientX;
     if (!standalone && x < 24) return;   // 사파리 자체 뒤로 스와이프와 겹치지 않게
@@ -1460,15 +1491,16 @@
 
   // 첫 화면: 두 탭을 옆으로 나란히 놓고, 밀면 옆 페이지가 손가락을 따라 함께 들어온다
   // 위쪽 흰 물방울은 앞쪽 끝이 먼저 쭈욱 늘어나고 뒤쪽 끝이 따라붙으며 옆 탭으로 옮겨간다
-  const TABS = ['props', 'frames'];
+  const TABS = ['props', 'frames', 'chars'];
   let curP = Math.max(0, TABS.indexOf(homeTab)), pAnim = 0;
   // 물방울: 양 끝이 각각 스프링. 가는 쪽 끝은 탄력 있게 먼저, 뒤쪽 끝은 느긋하게 따라오며 살짝 출렁이고 멈춘다
   const drop = { L: null, R: null, vL: 0, vR: 0, tL: 0, tR: 0, raf: 0, last: 0 };
   function dropTargets(p) {
     const bs = $$('#themeTabs button');
     if (bs.length < 2 || !bs[0].offsetWidth) return false;
-    const a = bs[0], b = bs[1], f = Math.min(1, Math.max(0, p));
-    const o = p > 1 ? (p - 1) * 50 : p < 0 ? p * 50 : 0;   // 끝에서 더 밀면 살짝 끌려감
+    const last = bs.length - 1, i0 = Math.max(0, Math.min(last - 1, Math.floor(p)));
+    const a = bs[i0], b = bs[i0 + 1], f = Math.min(1, Math.max(0, p - i0));
+    const o = p > last ? (p - last) * 50 : p < 0 ? p * 50 : 0;   // 끝에서 더 밀면 살짝 끌려감
     drop.tL = a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f + o;
     drop.tR = a.offsetLeft + a.offsetWidth + (b.offsetLeft + b.offsetWidth - a.offsetLeft - a.offsetWidth) * f + o;
     drop.base = a.offsetWidth;
@@ -1598,7 +1630,7 @@
     try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch { /* 지원 안 함 */ }
   }
   function releaseWakeLock() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && screen === 'camera') { requestWakeLock(); video.play().catch(() => {}); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && camScreen()) { requestWakeLock(); video.play().catch(() => {}); } });
 
   // ---------- 버튼 ----------
   $('#btnLang').onclick = () => { lang = lang === 'ko' ? 'en' : 'ko'; store.set('lang', lang); applyText(); renderSlots(); };
