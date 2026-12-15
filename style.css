@@ -491,3 +491,4 @@ body.deco-on { overflow: hidden; }
 .deco-txrow { display: flex; gap: 8px; margin-bottom: 10px; }
 .deco-txrow input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #e3dbe6; background: #fff; color: var(--ink); }
 .deco-txrow button { border: 0; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 800; padding: 0 16px; cursor: pointer; }
+.cs-opt { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--muted); }
