@@ -154,14 +154,25 @@
 
   // 사진 없이 보여줄 주인공 (테마 카드·썸네일용): 소품 테마는 포피, 꾸밈 프레임 테마는 조이
   const CHAR_IMG = {};
+  // 메인 캐릭터 그림 (chars/*.webp). 못 받으면 0.8초 뒤 한 번 더
   const charReady = Promise.all(Object.entries(window.PosePopArt.CHARS || {}).map(([k, s]) => new Promise((r) => {
-    const im = new Image(); im.onload = r; im.onerror = r;
-    im.src = s + '?v=' + APP_VERSION; CHAR_IMG[k] = im;   // chars/*.webp
+    const im = new Image(); CHAR_IMG[k] = im;
+    im.onload = r;
+    im.onerror = () => { im.onerror = r; setTimeout(() => { im.src = s + '?v=' + APP_VERSION + '&r=1'; }, 800); };
+    im.src = s + '?v=' + APP_VERSION;
   })));
+  function reloadChars() {   // 못 받은 캐릭터 그림을 다시 받기 (미리보기를 다시 그리기 전에)
+    for (const [k, s] of Object.entries(window.PosePopArt.CHARS || {})) {
+      const im = CHAR_IMG[k];
+      if (im && !(im.complete && im.naturalWidth)) im.src = s + '?v=' + APP_VERSION + '&r=' + Date.now();
+    }
+  }
+  let thumbBroken = false;   // 미리보기를 그리는 동안 캐릭터 그림이 없어서 임시 그림을 썼는지
   function drawDummy(ctx, W, H, bg, who = 'poppy') {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     const im = CHAR_IMG[who];
     if (im && im.complete && im.naturalWidth) { ctx.drawImage(im, 0, 0, W, H); return; }
+    thumbBroken = true;   // 아래는 그림을 못 받았을 때의 임시 얼굴 — 이걸로 그린 미리보기는 저장하지 않는다
     ctx.fillStyle = '#c9b6f2'; ctx.beginPath(); ctx.ellipse(W * .5, H * 1.02, W * .3, H * .3, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f6dccb'; ctx.beginPath(); ctx.ellipse(W * .5, H * .47, W * .13, H * .19, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = INK;
@@ -338,11 +349,16 @@
         const saved = await thumbDisk.get(j.key);   // 전에 그려서 폰에 저장해 둔 것
         try {
           if (saved) off.getContext('2d').drawImage(saved, 0, 0);
-          else { await j.draw(off.getContext('2d'), off); thumbDisk.put(j.key, off); drew = true; }
+          else {
+            thumbBroken = false;
+            await j.draw(off.getContext('2d'), off);
+            if (thumbBroken) throw new Error('character image not ready');   // 반쪽 미리보기는 저장하지 않고 다시
+            thumbDisk.put(j.key, off); drew = true;
+          }
           thumbCache.set(j.key, off);
         } catch (e) {   // 그림을 못 받았으면 반쪽짜리를 저장하지 않고, 3초 뒤에 한 번 더 (두 번까지)
           console.warn('thumb', e);
-          if ((j.tries = (j.tries || 0) + 1) <= 2) setTimeout(() => { thumbJobs.push(j); if (!thumbRun) { thumbRun = true; runThumbs(); } }, 3000);
+          if ((j.tries = (j.tries || 0) + 1) <= 4) { reloadChars(); setTimeout(() => { thumbJobs.push(j); if (!thumbRun) { thumbRun = true; runThumbs(); } }, 3000 * j.tries); }
           continue;
         }
       }
@@ -736,8 +752,15 @@
   }
   let dummyCache = null;
   function dummyShots() {
-    if (!dummyCache) { const d = document.createElement('canvas'); d.width = CUT_W; d.height = CUT_H; drawDummy(d.getContext('2d'), CUT_W, CUT_H, '#efe6f3', 'joy'); dummyCache = d; }
-    return [0, 1, 2, 3].map(() => ({ photo: dummyCache, props: [] }));
+    let d = dummyCache;
+    if (!d) {
+      d = document.createElement('canvas'); d.width = CUT_W; d.height = CUT_H;
+      const was = thumbBroken; thumbBroken = false;
+      drawDummy(d.getContext('2d'), CUT_W, CUT_H, '#efe6f3', 'joy');
+      if (!thumbBroken) dummyCache = d;   // 캐릭터 그림이 있을 때만 기억 (임시 얼굴은 다음에 다시)
+      thumbBroken = thumbBroken || was;
+    }
+    return [0, 1, 2, 3].map(() => ({ photo: d, props: [] }));
   }
   // ---------- 사진 필터 (완성 네컷에만) ----------
   // 픽셀을 직접 바꿔서 아이폰 사파리 어디서나 똑같이 나오게 한다. 컷마다 한 번만 계산해 두고 다시 쓴다.
