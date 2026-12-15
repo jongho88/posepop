@@ -45,6 +45,17 @@ window.PosePopCostume = function (app) {
         { img: 'costumes/bunny-4.webp', t: { ko: '사랑해', en: 'Love!' }, m: { ko: '윙크해 봐요!', en: 'Give a wink!' }, c: '#ff9fb8' },
       ],
     },
+    {
+      id: 'puppy', title: 'PUPPY POP', name: { ko: '스티커 강아지', en: 'Sticker Puppy' },
+      hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
+      shade: '30,20,40', fill: '#ffe9cf', sheetBg: '#f4f0e8', foot: '#c98a55', style: 'memphis',
+      poses: [
+        { img: 'costumes/puppy-1.webp', t: { ko: '멍멍!', en: 'WOOF!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#ffd93b' },
+        { img: 'costumes/puppy-2.webp', t: { ko: '냠냠', en: 'Yum!' }, m: { ko: '볼 빵빵!', en: 'Puff your cheeks!' }, c: '#4fd6a6' },
+        { img: 'costumes/puppy-3.webp', t: { ko: '잡았다!', en: 'Got it!' }, m: { ko: '깜짝 놀란 얼굴!', en: 'Surprised face!' }, c: '#2448d6' },
+        { img: 'costumes/puppy-4.webp', t: { ko: '사랑해', en: 'Love!' }, m: { ko: '윙크해 봐요!', en: 'Give a wink!' }, c: '#ff9fb8' },
+      ],
+    },
   ];
   const TXT = {
     ko: { retake: '다시 찍기', fixFace: '얼굴 위치 고치기', tapCut: '사진을 눌러\n다시 찍거나 고쳐요', bg: '배경 지우기', bgWork: '배경을 지우는 중…', bgFail: '배경 지우기를 준비하지 못했어요', editHint: '사진을 누르면 얼굴 위치를 고칠 수 있어요', editTitle: '얼굴을 끌어서 옮기고, 두 손가락으로 크기를 맞춰요', smaller: '작게', bigger: '크게', rotL: '↺ 왼쪽', rotR: '오른쪽 ↻', reset: '원래대로', done: '완료', shoot: '촬영 시작', again: '처음부터 다시 찍기', save: '사진 저장', home: '처음으로', back: '뒤로', noFace: '얼굴을 동그라미 안에 맞춰 주세요', poses: '4포즈', ready: '준비!' },
