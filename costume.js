@@ -14,7 +14,7 @@ window.PosePopCostume = function (app) {
   const LIST = [
     {
       id: 'dino', title: 'DINO SQUAD', name: { ko: '3D 공룡', en: '3D Dino' },
-      hole: { x: 253, y: 336, w: 274, h: 233 }, mask: 'costumes/dino-hole.webp', fit: 0.8, dy: 0.06,
+      hole: { x: 253, y: 336, w: 274, h: 233 }, mask: 'costumes/dino-hole.webp', fit: 0.62, dy: 0.08,
       shade: '20,40,10', sheetBg: '#fffaf0', foot: '#3f9a4c', style: 'pastel',
       poses: [
         { img: 'costumes/dino-roar.webp', t: { ko: '크앙!', en: 'ROAR!' }, m: { ko: '무섭게 크앙!', en: 'Roar like a dino!' }, c: '#ffd34d', bg: ['#ffe6a8', '#ffb36b'] },
@@ -25,7 +25,7 @@ window.PosePopCostume = function (app) {
     },
     {
       id: 'bunny', title: 'BUNNY POP', name: { ko: '스티커 토끼', en: 'Sticker Bunny' },
-      hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.86, dy: 0.04,
+      hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
       shade: '30,20,40', sheetBg: '#f4f0e8', foot: '#ff5c7a', style: 'memphis',
       poses: [
         { img: 'costumes/bunny-1.webp', t: { ko: '깡총!', en: 'HOP!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#ffd93b' },
@@ -190,13 +190,21 @@ window.PosePopCostume = function (app) {
       for (const d of (res && res.detections) || []) { const b = d.boundingBox; if (b && (!best || b.width > best.width)) best = b; }
       if (best) { S.det = best; S.faceSeen = now; }
     }
-    if (S.det && now - S.faceSeen < 1500) box = S.det;
+    if (S.det) box = S.det;   // 잠깐 놓쳐도 마지막 얼굴 자리를 그대로 (가운데로 튀지 않게)
     let cx, cy, s;
     if (box) { s = (h.w * C.fit) / box.width; cx = box.originX + box.width / 2; cy = box.originY + box.height / 2; }
     else { s = (h.h * 2.6) / vh; cx = vw / 2; cy = vh * 0.45; }   // 얼굴을 못 찾으면 화면 가운데를
-    const tx_ = h.x + h.w / 2, ty_ = h.y + h.h / 2 + h.h * C.dy;
-    // 비디오 점 (cx,cy) → 카드 (tx_,ty_). 거울이면 x를 뒤집는다
-    return { x: tx_ + (m ? cx * s : -cx * s), y: ty_ - cy * s, s, m, found: !!box };
+    // 카메라 화면이 얼굴 자리보다 작으면 키운다 (빈칸이 생기지 않게)
+    const pad = 6;
+    s = Math.max(s, (h.w + pad * 2) / vw, (h.h + pad * 2) / vh);
+    // 비디오 점 (cx,cy) → 카드의 얼굴 자리 가운데
+    let px = h.x + h.w / 2 - (m ? -1 : 1) * (cx - vw / 2) * s, py = h.y + h.h / 2 + h.h * C.dy - (cy - vh / 2) * s;   // 비디오 가운데가 놓일 자리
+    // 카메라 화면 끝이 얼굴 자리 안으로 들어오지 않게 밀어 넣는다 (얼굴이 조금 비켜나더라도)
+    const hw = vw * s / 2, hh = vh * s / 2;
+    px = Math.min(Math.max(px, h.x + h.w + pad - hw), h.x - pad + hw);
+    py = Math.min(Math.max(py, h.y + h.h + pad - hh), h.y - pad + hh);
+    // 그릴 때는 비디오 (0,0)이 놓일 자리: 거울이면 오른쪽 끝에서 시작
+    return { x: m ? px + hw : px - hw, y: py - hh, s, m, found: !!box };
   }
   function tick(now) {
     S.raf = requestAnimationFrame(tick);
