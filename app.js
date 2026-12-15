@@ -720,13 +720,13 @@
 
   // ---------- 3. 결과 ----------
   function seeded(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
-  function drawPattern(ctx, W, H, n = 140) {
-    const rnd = seeded(theme.id.length * 999 + 7);
+  function drawPattern(ctx, W, H, n = 140, th = theme) {
+    const rnd = seeded(th.id.length * 999 + 7);
     ctx.save();
     for (let k = 0; k < n; k++) {
       const x = rnd() * W, y = rnd() * H, s = 6 + rnd() * 10;
       ctx.globalAlpha = 0.55;
-      switch (theme.pattern) {
+      switch (th.pattern) {
         case 'snow': ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, s / 2, 0, 7); ctx.fill(); break;
         case 'confetti': ctx.fillStyle = ['#f4877f', '#ffe08a', '#a8d4f5', '#c9b6f2'][k % 4]; ctx.save(); ctx.translate(x, y); ctx.rotate(rnd() * 3); ctx.fillRect(-s / 2, -s / 4, s, s / 2); ctx.restore(); break;
         case 'paws': ctx.fillStyle = '#e9cfa8'; ctx.beginPath(); ctx.arc(x, y, s * .55, 0, 7); ctx.arc(x - s * .6, y - s * .7, s * .25, 0, 7); ctx.arc(x, y - s * .95, s * .25, 0, 7); ctx.arc(x + s * .6, y - s * .7, s * .25, 0, 7); ctx.fill(); break;
@@ -847,7 +847,7 @@
     const out = document.createElement('canvas'); out.width = W; out.height = H;
     const o = out.getContext('2d');
     o.fillStyle = col; o.fillRect(0, 0, W, H);
-    if (!th.frame && !th.plain && th.pattern && th.pattern !== 'none') drawPattern(o, W, H, 40);
+    if (!th.frame && !th.plain && th.pattern && th.pattern !== 'none') drawPattern(o, W, H, 40, th);
     const ring = document.createElement('canvas'); ring.width = W; ring.height = H;   // 흰 테두리
     const rx = ring.getContext('2d'), R = Math.round(W * 0.016);
     for (let a = 0; a < 32; a++) { const t2 = a / 32 * Math.PI * 2; rx.drawImage(mask, Math.cos(t2) * R, Math.sin(t2) * R); }
@@ -924,12 +924,12 @@
     const cw = W - pad * 2, ch = Math.round(cw * 3 / 4);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
-    const bg = frameHex(), dark = isDark(bg);
+    const bg = frameHex(th), dark = isDark(bg);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    if (theme.pattern !== 'none') drawPattern(ctx, W, H);
-    shots.forEach((s, i) => {
+    if (th.pattern !== 'none') drawPattern(ctx, W, H, 140, th);
+    list.forEach((s, i) => {
       const y = top + i * (ch + gap);
-      if (!theme.plain) {   // 테마 프레임은 흰 테두리, 프레임만은 깔끔하게
+      if (!th.plain) {   // 테마 프레임은 흰 테두리, 프레임만은 깔끔하게
         ctx.save();
         ctx.shadowColor = 'rgba(74,63,85,.18)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
         ctx.fillStyle = '#fff'; roundRect(ctx, pad - 8, y - 8, cw + 16, ch + 16, 30); ctx.fill();
@@ -944,8 +944,8 @@
     // 아래 글씨
     const fy = top + 4 * ch + 3 * gap;   // 아래 글씨 영역 시작
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const title = titleOf(theme);
-    const iconImg = theme.icon ? propImg(theme.icon) : null, idef = theme.icon ? PROPS[theme.icon] : null;
+    const title = titleOf(th);
+    const iconImg = th.icon ? propImg(th.icon) : null, idef = th.icon ? PROPS[th.icon] : null;
     const iw = 80, ih = idef ? iw * idef.h / idef.w : 0;
     let fs = 58; ctx.font = `900 ${fs}px ${FONT}`;   // 긴 문구는 글씨를 줄여 한 줄에
     const maxTw = W - pad * 2 - (iconImg ? (iw + 24) * 2 : 0);
@@ -955,10 +955,10 @@
       ctx.drawImage(iconImg, W / 2 - tw / 2 - iw - 24, fy + 140 - ih / 2, iw, ih);
       ctx.save(); ctx.translate(W / 2 + tw / 2 + 24 + iw, 0); ctx.scale(-1, 1); ctx.drawImage(iconImg, 0, fy + 140 - ih / 2, iw, ih); ctx.restore();
     }
-    if (!theme.plain) { ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 140); }
-    ctx.fillStyle = theme.plain ? (dark ? '#fff' : INK) : theme.accent; ctx.fillText(title, W / 2, fy + 140);
+    if (!th.plain) { ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(title, W / 2, fy + 140); }
+    ctx.fillStyle = th.plain ? (dark ? '#fff' : INK) : th.accent; ctx.fillText(title, W / 2, fy + 140);
     ctx.font = `800 30px ${FONT}`; ctx.fillStyle = dark ? 'rgba(255,255,255,.75)' : 'rgba(74,63,85,.75)';
-    ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 218);
+    ctx.fillText(`${formatDate(date)}  ·  PosePop`, W / 2, fy + 218);
     return cv;
   }
   async function buildResult() {
