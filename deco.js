@@ -89,7 +89,6 @@ window.PosePopDeco = function (app) {
     { id: 'crown', ko: '리본·왕관', en: 'Bows', k: ['bow', 'redbow', 'crown', 'tiara', 'daisy', 'ears'] },
     { id: 'talk', ko: '말풍선', en: 'Bubbles', k: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'] },
     { id: 'word', ko: '문구', en: 'Words', k: ['bff', 'fav', 'forever', 'happy', 'best', 'love', 'cute', 'hbd'] },
-    { id: 'y2k', ko: 'Y2K', en: 'Y2K', k: ['cd', 'fly', 'cherry', 'smiley', 'phone', 'shades'] },
   ];
   const PENS = ['#ff4fd8', '#3ef0ff', '#b6ff3b', '#ffd93b', '#9b6bff', '#ffffff', '#2a2340'];
   const TEXTC = ['#2a2340', '#ffffff', '#ff5c93', '#2f6bff', '#ff7a1a', '#9b6bff'];
