@@ -70,8 +70,8 @@ window.PosePopCostume = function (app) {
     },
   ];
   const TXT = {
-    ko: { retake: '다시 찍기', fixFace: '얼굴 위치 고치기', tapCut: '사진을 눌러\n다시 찍거나 고쳐요', bg: '배경 지우기', bgWork: '배경을 지우는 중…', bgFail: '배경 지우기를 준비하지 못했어요', editHint: '사진을 누르면 얼굴 위치를 고칠 수 있어요', editTitle: '얼굴을 끌어서 옮기고, 두 손가락으로 크기를 맞춰요', smaller: '작게', bigger: '크게', rotL: '↺ 왼쪽', rotR: '오른쪽 ↻', reset: '원래대로', done: '완료', shoot: '촬영 시작', again: '처음부터 다시 찍기', save: '사진 저장', home: '처음으로', back: '뒤로', noFace: '얼굴을 동그라미 안에 맞춰 주세요', sceneWait: '사람 찾기를 준비하는 중…', sceneFar: '뒤로 가서 온몸이 나오게!', sceneNone: '화면 안에 서 주세요', fixPerson: '사람 위치 고치기', editTitleScene: '사람을 끌어서 옮기고, 두 손가락으로 크기를 맞춰요', poses: '4포즈', ready: '준비!' },
-    en: { retake: 'Retake', fixFace: 'Fix face', tapCut: 'Tap a photo to\nretake or fix it', bg: 'Remove background', bgWork: 'Removing background…', bgFail: 'Could not prepare background removal', editHint: 'Tap a photo to fix the face', editTitle: 'Drag to move, pinch to resize', smaller: 'Smaller', bigger: 'Bigger', rotL: '↺ Left', rotR: 'Right ↻', reset: 'Reset', done: 'Done', shoot: 'Start', again: 'Start over', save: 'Save photo', home: 'Home', back: 'Back', noFace: 'Put your face in the circle', sceneWait: 'Getting ready…', sceneFar: 'Step back so your whole body shows!', sceneNone: 'Stand in the picture', fixPerson: 'Fix position', editTitleScene: 'Drag to move, pinch to resize', poses: '4 poses', ready: 'Ready!' },
+    ko: { retake: '다시 찍기', fixFace: '얼굴 위치 고치기', tapCut: '사진을 눌러\n다시 찍거나 고쳐요', bg: '배경 지우기', bgWork: '배경을 지우는 중…', bgFail: '배경 지우기를 준비하지 못했어요', editHint: '사진을 누르면 얼굴 위치를 고칠 수 있어요', editTitle: '얼굴을 끌어서 옮기고, 두 손가락으로 크기를 맞춰요', smaller: '작게', bigger: '크게', rotL: '↺ 왼쪽', rotR: '오른쪽 ↻', reset: '원래대로', done: '완료', shoot: '촬영 시작', again: '처음부터 다시 찍기', save: '사진 저장', home: '처음으로', back: '뒤로', noFace: '얼굴을 동그라미 안에 맞춰 주세요', sceneWait: '사람 찾기를 준비하는 중…', sceneFar: '뒤로 가서 온몸이 나오게!', sceneNone: '화면 안에 서 주세요', fixPerson: '사람 위치 고치기', sticker: '스티커 테두리', editTitleScene: '사람을 끌어서 옮기고, 두 손가락으로 크기를 맞춰요', poses: '4포즈', ready: '준비!' },
+    en: { retake: 'Retake', fixFace: 'Fix face', tapCut: 'Tap a photo to\nretake or fix it', bg: 'Remove background', bgWork: 'Removing background…', bgFail: 'Could not prepare background removal', editHint: 'Tap a photo to fix the face', editTitle: 'Drag to move, pinch to resize', smaller: 'Smaller', bigger: 'Bigger', rotL: '↺ Left', rotR: 'Right ↻', reset: 'Reset', done: 'Done', shoot: 'Start', again: 'Start over', save: 'Save photo', home: 'Home', back: 'Back', noFace: 'Put your face in the circle', sceneWait: 'Getting ready…', sceneFar: 'Step back so your whole body shows!', sceneNone: 'Stand in the picture', fixPerson: 'Fix position', sticker: 'Sticker outline', editTitleScene: 'Drag to move, pinch to resize', poses: '4 poses', ready: 'Ready!' },
   };
   const tx = (k) => TXT[app.lang()][k];
 
@@ -180,7 +180,22 @@ window.PosePopCostume = function (app) {
   }
 
   // ---------- 배경 여행: 오린 사람을 흰 테두리 스티커로 ----------
-  const personCv = document.createElement('canvas'), ringCv = document.createElement('canvas');
+  const personCv = document.createElement('canvas'), ringCv = document.createElement('canvas'), rimCv = document.createElement('canvas');
+  // 배경 색 읽기 (포즈마다 한 번): 사람이 서는 쪽의 평균색 · 밝은 빛 색
+  const statCache = new Map();
+  function bgStats(bg, key) {
+    if (statCache.has(key)) return statCache.get(key);
+    const c = document.createElement('canvas'); c.width = 16; c.height = 24;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bg, 0, 0, 16, 24);
+    const d = x.getImageData(0, 0, 16, 24).data, px = [];
+    for (let y = 0; y < 24; y++) for (let xx = 0; xx < 16; xx++) { const i = (y * 16 + xx) * 4; px.push([d[i], d[i + 1], d[i + 2], y, xx]); }
+    const avg = (a) => a.reduce((m, p) => [m[0] + p[0] / a.length, m[1] + p[1] / a.length, m[2] + p[2] / a.length], [0, 0, 0]).map(Math.round);
+    const mid = avg(px.filter((p) => p[3] >= 7 && p[4] >= 2 && p[4] <= 13));
+    const lum = (p) => p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11;
+    const light = avg([...px].sort((a, b) => lum(b) - lum(a)).slice(0, 60));
+    const st = { mid, light, dark: lum(mid) < 110 };
+    statCache.set(key, st); return st;
+  }
   function paintScene(ctx, C, i, src, xf, sc, bg, opt = {}) {
     const w = Math.round(W * sc), hh = Math.round(H * sc), h = C.hole;
     ctx.drawImage(bg, 0, 0, w, hh);
@@ -196,6 +211,7 @@ window.PosePopCostume = function (app) {
       if (xf.r) { const cx = h.x + h.w / 2, cy = h.y + h.h / 2; p.translate(cx, cy); p.rotate(xf.r * Math.PI / 180); p.translate(-cx, -cy); }
       p.translate(xf.x, xf.y); p.scale(xf.m ? -xf.s : xf.s, xf.s); p.drawImage(src, 0, 0); p.restore();
       p.setTransform(1, 0, 0, 1, 0, 0);
+      if (!S.sticker) { natural(ctx, C, i, bg, xf, sc, w, hh); drawTitle(ctx, C, i, sc, opt); return; }
       // 흰 테두리: 사람 모양을 둘레로 여러 번 찍고 흰색으로 칠한다
       const r = Math.max(2, 14 * sc), q = ringCv.getContext('2d');
       q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, hh);
@@ -207,6 +223,39 @@ window.PosePopCostume = function (app) {
       ctx.drawImage(personCv, 0, 0);
     }
     drawTitle(ctx, C, i, sc, opt);
+  }
+  // 자연스럽게: 가장자리 다듬기 · 배경 색에 맞추기 · 둘레 빛 · 발밑 그림자 (personCv 에 사람이 그려진 뒤)
+  function natural(ctx, C, i, bg, xf, sc, w, hh) {
+    const st = bgStats(bg, C.id + i), p = personCv.getContext('2d'), q = ringCv.getContext('2d');
+    const rgb = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+    // 1) 가장자리를 살짝 안쪽으로 (오린 경계의 배경 찌꺼기 줄이기)
+    q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, hh); q.drawImage(personCv, 0, 0);
+    const e = Math.max(1, 1.6 * sc);
+    for (const [dx, dy] of [[e, 0], [-e, 0], [0, e], [0, -e]]) { p.globalCompositeOperation = 'destination-in'; p.drawImage(ringCv, dx, dy); }
+    q.clearRect(0, 0, w, hh); q.drawImage(personCv, 0, 0);   // 다듬은 모양 보관 (색 바꾼 뒤 다시 씌운다)
+    // 2) 배경 색에 맞추기: 부드러운 빛 섞기 + 아주 옅은 색 입히기
+    p.globalCompositeOperation = 'soft-light'; p.fillStyle = rgb(st.mid, 0.55); p.fillRect(0, 0, w, hh);
+    p.globalCompositeOperation = 'source-atop'; p.fillStyle = rgb(st.mid, st.dark ? 0.16 : 0.1); p.fillRect(0, 0, w, hh);
+    p.globalCompositeOperation = 'destination-in'; p.drawImage(ringCv, 0, 0);
+    p.globalCompositeOperation = 'source-over';
+    // 3) 발밑 그림자
+    if (xf.foot) {
+      const fx = xf.x + (xf.m ? -1 : 1) * xf.s * xf.foot.u, fy = xf.y + xf.s * xf.foot.v, fw = xf.s * xf.foot.w * 0.62;
+      ctx.save(); ctx.scale(sc, sc); ctx.translate(fx, fy); ctx.scale(1, 0.18);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, fw);
+      g.addColorStop(0, 'rgba(15,10,30,.5)'); g.addColorStop(0.6, 'rgba(15,10,30,.22)'); g.addColorStop(1, 'rgba(15,10,30,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, fw, 0, 7); ctx.fill(); ctx.restore();
+    }
+    ctx.drawImage(personCv, 0, 0);
+    // 4) 둘레 빛: 사람 테두리 안쪽 얇은 띠에 배경의 밝은 빛을 번지게
+    if (rimCv.width !== w || rimCv.height !== hh) { rimCv.width = w; rimCv.height = hh; }
+    const r = rimCv.getContext('2d'), k = Math.max(1.5, 5 * sc);
+    r.globalCompositeOperation = 'source-over'; r.clearRect(0, 0, w, hh); r.drawImage(ringCv, 0, 0);
+    r.globalCompositeOperation = 'source-in'; r.fillStyle = rgb(st.light, 1); r.fillRect(0, 0, w, hh);
+    r.globalCompositeOperation = 'destination-out';
+    for (const [dx, dy] of [[k, k], [-k, k], [k, -k], [-k, -k]]) r.drawImage(ringCv, dx, dy);
+    r.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.45; ctx.drawImage(rimCv, 0, 0); ctx.restore();
   }
   // 사람 모양(알파)에서 사람이 있는 상자 찾기 → 배경 속 서는 자리에 맞춘 xf
   const boxCv = document.createElement('canvas'); boxCv.width = 64; boxCv.height = 64;
@@ -225,7 +274,8 @@ window.PosePopCostume = function (app) {
     if (box.feet) { s = Math.min(H * 0.64 / box.h, W * 0.8 / box.w); bottom = H * 0.93; }   // 온몸: 발을 바닥에
     else { s = Math.min(W * 0.78 / box.w, H * 0.72 / box.h); bottom = H + 12; }               // 상반신: 아래 끝에 붙여서
     const cx = box.x + box.w / 2;
-    return { x: m ? W / 2 + s * cx : W / 2 - s * cx, y: bottom - s * (box.y + box.h), s, m, r: 0, found: true, feet: box.feet };
+    const foot = box.feet ? { u: cx, v: box.y + box.h, w: box.w } : null;   // 발밑 그림자 자리 (사진 좌표)
+    return { x: m ? W / 2 + s * cx : W / 2 - s * cx, y: bottom - s * (box.y + box.h), s, m, r: 0, found: true, feet: box.feet, foot };
   }
 
   // ---------- 첫 화면 카드 (400×300: 포즈 두 개를 나란히) ----------
@@ -241,7 +291,7 @@ window.PosePopCostume = function (app) {
   }
 
   // ---------- 촬영 화면 ----------
-  const S = { bg: !!app.store.get('csBg', false), deco: [], C: null, shots: [], i: 0, busy: false, xf: null, raf: 0, lastDet: 0, faceSeen: 0, count: null, flash: 0, ready: null };
+  const S = { sticker: !!app.store.get('tripSticker', false), bg: !!app.store.get('csBg', false), deco: [], C: null, shots: [], i: 0, busy: false, xf: null, raf: 0, lastDet: 0, faceSeen: 0, count: null, flash: 0, ready: null };
   const live = $('#csCanvas'), lctx = live.getContext('2d');
   const LIVE_SC = live.width / W;
 
@@ -250,7 +300,6 @@ window.PosePopCostume = function (app) {
     S.shots = [null, null, null, null]; S.deco = []; S.i = 0; S.retake = false; S.busy = false; S.xf = null; S.count = null;
     S.liveCut = null; S.liveBox = null; S.lastDet = 0;
     if (S.C.kind === 'scene') { const seg = segOf(); if (seg.state !== 'ready') seg.load().catch(() => {}); }
-    $('#csBg').closest('label').hidden = S.C.kind === 'scene';   // 배경 여행은 늘 배경을 지운다
     S.ready = loadAll(S.C); S.ready.catch(() => {});   // 못 받으면 찍을 때 다시 받는다
     $('#csDone').hidden = true; $('#csEdit').hidden = true; $('#csLive').hidden = false;
     renderSlots(); setMission(); setButtons();
@@ -473,8 +522,9 @@ window.PosePopCostume = function (app) {
       };
       box.append(hit);
     });
-    $('#csBgLabel').textContent = tx('bg');
-    $('#csBg').checked = S.bg;
+    const scene = S.C.kind === 'scene';   // 배경 여행: 같은 스위치로 '스티커 테두리' 켜고 끄기
+    $('#csBgLabel').textContent = tx(scene ? 'sticker' : 'bg');
+    $('#csBg').checked = scene ? S.sticker : S.bg;
   }
   // 한 컷만 다시 찍기: 촬영 화면으로 가서 그 컷만 찍고 4×6으로 돌아온다 (뒤로 가면 그대로 돌아옴)
   function retake(i) {
@@ -541,7 +591,12 @@ window.PosePopCostume = function (app) {
     },
     wheel: (k) => { if (E.i >= 0) zoomBy(k); },
   });
-  $('#csBg').onchange = (e) => setBg(e.target.checked);
+  $('#csBg').onchange = async (e) => {
+    if (S.C.kind !== 'scene') return setBg(e.target.checked);
+    S.sticker = e.target.checked; app.store.set('tripSticker', S.sticker);
+    for (let i = 0; i < 4; i++) await renderShot(i);
+    await finish();
+  };
 
   const save = () => app.exporter.save(sheet);
 
