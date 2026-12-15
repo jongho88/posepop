@@ -4,6 +4,14 @@
  */
 (function () {
   window.PosePopArt = window.PosePopArt || {};
-  window.PosePopArt.CHARS = { poppy: 'chars/poppy.webp', joy: 'chars/joy.webp' };
+  window.PosePopArt.CHARS = {
+    poppy: 'chars/poppy.webp', 'poppy-wink': 'chars/poppy-wink.webp', 'poppy-wow': 'chars/poppy-wow.webp',
+    joy: 'chars/joy.webp', 'joy-wink': 'chars/joy-wink.webp', 'joy-wow': 'chars/joy-wow.webp', 'joy-puff': 'chars/joy-puff.webp',
+  };
+  // 표정 순서 — 카드·컷마다 돌아가며 쓴다 (모두 같은 자리·같은 크기라 소품 위치는 그대로)
+  window.PosePopArt.CHAR_SETS = {
+    poppy: ['poppy', 'poppy-wink', 'poppy-wow'],
+    joy: ['joy', 'joy-wow', 'joy-wink', 'joy-puff'],
+  };
   window.PosePopArt.CHAR_FACE = { x: 0.5, y: 0.5, w: 0.22 };   // 그림 안 얼굴 자리 (비율)
 })();

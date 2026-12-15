@@ -168,9 +168,11 @@
     }
   }
   let thumbBroken = false;   // 미리보기를 그리는 동안 캐릭터 그림이 없어서 임시 그림을 썼는지
-  function drawDummy(ctx, W, H, bg, who = 'poppy') {
+  // who: 'poppy' | 'joy', face: 표정 번호 (돌아가며)
+  function drawDummy(ctx, W, H, bg, who = 'poppy', face = 0) {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    const im = CHAR_IMG[who];
+    const set = (window.PosePopArt.CHAR_SETS || {})[who] || [who];
+    const im = CHAR_IMG[set[face % set.length]];
     if (im && im.complete && im.naturalWidth) { ctx.drawImage(im, 0, 0, W, H); return; }
     thumbBroken = true;   // 아래는 그림을 못 받았을 때의 임시 얼굴 — 이걸로 그린 미리보기는 저장하지 않는다
     ctx.fillStyle = '#c9b6f2'; ctx.beginPath(); ctx.ellipse(W * .5, H * 1.02, W * .3, H * .3, 0, 0, Math.PI * 2); ctx.fill();
@@ -277,7 +279,9 @@
       $('#themesTrack > .themes[data-tab="chars"]').append(card);
       queueThumb(cv, 'chars', 'char|' + C.id, async (c, off) => { await charReady; await costume.drawThumb(off, C); });
     }
-    for (const th of THEMES) {
+    const tabCount = {};
+    THEMES.forEach((th) => {
+      const ti = tabCount[tabOf(th)] = (tabCount[tabOf(th)] ?? -1) + 1;   // 탭 안에서 몇 번째 — 카드마다 표정을 돌려 쓴다
       const box = $(`#themesTrack > .themes[data-tab="${tabOf(th)}"]`);
       const card = document.createElement('button');
       card.type = 'button'; card.className = 'theme-card';
@@ -306,15 +310,15 @@
       queueThumb(cv, tabOf(th), key, async (c) => {
         await preloadTheme(th);
         if (th.frame) {   // 꾸밈 프레임: 첫 컷 부분을 잘라서 보여주기
-          const strip = composeStrip(th, dummyShots(), new Date());
+          const strip = composeStrip(th, dummyShots(ti), new Date());
           c.drawImage(strip, 0, 40, 1200, 900, 0, 0, 400, 300);
         } else if (th.plain) {   // 프레임만: 색 테두리 안에 사진 자리
           c.fillStyle = frameHex(th); c.fillRect(0, 0, 400, 300);
-          c.save(); roundRect(c, 28, 28, 344, 244, 14); c.clip(); c.translate(28, 28); c.scale(344 / 400, 244 / 300); drawDummy(c, 400, 300, '#efe6f3', 'joy'); c.restore();
+          c.save(); roundRect(c, 28, 28, 344, 244, 14); c.clip(); c.translate(28, 28); c.scale(344 / 400, 244 / 300); drawDummy(c, 400, 300, '#efe6f3', 'joy', ti); c.restore();
           c.strokeStyle = 'rgba(74,63,85,.15)'; c.lineWidth = 2; c.strokeRect(1, 1, 398, 298);
-        } else { drawDummy(c, 400, 300, th.bg); drawProps(c, th.cuts[0], 400, 300); }
+        } else { drawDummy(c, 400, 300, th.bg, 'poppy', ti); drawProps(c, th.cuts[0], 400, 300); }
       });
-    }
+    });
   }
   // 테마 카드 미리보기: 지금 보는 탭부터 한 장씩, 쉬는 틈에 그린다 (첫 화면이 멈추지 않게). 그린 것은 기억해 두고 다시 쓴다
   const thumbCache = new Map();   // 열쇠 → 400×300 캔버스
@@ -639,7 +643,7 @@
       const cv = document.createElement('canvas'); cv.width = 240; cv.height = 180;
       const c = cv.getContext('2d');
       if (s) { c.drawImage(s.photo, 0, 0, 240, 180); drawProps(c, s.props, 240, 180, false); }
-      else { drawDummy(c, 240, 180, theme.plain ? '#efe6f3' : theme.bg, theme.plain ? 'joy' : 'poppy'); c.globalAlpha = 0.9; drawProps(c, theme.cuts[i], 240, 180, false); }
+      else { drawDummy(c, 240, 180, theme.plain ? '#efe6f3' : theme.bg, theme.plain ? 'joy' : 'poppy', i); c.globalAlpha = 0.9; drawProps(c, theme.cuts[i], 240, 180, false); }
       if (theme.frame && FRAMES[theme.frame]) {   // 꾸밈 프레임: 창 모양 미리 보기
         c.globalAlpha = 0.7; c.beginPath(); c.rect(0, 0, 240, 180); FRAMES[theme.frame].shape(c, i, 0, 0, 240, 180);
         c.fillStyle = frameHex(); c.fill('evenodd'); c.globalAlpha = 1;
@@ -750,17 +754,22 @@
       ? `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
       : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   }
-  let dummyCache = null;
-  function dummyShots() {
-    let d = dummyCache;
+  const dummyCache = new Map();   // 표정 번호 → 컷 크기 캔버스
+  function dummyCut(face) {
+    let d = dummyCache.get(face);
     if (!d) {
       d = document.createElement('canvas'); d.width = CUT_W; d.height = CUT_H;
       const was = thumbBroken; thumbBroken = false;
-      drawDummy(d.getContext('2d'), CUT_W, CUT_H, '#efe6f3', 'joy');
-      if (!thumbBroken) dummyCache = d;   // 캐릭터 그림이 있을 때만 기억 (임시 얼굴은 다음에 다시)
+      drawDummy(d.getContext('2d'), CUT_W, CUT_H, '#efe6f3', 'joy', face);
+      if (!thumbBroken) dummyCache.set(face, d);   // 캐릭터 그림이 있을 때만 기억 (임시 얼굴은 다음에 다시)
       thumbBroken = thumbBroken || was;
     }
-    return [0, 1, 2, 3].map(() => ({ photo: d, props: [] }));
+    return d;
+  }
+  // 사진 없이 보여줄 네컷 — 컷마다 표정이 다르게 (start: 첫 컷 표정)
+  function dummyShots(start = 0) {
+    const n = ((window.PosePopArt.CHAR_SETS || {}).joy || [1]).length;
+    return [0, 1, 2, 3].map((i) => ({ photo: dummyCut((start + i) % n), props: [] }));
   }
   // ---------- 사진 필터 (완성 네컷에만) ----------
   // 픽셀을 직접 바꿔서 아이폰 사파리 어디서나 똑같이 나오게 한다. 컷마다 한 번만 계산해 두고 다시 쓴다.
