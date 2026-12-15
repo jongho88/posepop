@@ -1,7 +1,7 @@
 /* 포즈팝 서비스워커 — 인터넷이 되면 항상 최신 파일, 안 되면 저장해둔 파일 */
 // 캐시 이름 = 앱 버전 (등록할 때 sw.js?v=버전 으로 넘겨준다 → version.js 한 곳에서 정해짐)
 const CACHE = 'posepop-' + (new URL(location.href).searchParams.get('v') || 'dev');
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'segment.js', 'face.js', 'camera.js', 'remote.js', 'duo.js', 'ice.js', 'print.js', 'gesture.js', 'zoom.js', 'version.js', 'nav.js', 'export.js', 'deco.js', 'costume.js', 'themes.js', 'props-hq.js', 'props-xmas.js', 'props-xmas-more.js', 'props-valentine.js', 'props-more.js', 'characters.js', 'frames.js', 'qr.js', 'config.js', 'viewer.html', 'viewer.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'segment.js', 'face.js', 'camera.js', 'remote.js', 'duo.js', 'ice.js', 'print.js', 'gesture.js', 'zoom.js', 'version.js', 'nav.js', 'export.js', 'deco.js', 'costume.js', 'themes.js', 'props-hq.js', 'props-xmas.js', 'props-xmas-more.js', 'props-valentine.js', 'props-more.js', 'characters.js', 'frames.js', 'qr.js', 'config.js', 'viewer.html', 'viewer.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'chars/poppy.webp', 'chars/joy.webp',
   // 캐릭터 그림: 인터넷이 없어도 캐릭터를 쓸 수 있게 미리 저장
   ...['roar', 'skate', 'jump', 'wave', 'hole'].map((k) => `costumes/dino-${k}.webp`), ...[1, 2, 3, 4].map((i) => `costumes/bunny-${i}.webp`),
   ...['curtsy', 'wave', 'heart', 'tada', 'hole'].map((k) => `costumes/princess-${k}.webp`)];

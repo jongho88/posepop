@@ -156,7 +156,7 @@
   const CHAR_IMG = {};
   const charReady = Promise.all(Object.entries(window.PosePopArt.CHARS || {}).map(([k, s]) => new Promise((r) => {
     const im = new Image(); im.onload = r; im.onerror = r;
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); CHAR_IMG[k] = im;
+    im.src = s + '?v=' + APP_VERSION; CHAR_IMG[k] = im;   // chars/*.webp
   })));
   function drawDummy(ctx, W, H, bg, who = 'poppy') {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);

@@ -124,7 +124,10 @@ window.PosePopCostume = function (app) {
       f.translate(xf.x, xf.y); f.scale(xf.m ? -xf.s : xf.s, xf.s); f.drawImage(src, 0, 0); f.restore();
     } else {
       f.fillStyle = '#fbe3d3'; f.fillRect(h.x - 10, h.y - 10, h.w + 20, h.h + 20);
-      if (opt.face) { const k = h.w * C.fit / 100; f.drawImage(opt.face, cx - 200 * k, cy + h.h * C.dy - 141 * k, 400 * k, 300 * k); }   // 조이 얼굴: 가운데 (200,141), 너비 100
+      if (opt.face) {   // 예시 얼굴 (메인 캐릭터 그림): 얼굴 가운데 (50%,50%), 너비 22% → 얼굴 자리에 맞추기
+        const F = window.PosePopArt.CHAR_FACE, iw = 400, ih = 300, k = h.w * C.fit / (F.w * iw);
+        f.drawImage(opt.face, cx - F.x * iw * k, cy + h.h * C.dy - F.y * ih * k, iw * k, ih * k);
+      }
     }
     const top = f.createLinearGradient(0, h.y, 0, h.y + h.h * 0.45);
     const sk = C.shadeK ?? 1;   // 얼굴 위 그늘 세기 (후드가 없는 캐릭터는 옅게)
