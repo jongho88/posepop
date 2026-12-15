@@ -182,7 +182,7 @@
     // 카메라는 화면을 떠나도 1분 동안 켜둔다. 다시 들어올 때 아이폰이 권한을 또 묻지 않게.
     clearTimeout(camIdleTimer);
     if (name === 'camera') { startCamera(); requestWakeLock(); preloadSegmenter(); if (faceMode === 'on' && !theme.plain) loadFaceDetector(); }
-    else if (nav.usesCamera(name)) { startCamera(); requestWakeLock(); loadFaceDetector(); renderSegs(); }
+    else if (nav.usesCamera(name)) { startCamera(); requestWakeLock(); loadFaceDetector(); }
     else if (!remote.active && !duo.on) { releaseWakeLock(); camIdleTimer = setTimeout(() => { if (!camScreen() && !remote.active && !duo.on) stopCamera(); }, 60000); }
     if (name !== 'costume' && costume) costume.leave();
   }
@@ -1250,6 +1250,7 @@
     mirror: () => facing === 'user',
     faces,
     sampleFace: () => CHAR_IMG.joy,
+    flipCam: () => setFacing(facing === 'user' ? 'environment' : 'user'),
     shutter: () => shutterSound(),
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
     seg, store, toast, deco, exporter, nav,
@@ -1479,6 +1480,8 @@
     if (shooting) { abortShoot = true; duo.stopPressed(); return; }
     duo.beforeStart(runSession);
   };
+  // 카메라 앞/뒤 바꾸기 (소품 촬영 설정 · 캐릭터 🔄 버튼이 같이 쓴다)
+  function setFacing(v) { facing = v; store.set('facing', v); stopCamera(); startCamera(); }
   // 설정 (세그먼트 버튼)
   function renderSegs() {
     const make = (box, items, current, onPick) => {
@@ -1495,9 +1498,7 @@
       const wasOff = soundMode === 'off'; soundMode = v; store.set('sound', v);
       if (wasOff !== (v === 'off')) { stopCamera(); startCamera(); }   // 마이크를 켜고 끄려면 다시 연결
     });
-    const pickCam = (v) => { facing = v; store.set('facing', v); stopCamera(); startCamera(); };
-    make($('#segCam'), [['user', t('front')], ['environment', t('rear')]], facing, pickCam);
-    make($('#csCam'), [['user', t('front')], ['environment', t('rear')]], facing, (v) => { if (!costume.busy()) pickCam(v); });   // 캐릭터 화면 (찍는 중에는 그대로)
+    make($('#segCam'), [['user', t('front')], ['environment', t('rear')]], facing, setFacing);
     make($('#segFace'), [['off', t('off')], ['on', t('on')]], faceMode, (v) => { faceMode = v; store.set('face', v); if (v === 'on' && !theme.plain) loadFaceDetector(); });
     $('#optFace').hidden = theme.plain;
   }

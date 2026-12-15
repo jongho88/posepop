@@ -99,13 +99,17 @@
   <!-- 캐릭터: 얼굴은 카메라, 몸은 캐릭터 그림 (costume.js) -->
   <section id="costume" class="screen" hidden>
     <div id="csLive">
-      <h2 id="csTitle" class="cs-title"></h2>
-      <div class="cs-stage"><canvas id="csCanvas" width="480" height="720"></canvas><p id="csHint" class="cs-hint" hidden></p></div>
+      <div class="cs-stage"><div class="cs-frame">
+        <canvas id="csCanvas" width="480" height="720"></canvas>
+        <p id="csHint" class="cs-hint" hidden></p>
+        <button id="csBack" class="cs-round cs-back" type="button" aria-label="back">←</button>
+        <button id="csFlip" class="cs-round cs-flip" type="button" aria-label="camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3.2l-1.6-2.2H8.8L7.2 7H4a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 4 20h16a1.5 1.5 0 0 0 1.5-1.5v-10A1.5 1.5 0 0 0 20 7z"/><path d="M9 12.6a3.2 3.2 0 0 1 5.6-1.6M15 14.4a3.2 3.2 0 0 1-5.6 1.6"/><path d="M14.8 9.4v1.8H13M9.2 17.6v-1.8H11"/></svg></button>
+      </div></div>
       <div id="csMission" class="cs-mission"></div>
-      <div id="csSlots" class="cs-slots"></div>
-      <div class="cs-opt"><span data-t="camera"></span><div class="seg" id="csCam"></div></div>
-      <button id="csShoot" class="shutter" type="button"><span class="dot"></span><span class="label"></span></button>
-      <div class="links"><button id="csBack" class="link-btn" type="button"></button></div>
+      <div class="cs-bottom">
+        <div id="csSlots" class="cs-slots"></div>
+        <button id="csShoot" class="shutter" type="button"><span class="dot"></span><span class="label"></span></button>
+      </div>
     </div>
     <div id="csEdit" hidden>
       <p id="csEditTitle" class="hint"></p>

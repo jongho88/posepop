@@ -121,7 +121,7 @@ window.PosePopCostume = function (app) {
     ctx.drawImage(cos, 0, 0, w, hh);
     if (opt.noText) return;
     ctx.save(); ctx.scale(sc, sc);
-    ctx.translate(i % 2 ? 640 : 190, 120); ctx.rotate((i % 2 ? 8 : -10) * Math.PI / 180);
+    ctx.translate(i % 2 ? 620 : 240, 128); ctx.rotate((i % 2 ? 8 : -10) * Math.PI / 180);
     ctx.font = `900 92px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     ctx.lineWidth = 18; ctx.strokeStyle = INK; ctx.strokeText(P.t[app.lang()], 0, 30);
     ctx.fillStyle = P.c; ctx.fillText(P.t[app.lang()], 0, 30);
@@ -150,8 +150,8 @@ window.PosePopCostume = function (app) {
     S.shots = [null, null, null, null]; S.deco = []; S.i = 0; S.busy = false; S.xf = null; S.count = null;
     S.ready = loadAll(S.C);
     $('#csDone').hidden = true; $('#csEdit').hidden = true; $('#csLive').hidden = false;
-    $('#csTitle').textContent = S.C.name[app.lang()];
     renderSlots(); setMission(); setButtons();
+    requestAnimationFrame(fitLive);
     app.faces.load();
     cancelAnimationFrame(S.raf); S.raf = requestAnimationFrame(tick);
   }
@@ -165,7 +165,6 @@ window.PosePopCostume = function (app) {
   }
   function setButtons() {
     $('#csShoot .label').textContent = tx('shoot');
-    $('#csBack').textContent = tx('back');
     $('#csDeco').textContent = app.lang() === 'ko' ? '✨ 꾸미기' : '✨ Decorate';
     $('#csAgain').textContent = tx('again'); $('#csSave').textContent = tx('save'); $('#csHome').textContent = tx('home');
     $('#csShoot').disabled = S.busy;
@@ -382,6 +381,16 @@ window.PosePopCostume = function (app) {
 
   $('#csShoot').onclick = shoot;
   $('#csBack').onclick = () => app.nav.back();
+  $('#csFlip').onclick = () => { if (!S.busy) app.flipCam(); };   // 카메라 앞/뒤 (찍는 중에는 그대로)
+  // 한 화면에 다 들어가게: 캐릭터 그림 크기를 남은 높이에 맞춘다 (촬영 버튼이 늘 보이게)
+  function fitLive() {
+    if ($('#csLive').hidden || app.screen() !== 'costume') return;
+    const stage = $('#csLive .cs-stage'), top = stage.getBoundingClientRect().top;
+    const rest = $('#csMission').offsetHeight + $('#csLive .cs-bottom').offsetHeight + 28;
+    const h = Math.max(220, window.innerHeight - top - rest);
+    live.style.width = Math.min(stage.clientWidth, h * 2 / 3) + 'px';
+  }
+  window.addEventListener('resize', fitLive);
   $('#csHome').onclick = () => app.nav.back();
   $('#csAgain').onclick = () => open(S.C.id);
   $('#csSave').onclick = save;
@@ -398,7 +407,7 @@ window.PosePopCostume = function (app) {
     done: () => S.shots.every(Boolean),   // 4컷 다 찍음
     save: () => save(),
     stop: () => { S.busy = false; S.count = null; },
-    refreshText: () => { if (S.C) { setMission(); setButtons(); renderSlots(); $('#csTitle').textContent = S.C.name[app.lang()]; } },
+    refreshText: () => { if (S.C) { setMission(); setButtons(); renderSlots(); } },
     _state: S,
   };
 };
