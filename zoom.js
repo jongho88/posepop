@@ -6,8 +6,7 @@ window.PosePopZoom = (() => {
   'use strict';
   const MAX = 5;
   let box, img, s = 1, tx = 0, ty = 0;
-  const pts = new Map();
-  let pinch = null, pan = null, lastTap = 0, swipe = null;
+  let g = null, mode = null, B = null, swipeDy = 0;   // 손가락 (gesture.js)
 
   function build() {
     box = document.createElement('div');
@@ -16,10 +15,26 @@ window.PosePopZoom = (() => {
     document.body.append(box);
     img = box.querySelector('img');
     box.querySelector('.zoom-x').onclick = close;
-    box.addEventListener('pointerdown', down);
-    box.addEventListener('pointermove', move);
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => box.addEventListener(t, up));
-    box.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
+    // 두 번 톡 = 확대/원래대로 · 두 손가락 = 확대 · 확대했을 때 끌기 = 옮기기 · 확대 안 했을 때 아래로 쓸기 = 닫기
+    g = window.PosePopGesture(box, {
+      down: (p, e) => !e.target.closest('.zoom-x'),
+      tap2: ([x, y]) => zoomAt(x, y, s > 1.01 ? 1 : 2.5, true),
+      begin: (n) => { B = { s, tx, ty }; mode = n > 1 ? 'pinch' : s > 1.01 ? 'pan' : 'swipe'; swipeDy = 0; },
+      move: ({ dx, dy, k, c0 }) => {
+        if (mode === 'pinch') { s = B.s; tx = B.tx; ty = B.ty; zoomAt(c0[0], c0[1], B.s * k); tx += dx; ty += dy; clamp(); apply(); }
+        else if (mode === 'pan') { tx = B.tx + dx; ty = B.ty + dy; clamp(); apply(); }
+        else if (dy > 0) {
+          swipeDy = dy;
+          img.style.transition = 'none'; img.style.transform = `translate(0, ${dy}px) scale(${1 - Math.min(dy, 300) / 1500})`;
+          box.style.background = `rgba(0,0,0,${1 - Math.min(dy, 300) / 500})`;
+        }
+      },
+      end: () => {
+        if (mode === 'swipe') { if (swipeDy > 120) close(); else { box.style.background = ''; apply(true); } }
+        mode = null;
+      },
+      wheel: (k, [x, y]) => zoomAt(x, y, s * (k > 1 ? 1.15 : 1 / 1.15)),
+    });
   }
   const center = () => { const r = box.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   function apply(anim) {
@@ -42,50 +57,9 @@ window.PosePopZoom = (() => {
     if (s === 1) { tx = 0; ty = 0; }
     clamp(); apply(anim);
   }
-  function down(e) {
-    if (e.target.closest('.zoom-x')) return;
-    box.setPointerCapture(e.pointerId);
-    pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2) {
-      const [a, b] = [...pts.values()];
-      pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 };
-      pan = null; swipe = null;
-    } else if (pts.size === 1) {
-      const now = Date.now();
-      if (now - lastTap < 300) { zoomAt(e.clientX, e.clientY, s > 1.01 ? 1 : 2.5, true); lastTap = 0; pan = null; return; }
-      lastTap = now;
-      if (s > 1.01) pan = { x: e.clientX, y: e.clientY, tx, ty };
-      else swipe = { y: e.clientY, x: e.clientX };
-    }
-  }
-  function move(e) {
-    if (!pts.has(e.pointerId)) return;
-    pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pinch && pts.size >= 2) {
-      const [a, b] = [...pts.values()];
-      const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-      zoomAt(mx, my, pinch.s * (d / pinch.d));
-      tx += mx - pinch.mx; ty += my - pinch.my; pinch.mx = mx; pinch.my = my; clamp(); apply();
-    } else if (pan) {
-      tx = pan.tx + (e.clientX - pan.x); ty = pan.ty + (e.clientY - pan.y); clamp(); apply();
-    } else if (swipe) {   // 확대 안 했을 때 아래로 쓸면 닫기
-      const dy = e.clientY - swipe.y;
-      if (dy > 0) { img.style.transition = 'none'; img.style.transform = `translate(0, ${dy}px) scale(${1 - Math.min(dy, 300) / 1500})`; box.style.background = `rgba(0,0,0,${1 - Math.min(dy, 300) / 500})`; }
-    }
-  }
-  function up(e) {
-    if (!pts.has(e.pointerId)) return;
-    pts.delete(e.pointerId);
-    if (pts.size < 2) pinch = null;
-    if (pts.size === 0) {
-      if (swipe && e.clientY - swipe.y > 120) { close(); }
-      else if (swipe) { box.style.background = ''; apply(true); }
-      pan = null; swipe = null;
-    }
-  }
   function open(src, hint) {
     if (!box) build();
-    s = 1; tx = 0; ty = 0; pts.clear(); pinch = pan = swipe = null;
+    s = 1; tx = 0; ty = 0; g.reset(); mode = null;
     img.src = src; box.querySelector('.zoom-hint').textContent = hint || '';
     box.style.background = ''; box.hidden = false; apply();
     requestAnimationFrame(() => box.classList.add('open'));

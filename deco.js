@@ -140,7 +140,7 @@ window.PosePopDeco = function (app) {
 
   // ---------- 꾸미기 화면 ----------
   const root = $('#deco'), cv = $('#decoCanvas'), cx = cv.getContext('2d');
-  const D = { base: null, items: [], undo: [], redo: [], sel: -1, mode: 'st', cat: 'spark', pen: PENS[0], penW: 0.012, textC: TEXTC[2], onDone: null, open: false, k: 1, ox: 0, oy: 0, ptr: new Map(), act: null };
+  const D = { base: null, items: [], undo: [], redo: [], sel: -1, mode: 'st', cat: 'spark', pen: PENS[0], penW: 0.012, textC: TEXTC[2], onDone: null, open: false, k: 1, ox: 0, oy: 0, act: null };
 
   function open(base, items, onDone) {
     D.base = base; D.items = JSON.parse(JSON.stringify(items || [])); D.start = JSON.stringify(D.items); D.undo = []; D.redo = []; D.sel = -1; D.onDone = onDone; D.open = true; D.exit = null;
@@ -238,45 +238,47 @@ window.PosePopDeco = function (app) {
   }
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
-  cv.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); cv.setPointerCapture(e.pointerId);
-    const p = toImg(e); D.ptr.set(e.pointerId, p);
-    if (D.mode === 'pen') {
-      if (D.ptr.size > 1) { if (D.act && D.act.pen) { D.items.pop(); D.undo.pop(); } D.act = null; draw(); return; }   // 두 손가락이면 그리지 않음
-      snap(); const it = { t: 'pen', c: D.pen, w: unit() * D.penW, p: [Math.round(p[0]), Math.round(p[1])] };
-      D.items.push(it); D.act = { pen: it }; draw(); return;
-    }
-    if (D.ptr.size === 2 && D.sel >= 0) {   // 두 손가락: 크기 · 회전
-      const [a, b] = [...D.ptr.values()], it = D.items[D.sel];
-      D.act = { pinch: true, d: dist(a, b), a: ang(a, b), s: it.s, r: it.r || 0, moved: false }; return;
-    }
-    const h = handle(p);
-    if (h === 'del') { snap(); D.items.splice(D.sel, 1); D.sel = -1; D.act = null; draw(); return; }
-    if (h === 'rot') { const it = D.items[D.sel]; D.act = { rot: true, d0: dist([it.x, it.y], p), a0: ang([it.x, it.y], p), s: it.s, r: it.r || 0, moved: false }; return; }
-    const i = hit(p);
-    if (i >= 0) {
-      if (i !== D.items.length - 1) { snap(); D.items.push(D.items.splice(i, 1)[0]); D.sel = D.items.length - 1; D.act = { drag: true, p, x: D.items[D.sel].x, y: D.items[D.sel].y, moved: true, snapped: true }; }
-      else { D.sel = i; D.act = { drag: true, p, x: D.items[i].x, y: D.items[i].y, moved: false }; }
-    } else { D.sel = -1; D.act = null; }
-    draw();
+  // 손가락 (gesture.js): 펜이면 그리기, 아니면 ✕ 지우기 · ↻ 돌리기 · 끌기 · 두 손가락 크기/회전
+  window.PosePopGesture(cv, {
+    map: toImg,
+    down: (p) => {
+      D.act = null;
+      if (D.mode === 'pen') {
+        snap(); const it = { t: 'pen', c: D.pen, w: unit() * D.penW, p: [Math.round(p[0]), Math.round(p[1])] };
+        D.items.push(it); D.act = { pen: it }; draw(); return true;
+      }
+      const h = handle(p);
+      if (h === 'del') { snap(); D.items.splice(D.sel, 1); D.sel = -1; draw(); return false; }
+      if (h === 'rot') { D.act = { rot: true, p0: p }; return true; }
+      const i = hit(p);
+      if (i < 0) { D.sel = -1; draw(); return false; }
+      if (i !== D.items.length - 1) { snap(); D.items.push(D.items.splice(i, 1)[0]); D.act = { snapped: true }; }   // 누른 것을 맨 위로
+      else D.act = {};
+      D.sel = D.items.length - 1; draw(); return true;
+    },
+    begin: (n) => {
+      const A = D.act; if (!A) return;
+      if (A.pen) { if (n > 1) { D.items.pop(); D.undo.pop(); D.act = null; draw(); } return; }   // 두 손가락이면 그리지 않음
+      const it = D.items[D.sel]; if (!it) return;
+      A.base = { x: it.x, y: it.y, s: it.s, r: it.r || 0 };
+      if (n > 1) A.rot = false;
+    },
+    move: ({ dx, dy, k, turn, c, n }) => {
+      const A = D.act; if (!A) return;
+      if (A.pen) { const q = A.pen.p, lx = q[q.length - 2], ly = q[q.length - 1]; if (Math.hypot(c[0] - lx, c[1] - ly) > unit() * 0.004) { q.push(Math.round(c[0]), Math.round(c[1])); draw(); } return; }
+      const it = D.items[D.sel], B = A.base; if (!it || !B) return;
+      if (!A.moved) { if (!A.snapped) snap(); A.moved = true; }
+      if (A.rot) {   // ↻ 손잡이: 가운데를 기준으로 돌리고 키우기
+        const o = [B.x, B.y];
+        it.s = Math.max(unit() * 0.04, B.s * dist(o, c) / Math.max(1, dist(o, A.p0))); it.r = B.r + ang(o, c) - ang(o, A.p0);
+      } else {
+        it.x = B.x + dx; it.y = B.y + dy;
+        if (n > 1) { it.s = Math.max(unit() * 0.04, B.s * k); it.r = B.r + turn; }
+      }
+      draw();
+    },
+    end: () => { D.act = null; draw(); },
   });
-  cv.addEventListener('pointermove', (e) => {
-    if (!D.ptr.has(e.pointerId)) return;
-    const p = toImg(e); D.ptr.set(e.pointerId, p);
-    const A = D.act; if (!A) return;
-    if (A.pen) { const q = A.pen.p, lx = q[q.length - 2], ly = q[q.length - 1]; if (Math.hypot(p[0] - lx, p[1] - ly) > unit() * 0.004) { q.push(Math.round(p[0]), Math.round(p[1])); draw(); } return; }
-    const it = D.items[D.sel]; if (!it) return;
-    const first = () => { if (!A.moved) { if (!A.snapped) snap(); A.moved = true; } };
-    if (A.pinch && D.ptr.size >= 2) { const [a, b] = [...D.ptr.values()]; first(); it.s = Math.max(unit() * 0.04, A.s * dist(a, b) / A.d); it.r = A.r + ang(a, b) - A.a; draw(); return; }
-    if (A.rot) { first(); it.s = Math.max(unit() * 0.04, A.s * dist([it.x, it.y], p) / A.d0); it.r = A.r + ang([it.x, it.y], p) - A.a0; draw(); return; }
-    if (A.drag && D.ptr.size === 1) { first(); it.x = A.x + p[0] - A.p[0]; it.y = A.y + p[1] - A.p[1]; draw(); }
-  });
-  const up = (e) => {
-    D.ptr.delete(e.pointerId);
-    if (D.act && D.act.pinch && D.ptr.size === 1) { const it = D.items[D.sel], p = [...D.ptr.values()][0]; D.act = it ? { drag: true, p, x: it.x, y: it.y, moved: true, snapped: true } : null; return; }
-    if (!D.ptr.size) { if (D.act && D.act.pen && D.act.pen.p.length < 4) draw(); D.act = null; }
-  };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
   // ---------- 아래 도구 ----------
   function setMode(m) {

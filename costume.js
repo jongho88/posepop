@@ -336,7 +336,7 @@ window.PosePopCostume = function (app) {
   }
 
   // ---------- 컷 편집 (얼굴 옮기기 · 크기 · 기울기) ----------
-  const E = { i: -1, pts: new Map(), base: null };
+  const E = { i: -1 };
   const ec = $('#csEditCanvas'), ex = ec.getContext('2d'), ESC = ec.width / W;
   function openEdit(i) {
     if (!S.shots[i] || !S.shots[i].xf) return;
@@ -364,22 +364,19 @@ window.PosePopCostume = function (app) {
   };
   for (const b of document.querySelectorAll('#csEdit [data-cs]')) b.onclick = () => EDIT[b.dataset.cs]();
   async function closeEdit() { if (E.i < 0) return; const i = E.i; E.i = -1; await renderShot(i); $('#csEdit').hidden = true; await finish(); }
-  const toEc = (e) => { const r = ec.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-  const mid = (a) => [a.reduce((s2, q) => s2 + q[0], 0) / a.length, a.reduce((s2, q) => s2 + q[1], 0) / a.length];
-  const dist = (a) => Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
-  function editStart() { const xf = S.shots[E.i].xf, a = [...E.pts.values()]; E.base = { x: xf.x, y: xf.y, s: xf.s, c: mid(a), d: a.length > 1 ? dist(a) : 0 }; }
-  ec.onpointerdown = (e) => { if (E.i < 0) return; ec.setPointerCapture(e.pointerId); E.pts.set(e.pointerId, toEc(e)); editStart(); };
-  ec.onpointermove = (e) => {
-    if (E.i < 0 || !E.pts.has(e.pointerId)) return;
-    E.pts.set(e.pointerId, toEc(e));
-    const xf = S.shots[E.i].xf, a = [...E.pts.values()], c = mid(a), B = E.base;
-    const k = a.length > 1 && B.d ? dist(a) / B.d : 1;
-    // 손가락 가운데를 기준으로 키우면서 옮기기
-    xf.s = B.s * k; xf.x = c[0] + (B.x - B.c[0]) * k; xf.y = c[1] + (B.y - B.c[1]) * k;
-    drawEdit();
-  };
-  ec.onpointerup = ec.onpointercancel = (e) => { E.pts.delete(e.pointerId); if (E.pts.size) editStart(); };
-  ec.addEventListener('wheel', (e) => { e.preventDefault(); if (E.i >= 0) zoomBy(e.deltaY < 0 ? 1.04 : 1 / 1.04); }, { passive: false });
+  // 끌기 = 옮기기 · 두 손가락 = 손가락 가운데를 기준으로 키우기 (gesture.js). 좌표는 카드 픽셀
+  let eb = null;
+  window.PosePopGesture(ec, {
+    map: (e) => { const r = ec.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; },
+    down: () => E.i >= 0,
+    begin: () => { const xf = S.shots[E.i].xf; eb = { x: xf.x, y: xf.y, s: xf.s }; },
+    move: ({ k, c, c0 }) => {
+      const xf = S.shots[E.i].xf;
+      xf.s = eb.s * k; xf.x = c[0] + (eb.x - c0[0]) * k; xf.y = c[1] + (eb.y - c0[1]) * k;
+      drawEdit();
+    },
+    wheel: (k) => { if (E.i >= 0) zoomBy(k); },
+  });
   $('#csBg').onchange = (e) => setBg(e.target.checked);
 
   const save = () => app.exporter.save(sheet);

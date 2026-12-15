@@ -1135,7 +1135,7 @@
   $('#btnCombineFromResult').onclick = () => openCombine('left');
 
   // ---------- 4. 소품 조정 ----------
-  const edit = { i: 0, sel: 0, pointers: new Map(), start: null };
+  const edit = { i: 0, sel: 0 };
   const ecv = $('#editCanvas'), ectx = ecv.getContext('2d');
   function openEdit(i) { edit.i = i; edit.sel = 0; nav.go('edit'); renderEdit(); }
   function renderEdit() {
@@ -1167,40 +1167,19 @@
     }
     return -1;
   }
-  function gestureStart() {
-    const pr = shots[edit.i].props[edit.sel]; if (!pr) { edit.start = null; return; }
-    const pts = [...edit.pointers.values()];
-    edit.start = { pr: { ...pr }, pts: pts.map((p) => ({ ...p })) };
-  }
-  ecv.addEventListener('pointerdown', (e) => {
-    ecv.setPointerCapture(e.pointerId);
-    const pt = toCut(e);
-    if (edit.pointers.size === 0) { const k = hitTest(pt); if (k >= 0) edit.sel = k; }
-    edit.pointers.set(e.pointerId, pt);
-    gestureStart(); renderEdit();
+  // 끌기 = 옮기기 · 두 손가락 = 크기 · 돌리기 (gesture.js). 좌표는 컷 픽셀
+  let editBase = null;
+  window.PosePopGesture(ecv, {
+    map: (e) => { const q = toCut(e); return [q.x * CUT_W, q.y * CUT_H]; },
+    down: ([x, y]) => { const k = hitTest({ x: x / CUT_W, y: y / CUT_H }); if (k >= 0) edit.sel = k; renderEdit(); },
+    begin: () => { const pr = shots[edit.i].props[edit.sel]; editBase = pr ? { ...pr } : null; },
+    move: ({ dx, dy, k, turn, n }) => {
+      const pr = shots[edit.i].props[edit.sel], B = editBase; if (!pr || !B) return;
+      pr.x = Math.min(1.1, Math.max(-0.1, B.x + dx / CUT_W)); pr.y = Math.min(1.1, Math.max(-0.1, B.y + dy / CUT_H));
+      if (n > 1) { pr.w = Math.min(1.4, Math.max(0.04, B.w * k)); pr.r = (B.r || 0) + turn * 180 / Math.PI; }
+      renderEdit();
+    },
   });
-  ecv.addEventListener('pointermove', (e) => {
-    if (!edit.pointers.has(e.pointerId) || !edit.start) return;
-    edit.pointers.set(e.pointerId, toCut(e));
-    const pr = shots[edit.i].props[edit.sel]; const st = edit.start; const now = [...edit.pointers.values()];
-    if (now.length === 1 && st.pts.length === 1) {
-      pr.x = st.pr.x + (now[0].x - st.pts[0].x); pr.y = st.pr.y + (now[0].y - st.pts[0].y);
-    } else if (now.length >= 2 && st.pts.length >= 2) {
-      const vec = (a, b) => ({ x: (b.x - a.x) * CUT_W, y: (b.y - a.y) * CUT_H });
-      const v0 = vec(st.pts[0], st.pts[1]), v1 = vec(now[0], now[1]);
-      const d0 = Math.hypot(v0.x, v0.y) || 1, d1 = Math.hypot(v1.x, v1.y);
-      pr.w = Math.min(1.4, Math.max(0.04, st.pr.w * d1 / d0));
-      pr.r = (st.pr.r || 0) + (Math.atan2(v1.y, v1.x) - Math.atan2(v0.y, v0.x)) * 180 / Math.PI;
-      const m0 = { x: (st.pts[0].x + st.pts[1].x) / 2, y: (st.pts[0].y + st.pts[1].y) / 2 };
-      const m1 = { x: (now[0].x + now[1].x) / 2, y: (now[0].y + now[1].y) / 2 };
-      pr.x = st.pr.x + (m1.x - m0.x); pr.y = st.pr.y + (m1.y - m0.y);
-    }
-    pr.x = Math.min(1.1, Math.max(-0.1, pr.x)); pr.y = Math.min(1.1, Math.max(-0.1, pr.y));
-    renderEdit();
-  });
-  const endPointer = (e) => { edit.pointers.delete(e.pointerId); gestureStart(); };
-  ecv.addEventListener('pointerup', endPointer);
-  ecv.addEventListener('pointercancel', endPointer);
   $$('[data-edit]').forEach((b) => b.addEventListener('click', () => {
     const s = shots[edit.i]; const pr = s.props[edit.sel];
     switch (b.dataset.edit) {
