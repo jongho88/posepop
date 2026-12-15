@@ -25,6 +25,7 @@
 ## 주소
 
 - 앱 주소: **https://posepop.pages.dev** (Cloudflare Pages, GitHub에 올리면 자동 배포)
+- 새 버전 낼 때: `version.js`의 숫자 한 줄만 바꾼다. 새 파일(스크립트·그림)을 추가했다면 `sw.js`의 SHELL 목록에도 넣는다.
 - 예전 주소 https://jongho88.github.io/posepop/ 도 열리지만, 카메라 권한 창에 GitHub 아이디가 보여서 새 주소를 씁니다.
 
 ## 1. GitHub Pages에 올리기 (예전 방식)

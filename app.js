@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.38.1';
+  const APP_VERSION = window.POSEPOP_VERSION || '?';   // version.js 한 곳에서
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1703,7 +1703,7 @@
     duo.resumeAudio();
   }, { capture: true });
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=' + APP_VERSION)   // 주소가 바뀌면 서비스워커도 새로 설치.catch(() => {});
 
   $$('[data-edit]').forEach((b) => { b.innerHTML = EDIT_ICONS[b.dataset.edit]; });
   $('#btnEditDone').innerHTML = EDIT_ICONS.done;
