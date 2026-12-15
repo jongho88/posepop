@@ -340,7 +340,11 @@
           if (saved) off.getContext('2d').drawImage(saved, 0, 0);
           else { await j.draw(off.getContext('2d'), off); thumbDisk.put(j.key, off); drew = true; }
           thumbCache.set(j.key, off);
-        } catch (e) { console.warn('thumb', e); }
+        } catch (e) {   // 그림을 못 받았으면 반쪽짜리를 저장하지 않고, 3초 뒤에 한 번 더 (두 번까지)
+          console.warn('thumb', e);
+          if ((j.tries = (j.tries || 0) + 1) <= 2) setTimeout(() => { thumbJobs.push(j); if (!thumbRun) { thumbRun = true; runThumbs(); } }, 3000);
+          continue;
+        }
       }
       j.cv.getContext('2d').drawImage(off, 0, 0);
       if (drew) await breathe();   // 새로 그렸으면 숨 돌리기

@@ -43,9 +43,17 @@ window.PosePopCostume = function (app) {
 
   // ---------- 그림 불러오기 ----------
   const imgs = {}, done = {};   // done: 다 불러온 그림 (실시간 화면에서 바로 쓴다)
-  const load = (src) => imgs[src] || (imgs[src] = new Promise((res, rej) => {
-    const im = new Image(); im.onload = () => { done[src] = im; res(im); }; im.onerror = rej; im.src = src + '?v=' + app.version;
-  }));
+  // 그림 불러오기: 실패하면 0.8초 뒤 한 번 더. 그래도 안 되면 실패를 기억하지 않는다 (다음에 다시 시도)
+  const fetchImg = (url) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('image ' + url)); im.src = url; });
+  function load(src) {
+    if (imgs[src]) return imgs[src];
+    const url = src + '?v=' + app.version;
+    imgs[src] = fetchImg(url)
+      .catch(() => new Promise((r) => setTimeout(r, 800)).then(() => fetchImg(url + '&r=1')))
+      .then((im) => { done[src] = im; return im; })
+      .catch((e) => { delete imgs[src]; throw e; });
+    return imgs[src];
+  }
   const loadAll = (C) => Promise.all([...C.poses.map((p) => load(p.img)), C.mask ? load(C.mask) : null]);
 
   // 바탕 (포즈마다 한 번만 그려 둔다)
@@ -130,7 +138,7 @@ window.PosePopCostume = function (app) {
 
   // ---------- 첫 화면 카드 (400×300: 포즈 두 개를 나란히) ----------
   async function drawThumb(cv, C) {   // 첫 화면 카드: 첫 포즈와 마지막 포즈 두 장만 불러와서
-    await Promise.all([load(C.poses[0].img), load(C.poses[3].img), C.mask ? load(C.mask) : null]).catch(() => {});
+    await Promise.all([load(C.poses[0].img), load(C.poses[3].img), C.mask ? load(C.mask) : null]);   // 못 받으면 오류 → 미리보기를 저장하지 않고 나중에 다시
     const c = cv.getContext('2d'), face = app.sampleFace();
     const t = document.createElement('canvas'); t.width = 200; t.height = 300; const tc = t.getContext('2d');
     for (const [k, i] of [[0, 0], [1, 3]]) {
@@ -148,7 +156,7 @@ window.PosePopCostume = function (app) {
   function open(id) {
     S.C = LIST.find((c) => c.id === id) || LIST[0];
     S.shots = [null, null, null, null]; S.deco = []; S.i = 0; S.busy = false; S.xf = null; S.count = null;
-    S.ready = loadAll(S.C);
+    S.ready = loadAll(S.C); S.ready.catch(() => {});   // 못 받으면 찍을 때 다시 받는다
     $('#csDone').hidden = true; $('#csEdit').hidden = true; $('#csLive').hidden = false;
     renderSlots(); setMission(); setButtons();
     requestAnimationFrame(fitLive);
@@ -237,7 +245,7 @@ window.PosePopCostume = function (app) {
     if (S.i >= 4) { S.i = Math.max(0, S.shots.findIndex((x) => !x)); }   // 다 못 찍었는데 끝난 상태면 빈 칸부터
     S.busy = true; setButtons();
     try {
-      await S.ready;
+      await S.ready.catch(() => (S.ready = loadAll(S.C)));   // 처음에 못 받은 그림이 있으면 다시
       while (S.i < 4 && S.busy) {
         setMission(); renderSlots();
         for (let n = 3; n >= 1 && S.busy; n--) { S.count = n; await wait(800); }
