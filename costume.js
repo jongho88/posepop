@@ -36,8 +36,8 @@ window.PosePopCostume = function (app) {
     },
   ];
   const TXT = {
-    ko: { bg: '배경 지우기', bgWork: '배경을 지우는 중…', bgFail: '배경 지우기를 준비하지 못했어요', editHint: '사진을 누르면 얼굴 위치를 고칠 수 있어요', editTitle: '얼굴을 끌어서 옮기고, 두 손가락으로 크기를 맞춰요', smaller: '작게', bigger: '크게', rotL: '↺ 왼쪽', rotR: '오른쪽 ↻', reset: '원래대로', done: '완료', shoot: '촬영 시작', again: '다시 찍기', save: '사진 저장', home: '처음으로', back: '뒤로', noFace: '얼굴을 동그라미 안에 맞춰 주세요', poses: '4포즈', ready: '준비!' },
-    en: { bg: 'Remove background', bgWork: 'Removing background…', bgFail: 'Could not prepare background removal', editHint: 'Tap a photo to fix the face', editTitle: 'Drag to move, pinch to resize', smaller: 'Smaller', bigger: 'Bigger', rotL: '↺ Left', rotR: 'Right ↻', reset: 'Reset', done: 'Done', shoot: 'Start', again: 'Retake', save: 'Save photo', home: 'Home', back: 'Back', noFace: 'Put your face in the circle', poses: '4 poses', ready: 'Ready!' },
+    ko: { retake: '다시 찍기', fixFace: '얼굴 위치 고치기', tapCut: '사진을 눌러\n다시 찍거나 고쳐요', bg: '배경 지우기', bgWork: '배경을 지우는 중…', bgFail: '배경 지우기를 준비하지 못했어요', editHint: '사진을 누르면 얼굴 위치를 고칠 수 있어요', editTitle: '얼굴을 끌어서 옮기고, 두 손가락으로 크기를 맞춰요', smaller: '작게', bigger: '크게', rotL: '↺ 왼쪽', rotR: '오른쪽 ↻', reset: '원래대로', done: '완료', shoot: '촬영 시작', again: '처음부터 다시 찍기', save: '사진 저장', home: '처음으로', back: '뒤로', noFace: '얼굴을 동그라미 안에 맞춰 주세요', poses: '4포즈', ready: '준비!' },
+    en: { retake: 'Retake', fixFace: 'Fix face', tapCut: 'Tap a photo to\nretake or fix it', bg: 'Remove background', bgWork: 'Removing background…', bgFail: 'Could not prepare background removal', editHint: 'Tap a photo to fix the face', editTitle: 'Drag to move, pinch to resize', smaller: 'Smaller', bigger: 'Bigger', rotL: '↺ Left', rotR: 'Right ↻', reset: 'Reset', done: 'Done', shoot: 'Start', again: 'Start over', save: 'Save photo', home: 'Home', back: 'Back', noFace: 'Put your face in the circle', poses: '4 poses', ready: 'Ready!' },
   };
   const tx = (k) => TXT[app.lang()][k];
 
@@ -155,7 +155,7 @@ window.PosePopCostume = function (app) {
 
   function open(id) {
     S.C = LIST.find((c) => c.id === id) || LIST[0];
-    S.shots = [null, null, null, null]; S.deco = []; S.i = 0; S.busy = false; S.xf = null; S.count = null;
+    S.shots = [null, null, null, null]; S.deco = []; S.i = 0; S.retake = false; S.busy = false; S.xf = null; S.count = null;
     S.ready = loadAll(S.C); S.ready.catch(() => {});   // 못 받으면 찍을 때 다시 받는다
     $('#csDone').hidden = true; $('#csEdit').hidden = true; $('#csLive').hidden = false;
     renderSlots(); setMission(); setButtons();
@@ -181,7 +181,7 @@ window.PosePopCostume = function (app) {
   function renderSlots() {
     const box = $('#csSlots'); box.innerHTML = '';
     S.C.poses.forEach((P, i) => {
-      const d = document.createElement('div'); d.className = 'cs-slot' + (i === S.i && !S.shots.every(Boolean) ? ' on' : '');
+      const d = document.createElement('div'); d.className = 'cs-slot' + (i === S.i && (S.retake || !S.shots.every(Boolean)) ? ' on' : '');
       if (S.shots[i]) { const im = document.createElement('img'); im.src = S.shots[i].thumb; im.alt = ''; d.append(im); }
       else { const sp = document.createElement('span'); sp.textContent = P.t[app.lang()]; d.append(sp); }
       box.append(d);
@@ -253,6 +253,7 @@ window.PosePopCostume = function (app) {
         if (!S.busy) break;
         await capture(S.i);
         S.flash = 1; app.shutter();
+        if (S.retake) { S.i = 4; break; }   // 한 컷만 다시 찍기
         S.i++;
         renderSlots();
         if (S.i < 4) { setMission(); await wait(900); }
@@ -261,6 +262,7 @@ window.PosePopCostume = function (app) {
       console.error('costume shoot', e);
       app.toast((app.lang() === 'ko' ? '찍다가 문제가 생겼어요: ' : 'Something went wrong: ') + ((e && e.message) || e));
     } finally { S.busy = false; S.count = null; setButtons(); }
+    if (S.retake && S.i === 4) { await wait(400); app.nav.back(); return; }   // 다시 찍은 컷 → 4×6으로 (겹창 닫기)
     if (S.shots.every(Boolean)) {
       if (S.bg) { const seg = segOf(); if (seg.state !== 'ready') { app.toast(tx('bgWork')); try { await seg.load(); } catch {} } for (let i = 0; i < 4; i++) await renderShot(i); }
       finish();
@@ -323,16 +325,43 @@ window.PosePopCostume = function (app) {
     $('#csLive').hidden = true; $('#csDone').hidden = false;
     window.scrollTo(0, 0);
   }
+  // 4×6 위의 컷을 누르면: [다시 찍기] [얼굴 위치 고치기] (네컷 결과 화면과 같은 방식)
   function renderEditRow() {
-    const box = $('#csEditRow'); box.innerHTML = '';
+    const box = $('#csHits'); box.innerHTML = '';
+    const tip = $('#csTip'); tip.textContent = tx('tapCut');
     S.shots.forEach((sh, i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'cs-slot';
-      const im = document.createElement('img'); im.src = sh.thumb; im.alt = ''; b.append(im);
-      b.onclick = () => openEdit(i);
-      box.append(b);
+      const x = 26 + (i % 2) * 588, y = 26 + Math.floor(i / 2) * 868;   // composeSheet 와 같은 자리
+      const hit = document.createElement('div'); hit.className = 'cut-hit';
+      Object.assign(hit.style, { left: x / 12 + '%', top: y / 18 + '%', width: 560 / 12 + '%', height: 840 / 18 + '%' });
+      const menu = document.createElement('div'); menu.className = 'cut-menu';
+      for (const [icon, label, go] of [[app.icons.retake, tx('retake'), () => retake(i)], [app.icons.adjust, tx('fixFace'), () => openEdit(i)]]) {
+        const b = document.createElement('button'); b.type = 'button'; b.innerHTML = icon;
+        b.setAttribute('aria-label', label); b.title = label;
+        b.onclick = (e) => { e.stopPropagation(); go(); };
+        menu.append(b);
+      }
+      hit.append(menu);
+      hit.onclick = (e) => {
+        e.stopPropagation(); tip.hidden = true;
+        const was = hit.classList.contains('on');
+        box.querySelectorAll('.cut-hit').forEach((h) => h.classList.remove('on'));
+        if (!was) hit.classList.add('on');
+      };
+      box.append(hit);
     });
-    $('#csBgLabel').textContent = tx('bg'); $('#csEditHint').textContent = tx('editHint');
+    $('#csBgLabel').textContent = tx('bg');
     $('#csBg').checked = S.bg;
+  }
+  // 한 컷만 다시 찍기: 촬영 화면으로 가서 그 컷만 찍고 4×6으로 돌아온다 (뒤로 가면 그대로 돌아옴)
+  function retake(i) {
+    S.i = i; S.retake = true; S.xf = null;
+    $('#csDone').hidden = true; $('#csLive').hidden = false;
+    renderSlots(); setMission(); setButtons();
+    requestAnimationFrame(fitLive);
+    app.nav.overlay({
+      close: () => { if (S.busy) return false; S.retake = false; S.i = 4; finish(); return true; },
+      swipe: () => !S.busy, el: $('#csLive'),
+    });
   }
   async function setBg(on) {
     const seg = segOf();
@@ -408,7 +437,8 @@ window.PosePopCostume = function (app) {
   $('#csAgain').onclick = () => open(S.C.id);
   $('#csSave').onclick = save;
   $('#csDeco').onclick = () => app.deco.open(composeSheet(false), S.deco, (items) => { S.deco = items; finish(); });
-  $('#csSheet').onclick = () => sheet && app.zoom && app.zoom(sheet.url);
+  $('#csZoom').onclick = (e) => { e.stopPropagation(); if (sheet && app.zoom) app.zoom(sheet.url); };
+  document.addEventListener('click', () => document.querySelectorAll('#csHits .cut-hit.on').forEach((h) => h.classList.remove('on')));
 
   return {
     list: LIST,

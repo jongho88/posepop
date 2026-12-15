@@ -453,7 +453,6 @@ dialog:has(> .dlg-x) > h3 { padding: 0 34px; }
 .cs-switch input:checked { background: var(--primary); }
 .cs-switch input:checked::after { transform: translateX(18px); }
 .cs-edit-hint { text-align: center; margin: 0 0 12px; }
-#csEditRow .cs-slot { padding: 0; cursor: pointer; }
 #csEditCanvas { touch-action: none; }
 
 /* ---------- 꾸미기 (deco.js) ---------- */
@@ -502,3 +501,7 @@ body.deco-on { overflow: hidden; }
 .cs-bottom .cs-slots { flex: 1; max-width: 210px; margin: 0; gap: 6px; }
 .cs-bottom .cs-slot { font-size: 10px; border-radius: 8px; }
 .cs-bottom .shutter { margin: 4px 0; }
+.cs-sheet-box { position: relative; width: min(100%, calc(70vh * 2 / 3)); }
+.cs-sheet-box img { width: 100%; display: block; }
+#csHits { position: absolute; inset: 0; }
+#csTip { left: 22%; top: 42%; }   /* 가운데 (몸통 쯤 — 얼굴을 가리지 않게) */

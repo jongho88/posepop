@@ -1255,6 +1255,7 @@
     faces,
     sampleFace: () => CHAR_IMG.joy,
     flipCam: () => setFacing(facing === 'user' ? 'environment' : 'user'),
+    icons: { retake: ICON_RETAKE, adjust: ICON_ADJUST },
     shutter: () => shutterSound(),
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
     seg, store, toast, deco, exporter, nav,
