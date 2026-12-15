@@ -264,7 +264,7 @@
       card.append(cv, name);
       card.onclick = () => { nav.go('costume'); costume.open(C.id); };
       $('#themesTrack > .themes[data-tab="chars"]').append(card);
-      charReady.then(() => costume.drawThumb(cv, C));
+      queueThumb(cv, 'chars', 'char|' + C.id, async (c, off) => { await charReady; await costume.drawThumb(off, C); });
     }
     for (const th of THEMES) {
       const box = $(`#themesTrack > .themes[data-tab="${tabOf(th)}"]`);
@@ -291,8 +291,9 @@
       card.append(cv, name, icons);
       card.onclick = () => chooseTheme(th);
       box.append(card);
-      preloadTheme(th).then(() => {
-        const c = cv.getContext('2d');
+      const key = `${th.id}|${th.frame ? lang : ''}|${th.frame || th.plain ? frameHex(th) : ''}`;   // 글씨·색이 바뀔 때만 새로
+      queueThumb(cv, tabOf(th), key, async (c) => {
+        await preloadTheme(th);
         if (th.frame) {   // 꾸밈 프레임: 첫 컷 부분을 잘라서 보여주기
           const strip = composeStrip(th, dummyShots(), new Date());
           c.drawImage(strip, 0, 40, 1200, 900, 0, 0, 400, 300);
@@ -303,6 +304,48 @@
         } else { drawDummy(c, 400, 300, th.bg); drawProps(c, th.cuts[0], 400, 300); }
       });
     }
+  }
+  // 테마 카드 미리보기: 지금 보는 탭부터 한 장씩, 쉬는 틈에 그린다 (첫 화면이 멈추지 않게). 그린 것은 기억해 두고 다시 쓴다
+  const thumbCache = new Map();   // 열쇠 → 400×300 캔버스
+  // 폰에 저장 (Cache Storage): 다음에 앱을 열 때는 그리지 않고 꺼내 쓴다. 버전이 바뀌면 새로 그린다
+  const thumbDisk = {
+    box: 'posepop-thumbs-' + APP_VERSION,
+    url: (key) => './__thumb/' + encodeURIComponent(key),
+    async get(key) {
+      try { const r = await (await caches.open(this.box)).match(this.url(key)); return r ? await createImageBitmap(await r.blob()) : null; } catch { return null; }
+    },
+    async put(key, cv) {
+      try { const b = await new Promise((r) => cv.toBlob(r, 'image/webp', 0.9)); if (b) await (await caches.open(this.box)).put(this.url(key), new Response(b)); } catch { /* 저장 못 해도 괜찮음 */ }
+    },
+  };
+  const thumbJobs = [];
+  let thumbRun = false;
+  function queueThumb(cv, tab, key, draw) {
+    const hit = thumbCache.get(key);
+    if (hit) { cv.getContext('2d').drawImage(hit, 0, 0); return; }
+    thumbJobs.push({ cv, tab, key, draw });
+    if (!thumbRun) { thumbRun = true; setTimeout(runThumbs, 0); }
+  }
+  const breathe = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 200 }) : setTimeout(r, 16)));
+  async function runThumbs() {
+    while (thumbJobs.length) {
+      let k = thumbJobs.findIndex((j) => j.tab === homeTab); if (k < 0) k = 0;   // 지금 보는 탭 먼저
+      const j = thumbJobs.splice(k, 1)[0];
+      if (!j.cv.isConnected) continue;   // 카드를 새로 만들었으면 (언어 바꾸기 등) 건너뛰기
+      let off = thumbCache.get(j.key), drew = false;
+      if (!off) {
+        off = document.createElement('canvas'); off.width = 400; off.height = 300;
+        const saved = await thumbDisk.get(j.key);   // 전에 그려서 폰에 저장해 둔 것
+        try {
+          if (saved) off.getContext('2d').drawImage(saved, 0, 0);
+          else { await j.draw(off.getContext('2d'), off); thumbDisk.put(j.key, off); drew = true; }
+          thumbCache.set(j.key, off);
+        } catch (e) { console.warn('thumb', e); }
+      }
+      j.cv.getContext('2d').drawImage(off, 0, 0);
+      if (drew) await breathe();   // 새로 그렸으면 숨 돌리기
+    }
+    thumbRun = false;
   }
   // 소품 묶음(pool)이 있는 테마는 촬영할 때마다 4개를 무작위로 고른다. 머리 위 소품은 최대 2개.
   function pickCuts(th) {

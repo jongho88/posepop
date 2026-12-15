@@ -129,8 +129,8 @@ window.PosePopCostume = function (app) {
   }
 
   // ---------- 첫 화면 카드 (400×300: 포즈 두 개를 나란히) ----------
-  async function drawThumb(cv, C) {
-    await loadAll(C).catch(() => {});
+  async function drawThumb(cv, C) {   // 첫 화면 카드: 첫 포즈와 마지막 포즈 두 장만 불러와서
+    await Promise.all([load(C.poses[0].img), load(C.poses[3].img), C.mask ? load(C.mask) : null]).catch(() => {});
     const c = cv.getContext('2d'), face = app.sampleFace();
     const t = document.createElement('canvas'); t.width = 200; t.height = 300; const tc = t.getContext('2d');
     for (const [k, i] of [[0, 0], [1, 3]]) {
