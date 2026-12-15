@@ -307,7 +307,7 @@ window.PosePopDuo = (app) => {
     }
   }
   function askSave() {   // 방장이 저장하면 친구 폰에 저장 창 (아이폰은 사람이 직접 눌러야 저장돼서 버튼 하나로)
-    app.ask({ title: t('duoSavePrompt'), stay: t('later'), go: t('duoSaveNow'), onGo: () => app.shareFile(false) });
+    app.ask({ title: t('duoSavePrompt'), stay: t('later'), go: t('duoSaveNow'), onGo: () => app.shareFile() });
   }
   async function onMessage(raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }

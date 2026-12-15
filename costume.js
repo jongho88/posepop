@@ -285,7 +285,7 @@ window.PosePopCostume = function (app) {
   }
 
   // ---------- 4×6 완성 ----------
-  let sheetFile = null, sheetURL = null;
+  let sheet = null;   // 저장할 4×6 사진 (export.js)
   function composeSheet(withDeco = true) {
     const C = S.C, o = document.createElement('canvas'); o.width = SHEET.W; o.height = SHEET.H;
     const x = o.getContext('2d');
@@ -305,12 +305,10 @@ window.PosePopCostume = function (app) {
     if (S.deco.length) await app.deco.prepare(S.deco);
     const o = composeSheet();
     renderEditRow();
-    const blob = await new Promise((r) => o.toBlob(r, 'image/jpeg', 0.92));
-    if (sheetURL) URL.revokeObjectURL(sheetURL);
-    sheetURL = URL.createObjectURL(blob);
-    const d = new Date(), p = (n) => String(n).padStart(2, '0');
-    sheetFile = new File([blob], `posepop-${S.C.id}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.jpg`, { type: 'image/jpeg' });
-    $('#csSheet').src = sheetURL;
+    const photo = await app.exporter.make(o, { title: S.C.title, suffix: S.C.id });   // 꾸미거나 고칠 때마다 새 사진 (다시 저장해야 함)
+    if (sheet) sheet.release();
+    sheet = photo; sheet.for = S.shots;
+    $('#csSheet').src = sheet.url;
     $('#csLive').hidden = true; $('#csDone').hidden = false;
     window.scrollTo(0, 0);
   }
@@ -382,13 +380,7 @@ window.PosePopCostume = function (app) {
   ec.addEventListener('wheel', (e) => { e.preventDefault(); if (E.i >= 0) zoomBy(e.deltaY < 0 ? 1.04 : 1 / 1.04); }, { passive: false });
   $('#csBg').onchange = (e) => setBg(e.target.checked);
 
-  function save() {
-    if (!sheetFile) return;
-    const data = { files: [sheetFile] };
-    if (navigator.canShare && navigator.canShare(data)) navigator.share(data).catch((e) => { if (e.name !== 'AbortError') dl(); });
-    else dl();
-  }
-  function dl() { const a = document.createElement('a'); a.href = sheetURL; a.download = sheetFile.name; document.body.append(a); a.click(); a.remove(); }
+  const save = () => app.exporter.save(sheet);
 
   $('#csShoot').onclick = shoot;
   $('#csBack').onclick = () => history.back();
@@ -396,7 +388,7 @@ window.PosePopCostume = function (app) {
   $('#csAgain').onclick = () => open(S.C.id);
   $('#csSave').onclick = save;
   $('#csDeco').onclick = () => app.deco.open(composeSheet(false), S.deco, (items) => { S.deco = items; finish(); });
-  $('#csSheet').onclick = () => app.zoom && app.zoom(sheetURL);
+  $('#csSheet').onclick = () => sheet && app.zoom && app.zoom(sheet.url);
 
   return {
     list: LIST,
@@ -404,6 +396,7 @@ window.PosePopCostume = function (app) {
     sub: () => tx('poses'),
     drawThumb, open, leave,
     busy: () => S.busy,
+    unsaved: () => S.shots.some(Boolean) && !(sheet && sheet.for === S.shots && sheet.saved),   // 찍은 사진이 있는데 아직 저장 안 함
     editing: () => E.i >= 0,
     closeEdit: () => EDIT.done(),
     stop: () => { S.busy = false; S.count = null; },

@@ -55,7 +55,8 @@
   const overlay = { count: null, shout: 0, flash: 0 };
   let level = 0, ambientDb = -60, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
   let wakeLock = null, camIdleTimer = null;
-  let stripCanvas = null, stripFile = null, stripURL = null, stripSaved = false;
+  let stripCanvas = null, stripPhoto = null;   // stripPhoto: 저장할 네컷 사진 (export.js)
+  const exporter = window.PosePopExport({ t: (k) => t(k), toast: (m) => toast(m), version: APP_VERSION });   // 사진 만들기 · 저장 (네컷 · 4×6 · 캐릭터)
   let stripDeco = [];   // 꾸미기: 네컷 위에 붙인 스티커 · 펜 · 글씨 (deco.js)
 
   const video = $('#video');
@@ -941,56 +942,6 @@
     ctx.fillText(`${formatDate(sessionDate)}  ·  PosePop`, W / 2, fy + 218);
     return cv;
   }
-  // ---------- 사진 정보 (EXIF + XMP) ----------
-  // 캔버스로 만든 JPG에는 사진 정보가 비어 있어서, 저장 전에 직접 넣는다.
-  // 카메라 제조사·모델 = PosePop, 찍은 날짜·시간대, 설명, 키워드 PosePop
-  // → Mac 사진 앱 스마트 앨범(카메라 모델이 PosePop / 키워드 PosePop)으로 자동 모으기
-  async function addPhotoInfo(blob, date, title) {
-    try {
-      const buf = new Uint8Array(await blob.arrayBuffer());
-      if (buf[0] !== 0xFF || buf[1] !== 0xD8) return blob;
-      const p2 = (n) => String(n).padStart(2, '0');
-      const dt = `${date.getFullYear()}:${p2(date.getMonth() + 1)}:${p2(date.getDate())} ${p2(date.getHours())}:${p2(date.getMinutes())}:${p2(date.getSeconds())}`;
-      const tz = -date.getTimezoneOffset(), off = `${tz < 0 ? '-' : '+'}${p2(Math.floor(Math.abs(tz) / 60))}:${p2(Math.abs(tz) % 60)}`;
-      const ascii = (str) => [...str].map((c) => (c.charCodeAt(0) < 128 ? c.charCodeAt(0) : 63)).concat(0);
-      // TIFF (little endian): IFD0 → Exif IFD
-      const ifd0 = [[0x010E, ascii('PosePop four-cut photo')], [0x010F, ascii('PosePop')], [0x0110, ascii('PosePop')], [0x0131, ascii('PosePop ' + APP_VERSION)], [0x0132, ascii(dt)], [0x8769, null]];
-      const exif = [[0x9003, ascii(dt)], [0x9004, ascii(dt)], [0x9010, ascii(off)], [0x9011, ascii(off)]];
-      const ifdSize = (list) => 2 + list.length * 12 + 4;
-      const dataSize = (list) => list.reduce((n, [, v]) => n + (v && v.length > 4 ? v.length + (v.length & 1) : 0), 0);
-      const ifd0At = 8, ifd0Data = ifd0At + ifdSize(ifd0), exifAt = ifd0Data + dataSize(ifd0), exifData = exifAt + ifdSize(exif);
-      const tiff = new Uint8Array(exifData + dataSize(exif)), dv = new DataView(tiff.buffer);
-      tiff.set([0x49, 0x49, 0x2A, 0x00]); dv.setUint32(4, ifd0At, true);
-      const writeIfd = (at, list, dataAt) => {
-        dv.setUint16(at, list.length, true); let e = at + 2, d = dataAt;
-        for (const [tag, v] of list) {
-          dv.setUint16(e, tag, true);
-          if (!v) { dv.setUint16(e + 2, 4, true); dv.setUint32(e + 4, 1, true); dv.setUint32(e + 8, exifAt, true); }   // Exif IFD 위치
-          else {
-            dv.setUint16(e + 2, 2, true); dv.setUint32(e + 4, v.length, true);
-            if (v.length <= 4) tiff.set(v, e + 8); else { dv.setUint32(e + 8, d, true); tiff.set(v, d); d += v.length + (v.length & 1); }
-          }
-          e += 12;
-        }
-        dv.setUint32(e, 0, true);
-      };
-      writeIfd(ifd0At, ifd0, ifd0Data); writeIfd(exifAt, exif, exifData);
-      const seg = (marker, header, body) => {
-        const len = 2 + header.length + body.length, out = new Uint8Array(2 + len);
-        out.set([0xFF, marker, len >> 8, len & 255]); out.set(header, 4); out.set(body, 4 + header.length); return out;
-      };
-      const enc = new TextEncoder(), esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-      const desc = esc('PosePop' + (title ? ' · ' + title : ''));
-      const xmp = `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:CreatorTool="PosePop ${APP_VERSION}"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${desc}</rdf:li></rdf:Alt></dc:title><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${desc}</rdf:li></rdf:Alt></dc:description><dc:subject><rdf:Bag><rdf:li>PosePop</rdf:li><rdf:li>포즈팝</rdf:li></rdf:Bag></dc:subject></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
-      const app1 = seg(0xE1, enc.encode('Exif\0\0'), tiff);
-      const xmpSeg = seg(0xE1, enc.encode('http://ns.adobe.com/xap/1.0/\0'), enc.encode(xmp));
-      // 아이폰 사진 앱은 Exif가 SOI 바로 뒤에 있어야 잘 읽는다 → 브라우저가 붙인 APP0(JFIF)는 빼고 맨 앞에 넣는다
-      let at = 2;
-      if (buf[2] === 0xFF && buf[3] === 0xE0) at = 4 + ((buf[4] << 8) | buf[5]);
-      return new Blob([buf.slice(0, 2), app1, xmpSeg, buf.slice(at)], { type: 'image/jpeg' });
-    } catch (e) { console.warn('photo info', e); return blob; }
-  }
-
   async function buildResult() {
     if (shots.some((s) => !s)) return;
     if (bgMode === 'remove' && seg.state !== 'ready') {
@@ -1004,15 +955,11 @@
     if (photoFilter === 'soft') await prepareFaces(shots);   // 뽀샤시는 얼굴 부분만
     stripCanvas = composeStrip();
     if (stripDeco.length) { await deco.prepare(stripDeco); deco.render(stripCanvas.getContext('2d'), stripDeco); }
-    const d = sessionDate;
-    const blob = await addPhotoInfo(await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92)), d, titleOf(theme));
-    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-    stripFile = new File([blob], `posepop-${stamp}.jpg`, { type: 'image/jpeg' });
+    const photo = await exporter.make(stripCanvas, { date: sessionDate, title: titleOf(theme) });
     duo.sendLook({ filter: photoFilter, bg: bgMode, caption: customTitle, frameColor, frameBg: frameBgs[theme.id] || null, props: shots.map((s) => s && s.props) });
-    stripSaved = false;
-    if (stripURL) URL.revokeObjectURL(stripURL);
-    stripURL = URL.createObjectURL(blob);
-    $('#stripImg').src = stripURL;
+    if (stripPhoto) stripPhoto.release();
+    stripPhoto = photo;
+    $('#stripImg').src = photo.url;
     // 네컷 위에서 바로: 컷을 누르면 그 자리에 '다시 찍기 / 소품 조정'
     const box = $('#cutHits'); box.innerHTML = '';
     const tip = $('#editTip'); tip.textContent = t('tapToEdit'); tip.hidden = false;   // 컷을 누르면 사라지는 안내 말풍선
@@ -1042,32 +989,18 @@
       box.append(hit);
     });
   }
-  function shareFile(withTitle) {
-    const file = stripFile;
-    if (!file) return;
-    const data = { files: [file] };
-    if (withTitle) data.title = 'PosePop';
-    if (navigator.canShare && navigator.canShare(data)) {
-      navigator.share(data).then(() => { stripSaved = true; duo.saved(); }).catch((e) => { if (e.name !== 'AbortError') { console.warn(e); download(); } });
-    } else download();
-  }
-  function download() {
-    const url = stripURL, file = stripFile;
-    if (!url) return;
-    stripSaved = true; duo.saved();
-    const a = document.createElement('a'); a.href = url; a.download = file.name;
-    document.body.append(a); a.click(); a.remove();
-    toast(t('downloaded'));
+  // 네컷 저장 (같이 찍기 중이면 친구에게도 알린다)
+  async function shareFile() {
+    if (await exporter.save(stripPhoto)) duo.saved();
   }
 
   // ---------- 5. 네컷 두 장 합치기 (4×6 인화) ----------
-  const combine = { imgs: [null, null], file: null, url: null, side: 0 };
+  const combine = { imgs: [null, null], photo: null, turn: 0, side: 0 };
   const ccv = $('#combineCanvas'), cctx = ccv.getContext('2d');
   // mode: 'none' 둘 다 비움 / 'left' 방금 찍은 네컷을 왼쪽에 / 'both' 같은 네컷 2장
   function openCombine(mode) {
     const cur = stripCanvas && shots.every(Boolean) ? stripCanvas : null;
     combine.imgs = [mode !== 'none' ? cur : null, mode === 'both' ? cur : null];
-    combine.file = null;
     history.pushState({ s: 'combine' }, '');
     show('combine');
     if (window.__prepKakao) window.__prepKakao();   // 카톡 공유 도구 미리 불러두기
@@ -1103,16 +1036,13 @@
     cctx.beginPath(); cctx.moveTo(half, 0); cctx.lineTo(half, 28); cctx.moveTo(half, H - 28); cctx.lineTo(half, H); cctx.stroke();
     const ready = combine.imgs.every(Boolean);
     $('#btnCombineSave').classList.toggle('waiting', !ready);
-    combine.file = null;
+    const turn = ++combine.turn;   // 빨리 여러 번 그려도 마지막 것만 남긴다
+    if (combine.photo) { combine.photo.release(); combine.photo = null; }
     if (ready) {
-      ccv.toBlob(async (raw) => {
-        const d = new Date();
-        const blob = await addPhotoInfo(raw, d, '4×6');
-        const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-        combine.file = new File([blob], `posepop-${stamp}-4x6-mix.jpg`, { type: 'image/jpeg' });
-        if (combine.url) URL.revokeObjectURL(combine.url);
-        combine.url = URL.createObjectURL(blob);
-      }, 'image/jpeg', 0.92);
+      exporter.make(ccv, { title: '4×6', suffix: '4x6-mix' }).then((photo) => {
+        if (turn !== combine.turn) { photo.release(); return; }
+        combine.photo = photo;
+      });
     }
   }
   function pickSide(i) { combine.side = i; const inp = $('#filePick'); inp.value = ''; inp.click(); }
@@ -1128,18 +1058,15 @@
   $('#btnPickL').onclick = () => pickSide(0);
   $('#btnPickR').onclick = () => pickSide(1);
   $('#btnCombineSave').onclick = () => {
-    if (!combine.file) { toast(t('combineNeed')); return; }
-    const data = { files: [combine.file] };
-    const dl = () => { const a = document.createElement('a'); a.href = combine.url; a.download = combine.file.name; document.body.append(a); a.click(); a.remove(); toast(t('downloaded')); };
-    if (navigator.canShare && navigator.canShare(data)) navigator.share(data).catch((err) => { if (err.name !== 'AbortError') dl(); });
-    else dl();
+    if (!combine.photo) { toast(t('combineNeed')); return; }
+    exporter.save(combine.photo);
   };
   $('#btnSettings').onclick = () => openCombine('none');
   // 사진 크게 보기 (zoom.js): 네컷 결과 / 4×6 종이
-  $('#btnZoom').onclick = (e) => { e.stopPropagation(); if (stripURL) window.PosePopZoom.open(stripURL, t('zoomHint')); };
-  $('#btnZoom46').onclick = (e) => { e.stopPropagation(); window.PosePopZoom.open(combine.url || ccv.toDataURL('image/jpeg', 0.9), t('zoomHint')); };
+  $('#btnZoom').onclick = (e) => { e.stopPropagation(); if (stripPhoto) window.PosePopZoom.open(stripPhoto.url, t('zoomHint')); };
+  $('#btnZoom46').onclick = (e) => { e.stopPropagation(); window.PosePopZoom.open((combine.photo && combine.photo.url) || ccv.toDataURL('image/jpeg', 0.9), t('zoomHint')); };
   // Walgreens 1시간 인화 (print.js). 설정에서 켜야 버튼이 보인다
-  const printer = window.PosePopPrint({ t, toast, base: () => (CFG.printUrl || CFG.signalUrl || '').replace(/\/$/, ''), getFile: () => combine.file });
+  const printer = window.PosePopPrint({ t, toast, base: () => (CFG.printUrl || CFG.signalUrl || '').replace(/\/$/, ''), getFile: () => combine.photo && combine.photo.file });
   // 시험용: 주소 뒤에 ?wg=1 을 붙이면 설정이 꺼져 있어도 버튼이 보인다 (그 폰에 기억됨, ?wg=0 으로 끄기)
   { const q = new URLSearchParams(location.search).get('wg'); if (q === '1') store.set('wgTest', true); else if (q === '0') store.set('wgTest', false); }
   $('#btnWalgreens').hidden = !((CFG.walgreens || store.get('wgTest', false)) && (CFG.printUrl || CFG.signalUrl));
@@ -1331,7 +1258,7 @@
     getIce: () => ice.get(), THEMES, CUT_W, CUT_H, FONT, INK, video, preview,
     get screen() { return screen; }, get theme() { return theme; }, get shots() { return shots; },
     get shooting() { return shooting; }, get stream() { return stream; }, get facing() { return facing; },
-    get stripSaved() { return stripSaved; },
+    get stripSaved() { return !!(stripPhoto && stripPhoto.saved); },
     get pendingIndices() { return pendingIndices; }, set pendingIndices(v) { pendingIndices = v; },
   };
   const remote = window.PosePopRemote(app);
@@ -1348,7 +1275,7 @@
     sampleFace: () => CHAR_IMG.joy,
     shutter: () => shutterSound(),
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
-    seg, store, toast, deco,
+    seg, store, toast, deco, exporter,
   });
   // 촬영 화면 연결 버튼 이름: 지금 상태를 보여준다
   function updateConnectButton() {
@@ -1416,14 +1343,14 @@
   // ---------- 뒤로 가기 (뒤로 버튼 · 사파리 뒤로 · 스와이프 모두 여기로) ----------
   let skipConfirm = false;
   function needLeaveAsk() {
-    return !skipConfirm && shots.some(Boolean) && !(screen === 'result' && stripSaved);
+    return !skipConfirm && shots.some(Boolean) && !(screen === 'result' && stripPhoto && stripPhoto.saved);
   }
   function askLeave() {
     const unsaved = screen === 'result';
     ask({
       title: t(unsaved ? 'unsavedTitle' : 'leaveTitle'), body: t(unsaved ? 'unsavedBody' : 'leaveBody'),
       stay: t(unsaved ? 'unsavedSave' : 'leaveStay'), go: t(unsaved ? 'unsavedGo' : 'leaveGo'),
-      onStay: () => { if (unsaved) shareFile(false); },
+      onStay: () => { if (unsaved) shareFile(); },
       onGo: () => { skipConfirm = true; history.back(); },
     });
   }
@@ -1688,7 +1615,7 @@
   $('#btnMic').onclick = duo.toggleMic;
   $('#btnDuoLeave').onclick = duo.leaveAsk;
   $('#btnDuoClose').onclick = () => $('#duoDlg').close();
-  $('#btnSave').onclick = () => shareFile(false);
+  $('#btnSave').onclick = () => shareFile();
   // 꾸미기: 꾸미기 전 네컷 위에서 꾸미고, 돌아오면 다시 만든다
   $('#btnDeco').onclick = () => {
     if (shots.some((x) => !x)) return;
