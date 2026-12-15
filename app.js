@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.36.1';
+  const APP_VERSION = '2.37.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -1344,6 +1344,7 @@
     sampleFace: () => CHAR_IMG.joy,
     shutter: () => shutterSound(),
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
+    seg, store, toast,
   });
   // 촬영 화면 연결 버튼 이름: 지금 상태를 보여준다
   function updateConnectButton() {
@@ -1428,7 +1429,8 @@
       history.pushState({ s: screen }, ''); toast(t('hostLeads')); return;
     }
     if (screen === 'edit') { await buildResult(); show('result'); return; }
-    if (screen === 'costume') {   // 캐릭터: 찍는 중이면 멈추고 첫 화면으로
+    if (screen === 'costume') {   // 캐릭터: 편집 중이면 편집만 닫고, 아니면 멈추고 첫 화면으로
+      if (costume.editing()) { history.pushState({ s: 'costume' }, ''); costume.closeEdit(); return; }
       costume.stop(); show('home'); return;
     }
     if (screen === 'combine') { show(target === 'result' && shots.every(Boolean) ? 'result' : 'home'); return; }
@@ -1704,5 +1706,5 @@
     inAppGate(() => { if (dc && /^[A-Z0-9]{4,10}$/.test(dc)) duo.join(dc); }); }
 
   // 테스트용 훅
-  window.__posepop = { get face() { return face; }, get theme() { return theme; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES, get bg() { return bgMode; }, get seg() { return seg.state; }, duo, remote };
+  window.__posepop = { get face() { return face; }, get theme() { return theme; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES, get bg() { return bgMode; }, get seg() { return seg.state; }, duo, remote, get costume() { return costume; } };
 })();

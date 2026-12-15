@@ -15,7 +15,7 @@ window.PosePopCostume = function (app) {
     {
       id: 'dino', title: 'DINO SQUAD', name: { ko: '3D 공룡', en: '3D Dino' },
       hole: { x: 253, y: 336, w: 274, h: 233 }, mask: 'costumes/dino-hole.webp', fit: 0.62, dy: 0.08,
-      shade: '20,40,10', sheetBg: '#fffaf0', foot: '#3f9a4c', style: 'pastel',
+      shade: '20,40,10', fill: '#4c7a3c', sheetBg: '#fffaf0', foot: '#3f9a4c', style: 'pastel',
       poses: [
         { img: 'costumes/dino-roar.webp', t: { ko: '크앙!', en: 'ROAR!' }, m: { ko: '무섭게 크앙!', en: 'Roar like a dino!' }, c: '#ffd34d', bg: ['#ffe6a8', '#ffb36b'] },
         { img: 'costumes/dino-skate.webp', t: { ko: '슝~', en: 'Whoosh!' }, m: { ko: '신나게 웃어요!', en: 'Big happy smile!' }, c: '#ff8fb1', bg: ['#cfeeff', '#8fd0ff'] },
@@ -26,7 +26,7 @@ window.PosePopCostume = function (app) {
     {
       id: 'bunny', title: 'BUNNY POP', name: { ko: '스티커 토끼', en: 'Sticker Bunny' },
       hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
-      shade: '30,20,40', sheetBg: '#f4f0e8', foot: '#ff5c7a', style: 'memphis',
+      shade: '30,20,40', fill: '#ffe3ea', sheetBg: '#f4f0e8', foot: '#ff5c7a', style: 'memphis',
       poses: [
         { img: 'costumes/bunny-1.webp', t: { ko: '깡총!', en: 'HOP!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#ffd93b' },
         { img: 'costumes/bunny-2.webp', t: { ko: '냠냠', en: 'Yum!' }, m: { ko: '볼 빵빵!', en: 'Puff your cheeks!' }, c: '#4fd6a6' },
@@ -36,8 +36,8 @@ window.PosePopCostume = function (app) {
     },
   ];
   const TXT = {
-    ko: { shoot: '촬영 시작', again: '다시 찍기', save: '사진 저장', home: '처음으로', back: '뒤로', noFace: '얼굴을 동그라미 안에 맞춰 주세요', poses: '4포즈', ready: '준비!' },
-    en: { shoot: 'Start', again: 'Retake', save: 'Save photo', home: 'Home', back: 'Back', noFace: 'Put your face in the circle', poses: '4 poses', ready: 'Ready!' },
+    ko: { bg: '배경 지우기', bgWork: '배경을 지우는 중…', bgFail: '배경 지우기를 준비하지 못했어요', editHint: '사진을 누르면 얼굴 위치를 고칠 수 있어요', editTitle: '얼굴을 끌어서 옮기고, 두 손가락으로 크기를 맞춰요', smaller: '작게', bigger: '크게', rotL: '↺ 왼쪽', rotR: '오른쪽 ↻', reset: '원래대로', done: '완료', shoot: '촬영 시작', again: '다시 찍기', save: '사진 저장', home: '처음으로', back: '뒤로', noFace: '얼굴을 동그라미 안에 맞춰 주세요', poses: '4포즈', ready: '준비!' },
+    en: { bg: 'Remove background', bgWork: 'Removing background…', bgFail: 'Could not prepare background removal', editHint: 'Tap a photo to fix the face', editTitle: 'Drag to move, pinch to resize', smaller: 'Smaller', bigger: 'Bigger', rotL: '↺ Left', rotR: 'Right ↻', reset: 'Reset', done: 'Done', shoot: 'Start', again: 'Retake', save: 'Save photo', home: 'Home', back: 'Back', noFace: 'Put your face in the circle', poses: '4 poses', ready: 'Ready!' },
   };
   const tx = (k) => TXT[app.lang()][k];
 
@@ -99,7 +99,10 @@ window.PosePopCostume = function (app) {
     f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, w, hh);
     f.setTransform(sc, 0, 0, sc, 0, 0);
     if (src && xf) {
-      f.save(); f.translate(xf.x, xf.y); f.scale(xf.m ? -xf.s : xf.s, xf.s); f.drawImage(src, 0, 0); f.restore();
+      f.fillStyle = C.fill; f.fillRect(h.x - 10, h.y - 10, h.w + 20, h.h + 20);   // 빈 곳·지운 배경은 의상 안쪽 색
+      f.save();
+      if (xf.r) { f.translate(cx, cy); f.rotate(xf.r * Math.PI / 180); f.translate(-cx, -cy); }   // 얼굴 자리 가운데를 축으로 기울이기
+      f.translate(xf.x, xf.y); f.scale(xf.m ? -xf.s : xf.s, xf.s); f.drawImage(src, 0, 0); f.restore();
     } else {
       f.fillStyle = '#fbe3d3'; f.fillRect(h.x - 10, h.y - 10, h.w + 20, h.h + 20);
       if (opt.face) { const k = h.w * C.fit / 100; f.drawImage(opt.face, cx - 200 * k, cy + h.h * C.dy - 141 * k, 400 * k, 300 * k); }   // 조이 얼굴: 가운데 (200,141), 너비 100
@@ -138,7 +141,7 @@ window.PosePopCostume = function (app) {
   }
 
   // ---------- 촬영 화면 ----------
-  const S = { C: null, shots: [], i: 0, busy: false, xf: null, raf: 0, lastDet: 0, faceSeen: 0, count: null, flash: 0, ready: null };
+  const S = { bg: !!app.store.get('csBg', false), C: null, shots: [], i: 0, busy: false, xf: null, raf: 0, lastDet: 0, faceSeen: 0, count: null, flash: 0, ready: null };
   const live = $('#csCanvas'), lctx = live.getContext('2d');
   const LIVE_SC = live.width / W;
 
@@ -146,7 +149,7 @@ window.PosePopCostume = function (app) {
     S.C = LIST.find((c) => c.id === id) || LIST[0];
     S.shots = [null, null, null, null]; S.i = 0; S.busy = false; S.xf = null; S.count = null;
     S.ready = loadAll(S.C);
-    $('#csDone').hidden = true; $('#csLive').hidden = false;
+    $('#csDone').hidden = true; $('#csEdit').hidden = true; $('#csLive').hidden = false;
     $('#csTitle').textContent = S.C.name[app.lang()];
     renderSlots(); setMission(); setButtons();
     app.ensureFace();
@@ -246,18 +249,38 @@ window.PosePopCostume = function (app) {
       if (S.i < 4) { setMission(); await wait(900); }
     }
     S.busy = false; setButtons();
-    if (S.shots.every(Boolean)) finish();
+    if (S.shots.every(Boolean)) {
+      if (S.bg) { const seg = segOf(); if (seg.state !== 'ready') { app.toast(tx('bgWork')); try { await seg.load(); } catch {} } for (let i = 0; i < 4; i++) await renderShot(i); }
+      finish();
+    }
   }
   // 지금 화면의 비디오 한 장을 그대로 떠서 보관 (나중에 원본 크기로 다시 그린다)
   async function capture(i) {
     const v = app.video;
     const fr = document.createElement('canvas'); fr.width = v.videoWidth || 4; fr.height = v.videoHeight || 3;
     if (v.videoWidth) fr.getContext('2d').drawImage(v, 0, 0);
-    const xf = S.xf ? { ...S.xf } : null;
-    const card = document.createElement('canvas'); card.width = W; card.height = H;
-    await drawCard(card.getContext('2d'), S.C, i, v.videoWidth ? fr : null, xf, 1);
-    const th = document.createElement('canvas'); th.width = 160; th.height = 240; th.getContext('2d').drawImage(card, 0, 0, 160, 240);
-    S.shots[i] = { card, thumb: th.toDataURL('image/jpeg', 0.8) };
+    const xf = S.xf ? { ...S.xf, r: 0 } : null;
+    S.shots[i] = { frame: v.videoWidth ? fr : null, xf, xf0: xf && { ...xf }, cut: null, card: null, thumb: '' };
+    await renderShot(i);
+  }
+  // 컷 한 장을 원본 크기로 다시 그린다 (배경 지우기 · 편집 반영)
+  async function renderShot(i) {
+    const sh = S.shots[i];
+    if (S.bg && sh.frame && !sh.cut) sh.cut = cutPerson(sh.frame);
+    if (!sh.card) { sh.card = document.createElement('canvas'); sh.card.width = W; sh.card.height = H; }
+    await drawCard(sh.card.getContext('2d'), S.C, i, S.bg && sh.cut ? sh.cut : sh.frame, sh.xf, 1);
+    const th = document.createElement('canvas'); th.width = 160; th.height = 240; th.getContext('2d').drawImage(sh.card, 0, 0, 160, 240);
+    sh.thumb = th.toDataURL('image/jpeg', 0.8);
+  }
+  const segOf = () => window.__posepopFakeSeg || app.seg;   // 테스트에서는 가짜 사람 찾기
+  // 사람만 남긴 사진 (배경은 투명 → 그릴 때 의상 안쪽 색이 보인다)
+  function cutPerson(frame) {
+    const seg = segOf();
+    if (!seg || seg.state !== 'ready') return null;
+    let mask; try { mask = seg.mask(frame); } catch (e) { console.warn('segment', e); return null; }
+    const c = document.createElement('canvas'); c.width = frame.width; c.height = frame.height;
+    const x = c.getContext('2d'); x.drawImage(frame, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0, c.width, c.height);
+    return c;
   }
 
   // ---------- 4×6 완성 ----------
@@ -278,6 +301,7 @@ window.PosePopCostume = function (app) {
   }
   async function finish() {
     const o = composeSheet();
+    renderEditRow();
     const blob = await new Promise((r) => o.toBlob(r, 'image/jpeg', 0.92));
     if (sheetURL) URL.revokeObjectURL(sheetURL);
     sheetURL = URL.createObjectURL(blob);
@@ -287,6 +311,74 @@ window.PosePopCostume = function (app) {
     $('#csLive').hidden = true; $('#csDone').hidden = false;
     window.scrollTo(0, 0);
   }
+  function renderEditRow() {
+    const box = $('#csEditRow'); box.innerHTML = '';
+    S.shots.forEach((sh, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cs-slot';
+      const im = document.createElement('img'); im.src = sh.thumb; im.alt = ''; b.append(im);
+      b.onclick = () => openEdit(i);
+      box.append(b);
+    });
+    $('#csBgLabel').textContent = tx('bg'); $('#csEditHint').textContent = tx('editHint');
+    $('#csBg').checked = S.bg;
+  }
+  async function setBg(on) {
+    const seg = segOf();
+    if (on && seg.state !== 'ready') {
+      app.toast(tx('bgWork'));
+      try { await seg.load(); } catch {}
+      if (seg.state !== 'ready') { app.toast(tx('bgFail')); $('#csBg').checked = false; return; }
+    }
+    S.bg = on; app.store.set('csBg', on);
+    for (let i = 0; i < 4; i++) await renderShot(i);
+    await finish();
+  }
+
+  // ---------- 컷 편집 (얼굴 옮기기 · 크기 · 기울기) ----------
+  const E = { i: -1, pts: new Map(), base: null };
+  const ec = $('#csEditCanvas'), ex = ec.getContext('2d'), ESC = ec.width / W;
+  function openEdit(i) {
+    if (!S.shots[i] || !S.shots[i].xf) return;
+    E.i = i; $('#csDone').hidden = true; $('#csEdit').hidden = false;
+    $('#csEditTitle').textContent = tx('editTitle');
+    for (const b of document.querySelectorAll('#csEdit [data-cs]')) b.textContent = tx(b.dataset.cs);
+    drawEdit();
+  }
+  function drawEdit() {
+    const sh = S.shots[E.i], C = S.C, P = C.poses[E.i];
+    const cos = done[P.img], mask = C.mask && done[C.mask];
+    if (!cos || (C.mask && !mask)) return;
+    paint(ex, C, E.i, S.bg && sh.cut ? sh.cut : sh.frame, sh.xf, ESC, cos, mask);
+  }
+  function zoomBy(k) {   // 얼굴 자리 가운데를 기준으로 키우고 줄이기
+    const xf = S.shots[E.i].xf, h = S.C.hole, hx = h.x + h.w / 2, hy = h.y + h.h / 2;
+    xf.x = hx + (xf.x - hx) * k; xf.y = hy + (xf.y - hy) * k; xf.s *= k; drawEdit();
+  }
+  const EDIT = {
+    smaller: () => zoomBy(1 / 1.06), bigger: () => zoomBy(1.06),
+    rotL: () => { S.shots[E.i].xf.r -= 4; drawEdit(); }, rotR: () => { S.shots[E.i].xf.r += 4; drawEdit(); },
+    reset: () => { const sh = S.shots[E.i]; sh.xf = { ...sh.xf0 }; drawEdit(); },
+    done: async () => { await renderShot(E.i); E.i = -1; $('#csEdit').hidden = true; await finish(); },
+  };
+  for (const b of document.querySelectorAll('#csEdit [data-cs]')) b.onclick = () => EDIT[b.dataset.cs]();
+  const toEc = (e) => { const r = ec.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+  const mid = (a) => [a.reduce((s2, q) => s2 + q[0], 0) / a.length, a.reduce((s2, q) => s2 + q[1], 0) / a.length];
+  const dist = (a) => Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
+  function editStart() { const xf = S.shots[E.i].xf, a = [...E.pts.values()]; E.base = { x: xf.x, y: xf.y, s: xf.s, c: mid(a), d: a.length > 1 ? dist(a) : 0 }; }
+  ec.onpointerdown = (e) => { if (E.i < 0) return; ec.setPointerCapture(e.pointerId); E.pts.set(e.pointerId, toEc(e)); editStart(); };
+  ec.onpointermove = (e) => {
+    if (E.i < 0 || !E.pts.has(e.pointerId)) return;
+    E.pts.set(e.pointerId, toEc(e));
+    const xf = S.shots[E.i].xf, a = [...E.pts.values()], c = mid(a), B = E.base;
+    const k = a.length > 1 && B.d ? dist(a) / B.d : 1;
+    // 손가락 가운데를 기준으로 키우면서 옮기기
+    xf.s = B.s * k; xf.x = c[0] + (B.x - B.c[0]) * k; xf.y = c[1] + (B.y - B.c[1]) * k;
+    drawEdit();
+  };
+  ec.onpointerup = ec.onpointercancel = (e) => { E.pts.delete(e.pointerId); if (E.pts.size) editStart(); };
+  ec.addEventListener('wheel', (e) => { e.preventDefault(); if (E.i >= 0) zoomBy(e.deltaY < 0 ? 1.04 : 1 / 1.04); }, { passive: false });
+  $('#csBg').onchange = (e) => setBg(e.target.checked);
+
   function save() {
     if (!sheetFile) return;
     const data = { files: [sheetFile] };
@@ -308,6 +400,8 @@ window.PosePopCostume = function (app) {
     sub: () => tx('poses'),
     drawThumb, open, leave,
     busy: () => S.busy,
+    editing: () => E.i >= 0,
+    closeEdit: () => EDIT.done(),
     stop: () => { S.busy = false; S.count = null; },
     refreshText: () => { if (S.C) { setMission(); setButtons(); renderSlots(); $('#csTitle').textContent = S.C.name[app.lang()]; } },
     _state: S,

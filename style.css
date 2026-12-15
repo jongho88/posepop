@@ -447,3 +447,11 @@ dialog:has(> .dlg-x) > h3 { padding: 0 34px; }
 .cs-sheet img { width: min(100%, calc(70vh * 2 / 3)); border-radius: 6px; box-shadow: 0 8px 24px rgba(74, 63, 85, .22); }
 #costume .links { grid-template-columns: 1fr; }
 .char-card .name .sub { font-weight: 600; opacity: .6; font-size: .85em; }
+.cs-switch { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 10px; font-size: 15px; font-weight: 700; }
+.cs-switch input { width: 46px; height: 28px; appearance: none; -webkit-appearance: none; border-radius: 999px; background: #e3dbe6; position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+.cs-switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .2s; }
+.cs-switch input:checked { background: var(--primary); }
+.cs-switch input:checked::after { transform: translateX(18px); }
+.cs-edit-hint { text-align: center; margin: 0 0 12px; }
+#csEditRow .cs-slot { padding: 0; cursor: pointer; }
+#csEditCanvas { touch-action: none; }
