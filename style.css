@@ -455,3 +455,39 @@ dialog:has(> .dlg-x) > h3 { padding: 0 34px; }
 .cs-edit-hint { text-align: center; margin: 0 0 12px; }
 #csEditRow .cs-slot { padding: 0; cursor: pointer; }
 #csEditCanvas { touch-action: none; }
+
+/* ---------- 꾸미기 (deco.js) ---------- */
+.big.deco-btn { background: linear-gradient(100deg, #ffd1f4, #c9d8ff 55%, #c8ffe9); border-color: transparent; color: var(--ink); }
+.big.deco-btn:active { transform: scale(.98); }
+body.deco-on { overflow: hidden; }
+.deco { position: fixed; inset: 0; z-index: 60; background: #fff6f2; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.deco[hidden] { display: none; }
+.deco-top { display: flex; align-items: center; gap: 8px; padding: 10px 14px 6px; }
+.deco-top h2 { margin: 0; flex: 1; text-align: center; font-size: 19px; font-weight: 900; }
+.deco-ib { width: 40px; height: 40px; border: 0; border-radius: 12px; background: #fff; font-size: 19px; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); cursor: pointer; }
+.deco-ib:disabled { opacity: .35; }
+.deco-done { border: 0; border-radius: 12px; background: var(--primary); color: #fff; font-weight: 800; font-size: 15px; padding: 10px 16px; cursor: pointer; }
+.deco-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px 14px; }
+.deco-stage canvas { display: block; border-radius: 6px; box-shadow: 0 8px 22px rgba(74, 63, 85, .2); touch-action: none; background: #fff; }
+.deco-stage canvas.pen { cursor: crosshair; }
+.deco-tabs { display: flex; gap: 6px; margin: 4px 14px 0; background: #f1e9ee; border-radius: 14px; padding: 4px; }
+.deco-tabs button { flex: 1; border: 0; background: transparent; padding: 9px 0; border-radius: 11px; font-size: 14px; font-weight: 700; color: #8a7f93; cursor: pointer; }
+.deco-tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.deco-drawer { margin: 8px 14px 10px; background: #fff; border-radius: 18px; padding: 10px; box-shadow: 0 2px 10px rgba(74, 63, 85, .08); min-height: 132px; }
+.deco-cats { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+.deco-cats::-webkit-scrollbar { display: none; }
+.deco-cats button { flex: none; border: 0; padding: 6px 12px; border-radius: 999px; background: #f6f1f5; font-size: 13px; font-weight: 700; color: #8a7f93; cursor: pointer; }
+.deco-cats button.on { background: var(--ink); color: #fff; }
+.deco-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 5px; }
+.deco-grid button { aspect-ratio: 1; border: 0; border-radius: 11px; background: #fbf7fa; display: grid; place-items: center; padding: 4px; cursor: pointer; }
+.deco-grid button:active { transform: scale(.92); }
+.deco-grid img { width: 100%; height: 100%; object-fit: contain; }
+.deco-pens { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deco-pens .dot { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; background: var(--c); box-shadow: 0 0 0 1.5px #e3dbe6; cursor: pointer; }
+.deco-pens .dot.on { box-shadow: 0 0 0 3px var(--ink); }
+.deco-pens .w { border: 0; border-radius: 999px; padding: 7px 12px; background: #f6f1f5; font-weight: 700; font-size: 13px; color: #8a7f93; cursor: pointer; }
+.deco-pens .w.on { background: var(--ink); color: #fff; }
+#decoPen .hint { margin: 10px 0 0; text-align: center; }
+.deco-txrow { display: flex; gap: 8px; margin-bottom: 10px; }
+.deco-txrow input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #e3dbe6; background: #fff; color: var(--ink); }
+.deco-txrow button { border: 0; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 800; padding: 0 16px; cursor: pointer; }

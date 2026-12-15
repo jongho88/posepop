@@ -1,7 +1,7 @@
 /* 포즈팝 (PosePop) — 소품 보고 포즈 잡는 네컷 */
 (() => {
   'use strict';
-  const APP_VERSION = '2.37.0';
+  const APP_VERSION = '2.38.0';
   const { PROPS, THEMES, FRAME_COLORS, FONT, INK } = window.PosePopArt;
   const FRAMES = window.PosePopFrames || {};
   const CFG = window.POSEPOP_CONFIG || {};
@@ -56,6 +56,7 @@
   let level = 0, ambientDb = -60, audioCtx = null, analyser = null, audioBuf = null, micOK = false;
   let wakeLock = null, camIdleTimer = null;
   let stripCanvas = null, stripFile = null, stripURL = null, stripSaved = false;
+  let stripDeco = [];   // 꾸미기: 네컷 위에 붙인 스티커 · 펜 · 글씨 (deco.js)
 
   const video = $('#video');
   const preview = $('#preview'), pctx = preview.getContext('2d');
@@ -178,6 +179,7 @@
     $('#btnRemote').textContent = t('connect');
     $('#btnBack').textContent = t('back');
     $('#btnSave').textContent = t('save');
+    $('#btnDeco').textContent = t('deco');
     $('#btnPrint').textContent = t('print');
     $('#btnCombineFromResult').textContent = t('combineBtn');
     $('#btnCombineHome').textContent = t('combineHome');
@@ -301,7 +303,7 @@
     theme = cuts ? { ...th, cuts } : th.pool ? { ...th, cuts: pickCuts(th) } : th;
     shots = [null, null, null, null];
     pendingIndices = [0, 1, 2, 3];
-    sessionDate = new Date(); customTitle = '';
+    sessionDate = new Date(); customTitle = ''; stripDeco = [];
     scatterDecor();
     await preloadTheme(th);
     renderSlots();
@@ -1001,6 +1003,7 @@
     await preloadTheme(theme);
     if (photoFilter === 'soft') await prepareFaces(shots);   // 뽀샤시는 얼굴 부분만
     stripCanvas = composeStrip();
+    if (stripDeco.length) { await deco.prepare(stripDeco); deco.render(stripCanvas.getContext('2d'), stripDeco); }
     const d = sessionDate;
     const blob = await addPhotoInfo(await new Promise((r) => stripCanvas.toBlob(r, 'image/jpeg', 0.92)), d, titleOf(theme));
     const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
@@ -1333,6 +1336,7 @@
   };
   const remote = window.PosePopRemote(app);
   const duo = window.PosePopDuo(app);
+  const deco = window.PosePopDeco({ lang: () => lang });
   // 캐릭터 (costume.js): 얼굴은 카메라, 몸은 캐릭터 그림
   costume = window.PosePopCostume({
     version: APP_VERSION, video,
@@ -1344,7 +1348,7 @@
     sampleFace: () => CHAR_IMG.joy,
     shutter: () => shutterSound(),
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
-    seg, store, toast,
+    seg, store, toast, deco,
   });
   // 촬영 화면 연결 버튼 이름: 지금 상태를 보여준다
   function updateConnectButton() {
@@ -1425,6 +1429,7 @@
   }
   window.addEventListener('popstate', async (e) => {
     const target = (e.state && e.state.s) || 'home';
+    if (deco.isOpen()) { deco.close(true); return; }   // 꾸미기: 닫으면서 꾸민 것 저장
     if (duo.isGuest && screen !== 'combine') {   // 같이 찍는 친구: 방장이 진행하니 제자리에
       history.pushState({ s: screen }, ''); toast(t('hostLeads')); return;
     }
@@ -1442,7 +1447,7 @@
         return;
       }
       skipConfirm = false;
-      shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3];
+      shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3]; stripDeco = [];
       show('home');
     }
   });
@@ -1684,6 +1689,11 @@
   $('#btnDuoLeave').onclick = duo.leaveAsk;
   $('#btnDuoClose').onclick = () => $('#duoDlg').close();
   $('#btnSave').onclick = () => shareFile(false);
+  // 꾸미기: 꾸미기 전 네컷 위에서 꾸미고, 돌아오면 다시 만든다
+  $('#btnDeco').onclick = () => {
+    if (shots.some((x) => !x)) return;
+    deco.open(composeStrip(), stripDeco, async (items) => { stripDeco = items; await buildResult(); });
+  };
   $('#btnPrint').onclick = () => openCombine('both');
 
   // 오디오는 사용자 터치 후에만 켜지는 브라우저가 많아서 첫 터치에 깨운다

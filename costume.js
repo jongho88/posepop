@@ -141,13 +141,13 @@ window.PosePopCostume = function (app) {
   }
 
   // ---------- 촬영 화면 ----------
-  const S = { bg: !!app.store.get('csBg', false), C: null, shots: [], i: 0, busy: false, xf: null, raf: 0, lastDet: 0, faceSeen: 0, count: null, flash: 0, ready: null };
+  const S = { bg: !!app.store.get('csBg', false), deco: [], C: null, shots: [], i: 0, busy: false, xf: null, raf: 0, lastDet: 0, faceSeen: 0, count: null, flash: 0, ready: null };
   const live = $('#csCanvas'), lctx = live.getContext('2d');
   const LIVE_SC = live.width / W;
 
   function open(id) {
     S.C = LIST.find((c) => c.id === id) || LIST[0];
-    S.shots = [null, null, null, null]; S.i = 0; S.busy = false; S.xf = null; S.count = null;
+    S.shots = [null, null, null, null]; S.deco = []; S.i = 0; S.busy = false; S.xf = null; S.count = null;
     S.ready = loadAll(S.C);
     $('#csDone').hidden = true; $('#csEdit').hidden = true; $('#csLive').hidden = false;
     $('#csTitle').textContent = S.C.name[app.lang()];
@@ -166,6 +166,7 @@ window.PosePopCostume = function (app) {
   function setButtons() {
     $('#csShoot .label').textContent = tx('shoot');
     $('#csBack').textContent = tx('back');
+    $('#csDeco').textContent = app.lang() === 'ko' ? '✨ 꾸미기' : '✨ Decorate';
     $('#csAgain').textContent = tx('again'); $('#csSave').textContent = tx('save'); $('#csHome').textContent = tx('home');
     $('#csShoot').disabled = S.busy;
     $('#csHint').textContent = tx('noFace');
@@ -285,7 +286,7 @@ window.PosePopCostume = function (app) {
 
   // ---------- 4×6 완성 ----------
   let sheetFile = null, sheetURL = null;
-  function composeSheet() {
+  function composeSheet(withDeco = true) {
     const C = S.C, o = document.createElement('canvas'); o.width = SHEET.W; o.height = SHEET.H;
     const x = o.getContext('2d');
     x.fillStyle = C.sheetBg; x.fillRect(0, 0, SHEET.W, SHEET.H);
@@ -297,9 +298,11 @@ window.PosePopCostume = function (app) {
     const d = new Date();
     x.fillStyle = C.foot; x.font = `800 40px ${FONT}`; x.textAlign = 'center';
     x.fillText(`${C.title} · PosePop · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`, 600, 1776);
+    if (withDeco && S.deco.length) app.deco.render(x, S.deco);
     return o;
   }
   async function finish() {
+    if (S.deco.length) await app.deco.prepare(S.deco);
     const o = composeSheet();
     renderEditRow();
     const blob = await new Promise((r) => o.toBlob(r, 'image/jpeg', 0.92));
@@ -392,6 +395,7 @@ window.PosePopCostume = function (app) {
   $('#csHome').onclick = () => history.back();
   $('#csAgain').onclick = () => open(S.C.id);
   $('#csSave').onclick = save;
+  $('#csDeco').onclick = () => app.deco.open(composeSheet(false), S.deco, (items) => { S.deco = items; finish(); });
   $('#csSheet').onclick = () => app.zoom && app.zoom(sheetURL);
 
   return {
