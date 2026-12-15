@@ -3,7 +3,8 @@
 const CACHE = 'posepop-' + (new URL(location.href).searchParams.get('v') || 'dev');
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'segment.js', 'face.js', 'camera.js', 'remote.js', 'duo.js', 'ice.js', 'print.js', 'gesture.js', 'zoom.js', 'version.js', 'nav.js', 'export.js', 'deco.js', 'costume.js', 'themes.js', 'props-hq.js', 'props-xmas.js', 'props-xmas-more.js', 'props-valentine.js', 'props-more.js', 'characters.js', 'frames.js', 'qr.js', 'config.js', 'viewer.html', 'viewer.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   // 캐릭터 그림: 인터넷이 없어도 캐릭터를 쓸 수 있게 미리 저장
-  ...['roar', 'skate', 'jump', 'wave', 'hole'].map((k) => `costumes/dino-${k}.webp`), ...[1, 2, 3, 4].map((i) => `costumes/bunny-${i}.webp`)];
+  ...['roar', 'skate', 'jump', 'wave', 'hole'].map((k) => `costumes/dino-${k}.webp`), ...[1, 2, 3, 4].map((i) => `costumes/bunny-${i}.webp`),
+  ...['curtsy', 'wave', 'heart', 'tada', 'hole'].map((k) => `costumes/princess-${k}.webp`)];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== 'posepop-thumbs-' + CACHE.slice(8)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

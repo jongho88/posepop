@@ -24,6 +24,17 @@ window.PosePopCostume = function (app) {
       ],
     },
     {
+      id: 'princess', title: 'PRINCESS DAY', name: { ko: '3D 공주님', en: '3D Princess' },
+      hole: { x: 310, y: 210, w: 211, h: 231 }, mask: 'costumes/princess-hole.webp', fit: 0.92, dy: 0.06, shadeK: 0.45,
+      shade: '70,40,30', fill: '#f8dce8', sheetBg: '#fff7fb', foot: '#e0609a', style: 'pastel',
+      poses: [
+        { img: 'costumes/princess-curtsy.webp', t: { ko: '안녕!', en: 'Hi!' }, m: { ko: '우아하게 미소~', en: 'Graceful smile~' }, c: '#ffb3d1', bg: ['#ffe3ef', '#f7b6d2'] },
+        { img: 'costumes/princess-wave.webp', t: { ko: '반짝!', en: 'Sparkle!' }, m: { ko: '손 흔들며 활짝!', en: 'Wave and smile!' }, c: '#ffd34d', bg: ['#e9e1ff', '#c3b2ff'] },
+        { img: 'costumes/princess-heart.webp', t: { ko: '사랑해', en: 'Love!' }, m: { ko: '하트 뿅!', en: 'Heart face!' }, c: '#ff7aa8', bg: ['#ffe8f0', '#ffc2d6'] },
+        { img: 'costumes/princess-tada.webp', t: { ko: '짠!', en: 'Ta-da!' }, m: { ko: '깜짝 놀란 얼굴!', en: 'Surprised face!' }, c: '#9fe3ff', bg: ['#dff7ff', '#a9def5'] },
+      ],
+    },
+    {
       id: 'bunny', title: 'BUNNY POP', name: { ko: '스티커 토끼', en: 'Sticker Bunny' },
       hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
       shade: '30,20,40', fill: '#ffe3ea', sheetBg: '#f4f0e8', foot: '#ff5c7a', style: 'memphis',
@@ -116,10 +127,11 @@ window.PosePopCostume = function (app) {
       if (opt.face) { const k = h.w * C.fit / 100; f.drawImage(opt.face, cx - 200 * k, cy + h.h * C.dy - 141 * k, 400 * k, 300 * k); }   // 조이 얼굴: 가운데 (200,141), 너비 100
     }
     const top = f.createLinearGradient(0, h.y, 0, h.y + h.h * 0.45);
-    top.addColorStop(0, `rgba(${C.shade},.42)`); top.addColorStop(1, `rgba(${C.shade},0)`);
+    const sk = C.shadeK ?? 1;   // 얼굴 위 그늘 세기 (후드가 없는 캐릭터는 옅게)
+    top.addColorStop(0, `rgba(${C.shade},${0.42 * sk})`); top.addColorStop(1, `rgba(${C.shade},0)`);
     f.fillStyle = top; f.fillRect(h.x - 20, h.y - 20, h.w + 40, h.h);
     const rim = f.createRadialGradient(cx, cy, h.w * 0.32, cx, cy, h.w * 0.62);
-    rim.addColorStop(0, `rgba(${C.shade},0)`); rim.addColorStop(1, `rgba(${C.shade},.3)`);
+    rim.addColorStop(0, `rgba(${C.shade},0)`); rim.addColorStop(1, `rgba(${C.shade},${0.3 * sk})`);
     f.fillStyle = rim; f.fillRect(h.x - 20, h.y - 20, h.w + 40, h.h + 40);
     f.globalCompositeOperation = 'destination-in';
     if (mask) f.drawImage(mask, 0, 0, W, H);
