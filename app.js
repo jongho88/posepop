@@ -238,13 +238,14 @@
   // 첫 화면 탭: 소품 테마 / 꾸밈 프레임 (마지막으로 본 탭 기억)
   let homeTab = store.get('homeTab', 'props');
   const tabOf = (th) => (th.frame || th.plain) ? 'frames' : 'props';
+  const charTab = (C) => C.kind === 'scene' ? 'scenes' : 'chars';   // 배경 합성은 따로 '배경' 탭
   function renderThemeTabs() {
     const box = $('#themeTabs'); box.innerHTML = '';
     const pill = document.createElement('span'); pill.className = 'tab-pill'; box.append(pill);   // 움직이는 물방울
-    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames'], ['chars', 'tabChars']]) {
+    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames'], ['chars', 'tabChars'], ['scenes', 'tabScenes']]) {
       const b = document.createElement('button'); b.type = 'button';
       if (id === homeTab) b.className = 'on';
-      const n = document.createElement('span'); n.className = 'n'; n.textContent = id === 'chars' ? (costume ? costume.list.length : 0) : THEMES.filter((th) => tabOf(th) === id).length;
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = id === 'chars' || id === 'scenes' ? (costume ? costume.list.filter((C) => charTab(C) === id).length : 0) : THEMES.filter((th) => tabOf(th) === id).length;
       b.append(t(key) + ' ', n);
       b.onclick = () => { if (homeTab !== id) goTab(id); };
       box.append(b);
@@ -276,8 +277,8 @@
       const sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = `(${costume.sub()})`; name.append(sub);
       card.append(cv, name);
       card.onclick = () => { nav.go('costume'); costume.open(C.id); };
-      $('#themesTrack > .themes[data-tab="chars"]').append(card);
-      queueThumb(cv, 'chars', 'char|' + C.id, async (c, off) => { await charReady; await costume.drawThumb(off, C); });
+      $(`#themesTrack > .themes[data-tab="${charTab(C)}"]`).append(card);
+      queueThumb(cv, charTab(C), 'char|' + C.id, async (c, off) => { await charReady; await costume.drawThumb(off, C); });
     }
     const tabCount = {};
     THEMES.forEach((th) => {
@@ -1372,7 +1373,7 @@
 
   // 첫 화면: 두 탭을 옆으로 나란히 놓고, 밀면 옆 페이지가 손가락을 따라 함께 들어온다
   // 위쪽 흰 물방울은 앞쪽 끝이 먼저 쭈욱 늘어나고 뒤쪽 끝이 따라붙으며 옆 탭으로 옮겨간다
-  const TABS = ['props', 'frames', 'chars'];
+  const TABS = ['props', 'frames', 'chars', 'scenes'];
   let curP = Math.max(0, TABS.indexOf(homeTab)), pAnim = 0;
   // 물방울: 양 끝이 각각 스프링. 가는 쪽 끝은 탄력 있게 먼저, 뒤쪽 끝은 느긋하게 따라오며 살짝 출렁이고 멈춘다
   const drop = { L: null, R: null, vL: 0, vR: 0, tL: 0, tR: 0, raf: 0, last: 0 };
