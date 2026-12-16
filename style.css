@@ -509,3 +509,12 @@ body.deco-on { overflow: hidden; }
 /* 커피 한 잔: 카톡으로 알리기 위에 한 줄 */
 .coffee-line { display: block; text-align: center; margin: 16px 0 0; padding: 11px 12px; border: 1.5px solid #d9c3ad; border-radius: 14px; background: #fffaf3; font-size: 14px; font-weight: 600; color: #8a6a4f; text-decoration: none; }
 .coffee-line + .share-row { margin-top: 30px; }   /* 카톡으로 알리기는 한 칸 아래로 */
+
+/* 4×6 싸게 뽑는 곳 */
+.print-places { margin: 14px 0 4px; padding: 12px 14px 10px; border-radius: 16px; background: #fff; border: 1.5px solid #ece4da; }
+.print-places .pp-title { font-weight: 800; font-size: 15px; margin-bottom: 6px; color: #3a3140; }
+.print-places .pp-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-top: 1px solid #f2ece5; text-decoration: none; color: #3a3140; font-size: 14px; }
+.print-places .pp-row b { min-width: 86px; font-weight: 800; }
+.print-places .pp-row span { flex: 1; color: #7a6f80; font-size: 13px; }
+.print-places .pp-row i { font-style: normal; color: #b9aebf; font-size: 20px; line-height: 1; }
+.print-places .pp-note { font-size: 12px; color: #9a8fa0; margin-top: 4px; line-height: 1.4; }
