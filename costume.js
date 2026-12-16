@@ -63,9 +63,9 @@ window.PosePopCostume = function (app) {
       sheetBg: '#2b2560', foot: '#ffd93b',
       poses: [
         { img: 'scenes/rocket.webp', t: { ko: '출발!', en: 'Blast off!' }, m: { ko: '온몸이 나오게 만세!', en: 'Full body, arms up!' }, c: '#ffd93b' },
+        { img: 'scenes/stars.webp', t: { ko: '우주 둥둥', en: 'Floating!' }, m: { ko: '팔 벌리고 둥둥~', en: 'Arms out, float~' }, c: '#ff9fe0', floor: 0.82 },
         { img: 'scenes/moon.webp', t: { ko: '달 도착!', en: 'Moon!' }, m: { ko: '깡총 뛰는 포즈!', en: 'Jump pose!' }, c: '#9fe3ff' },
-        { img: 'scenes/castle.webp', t: { ko: '동화 나라', en: 'Fairyland' }, m: { ko: '손 흔들며 안녕~', en: 'Wave hello~' }, c: '#ff7aa8' },
-        { img: 'scenes/rocket.webp', t: { ko: '다녀왔어요!', en: 'Back home!' }, m: { ko: '멋진 포즈로 마무리!', en: 'Finish with a cool pose!' }, c: '#4fd6a6' },
+        { img: 'scenes/alien.webp', t: { ko: '외계인 친구!', en: 'Alien pal!' }, m: { ko: '손 흔들며 안녕~', en: 'Wave hello~' }, c: '#7dffb0', floor: 0.78 },
       ],
     },
   ];
@@ -268,10 +268,10 @@ window.PosePopCostume = function (app) {
     if (n < 20) return null;   // 사람이 거의 없음
     return { x: x0 / 64 * fw, y: y0 / 64 * fh, w: (x1 - x0 + 1) / 64 * fw, h: (y1 - y0 + 1) / 64 * fh, feet: y1 < 61 };
   }
-  function sceneXf(box, fw, fh, m) {
+  function sceneXf(box, fw, fh, m, floor = 0.93) {   // floor: 배경에서 발이 닿을 높이 (발판이 있는 그림은 더 위)
     if (!box) box = { x: 0, y: 0, w: fw, h: fh, feet: false };   // 사람을 못 찾으면 사진 전체를 스티커로
     let s, bottom;
-    if (box.feet) { s = Math.min(H * 0.64 / box.h, W * 0.8 / box.w); bottom = H * 0.93; }   // 온몸: 발을 바닥에
+    if (box.feet) { s = Math.min(H * 0.64 / box.h, W * 0.8 / box.w); bottom = H * floor; }   // 온몸: 발을 바닥에
     else { s = Math.min(W * 0.78 / box.w, H * 0.72 / box.h); bottom = H + 12; }               // 상반신: 아래 끝에 붙여서
     const cx = box.x + box.w / 2;
     const foot = box.feet ? { u: cx, v: box.y + box.h, w: box.w } : null;   // 발밑 그림자 자리 (사진 좌표)
@@ -373,7 +373,7 @@ window.PosePopCostume = function (app) {
       if (cut) { S.liveCut = cut; S.liveBox = personBox(segOf().mask(liveFr), liveFr.width, liveFr.height); S.liveK = k; }
     }
     if (!S.liveCut) return null;
-    const t = sceneXf(S.liveBox, S.liveCut.width, S.liveCut.height, app.mirror());
+    const t = sceneXf(S.liveBox, S.liveCut.width, S.liveCut.height, app.mirror(), S.C.poses[Math.min(S.i, 3)].floor);
     t.found = !!S.liveBox;
     return t;
   }
@@ -451,7 +451,7 @@ window.PosePopCostume = function (app) {
       sh.cut = cutPerson(sh.frame);
       if (!sh.xf) {
         const box = sh.cut ? personBox(segOf().mask(sh.frame), sh.frame.width, sh.frame.height) : null;
-        sh.xf = sceneXf(box, sh.frame.width, sh.frame.height, app.mirror()); sh.xf0 = { ...sh.xf };
+        sh.xf = sceneXf(box, sh.frame.width, sh.frame.height, app.mirror(), S.C.poses[i].floor); sh.xf0 = { ...sh.xf };
       }
     } else if (S.bg && sh.frame && !sh.cut) sh.cut = cutPerson(sh.frame);
     if (!sh.card) { sh.card = document.createElement('canvas'); sh.card.width = W; sh.card.height = H; }
