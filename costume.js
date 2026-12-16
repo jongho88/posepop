@@ -35,6 +35,17 @@ window.PosePopCostume = function (app) {
       ],
     },
     {
+      id: 'hero', title: 'SUPER KID', name: { ko: '3D 슈퍼히어로', en: '3D Super Hero' },
+      hole: { x: 303, y: 160, w: 226, h: 278 }, mask: 'costumes/hero-hole.webp', fit: 0.92, dy: 0.06, shadeK: 0.45,
+      shade: '40,20,70', fill: '#e6dcf5', sheetBg: '#f6f2ff', foot: '#7a3fc2', style: 'pastel',
+      poses: [
+        { img: 'costumes/hero-stand.webp', t: { ko: '출동!', en: 'Hero time!' }, m: { ko: '자신 있게 씩~', en: 'Confident grin~' }, c: '#ffd34d', bg: ['#efe6ff', '#c9b4ff'] },
+        { img: 'costumes/hero-fly.webp', t: { ko: '슝~!', en: 'Up, up!' }, m: { ko: '하늘을 나는 얼굴!', en: 'Flying face!' }, c: '#9fe3ff', bg: ['#e2f4ff', '#a9d8f5'] },
+        { img: 'costumes/hero-pose.webp', t: { ko: '지킨다!', en: 'I got this!' }, m: { ko: '용감한 표정!', en: 'Brave face!' }, c: '#ff7aa8', bg: ['#fff0d9', '#ffd08a'] },
+        { img: 'costumes/hero-lift.webp', hole: { x: 332, y: 319, w: 168, h: 189 }, mask: 'costumes/hero-lift-hole.webp', t: { ko: '끄응~!', en: 'So heavy!' }, m: { ko: '힘주는 얼굴!', en: 'Strong face!' }, c: '#7dffb0', bg: ['#e6ffe9', '#a8ecb5'] },
+      ],
+    },
+    {
       id: 'bunny', title: 'BUNNY POP', name: { ko: '스티커 토끼', en: 'Sticker Bunny' },
       hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
       shade: '30,20,40', fill: '#ffe3ea', sheetBg: '#f4f0e8', foot: '#ff5c7a', style: 'memphis',
@@ -88,7 +99,10 @@ window.PosePopCostume = function (app) {
       .catch((e) => { delete imgs[src]; throw e; });
     return imgs[src];
   }
-  const loadAll = (C) => Promise.all([...C.poses.map((p) => load(p.img)), C.mask ? load(C.mask) : null]);
+  // 얼굴 자리·얼굴 모양: 포즈마다 다를 수 있다 (없으면 캐릭터 공통)
+  const holeOf = (C, i) => C.poses[i].hole || C.hole;
+  const maskOf = (C, i) => C.poses[i].mask || C.mask;
+  const loadAll = (C) => Promise.all([...C.poses.map((p, i) => [load(p.img), maskOf(C, i) ? load(maskOf(C, i)) : null]).flat()]);
 
   // 바탕 (포즈마다 한 번만 그려 둔다)
   const bgCache = new Map();
@@ -127,13 +141,13 @@ window.PosePopCostume = function (app) {
   // src: 얼굴이 들어 있는 그림(비디오/사진), xf: {x,y,s,m} — src의 점(0,0)이 카드의 (x,y)로, 배율 s, m=거울
   const faceCv = document.createElement('canvas');
   async function drawCard(ctx, C, i, src, xf, sc = 1, opt = {}) {
-    const P = C.poses[i], h = C.hole;
-    const [cos, mask] = await Promise.all([load(P.img), C.mask ? load(C.mask) : null]);
+    const P = C.poses[i], mk = maskOf(C, i);
+    const [cos, mask] = await Promise.all([load(P.img), mk ? load(mk) : null]);
     paint(ctx, C, i, src, xf, sc, cos, mask, opt);
   }
   function paint(ctx, C, i, src, xf, sc, cos, mask, opt = {}) {
     if (C.kind === 'scene') return paintScene(ctx, C, i, src, xf, sc, cos, opt);
-    const P = C.poses[i], h = C.hole, w = Math.round(W * sc), hh = Math.round(H * sc);
+    const P = C.poses[i], h = holeOf(C, i), w = Math.round(W * sc), hh = Math.round(H * sc);
     ctx.drawImage(background(C, i), 0, 0, w, hh);
     // 얼굴 칸: 얼굴만 오려 내고 위쪽에 후드 그늘
     if (faceCv.width !== w || faceCv.height !== hh) { faceCv.width = w; faceCv.height = hh; }
@@ -280,7 +294,7 @@ window.PosePopCostume = function (app) {
 
   // ---------- 첫 화면 카드 (400×300: 포즈 두 개를 나란히) ----------
   async function drawThumb(cv, C) {   // 첫 화면 카드: 첫 포즈와 마지막 포즈 두 장만 불러와서
-    await Promise.all([load(C.poses[0].img), load(C.poses[3].img), C.mask ? load(C.mask) : null]);   // 못 받으면 오류 → 미리보기를 저장하지 않고 나중에 다시
+    await Promise.all([0, 3].map((i) => Promise.all([load(C.poses[i].img), maskOf(C, i) ? load(maskOf(C, i)) : null])));   // 못 받으면 오류 → 미리보기를 저장하지 않고 나중에 다시
     const c = cv.getContext('2d'), face = app.sampleFace();
     const t = document.createElement('canvas'); t.width = 200; t.height = 300; const tc = t.getContext('2d');
     for (const [k, i] of [[0, 0], [1, 3]]) {
@@ -336,7 +350,7 @@ window.PosePopCostume = function (app) {
   function targetXf(now) {
     const v = app.video, vw = v.videoWidth, vh = v.videoHeight;
     if (!vw) return null;
-    const C = S.C, h = C.hole, m = app.mirror();
+    const C = S.C, h = holeOf(C, Math.min(S.i, 3)), m = app.mirror();
     let box = null;
     if (now - S.lastDet > 70) {
       S.lastDet = now;
@@ -387,8 +401,8 @@ window.PosePopCostume = function (app) {
       else { const k = 0.3; S.xf.x += (t.x - S.xf.x) * k; S.xf.y += (t.y - S.xf.y) * k; S.xf.s += (t.s - S.xf.s) * k; S.xf.found = t.found; }
     }
     const C = S.C, pi = Math.min(S.i, 3), P = C.poses[pi];
-    const cos = done[P.img], mask = C.mask && done[C.mask];
-    if (!cos || (C.mask && !mask)) return;
+    const mk = maskOf(C, pi), cos = done[P.img], mask = mk && done[mk];
+    if (!cos || (mk && !mask)) return;
     paint(lctx, C, pi, scene ? (S.liveCut || null) : (app.video.videoWidth ? app.video : null), S.xf, LIVE_SC, cos, mask);
     // 카운트다운 · 번쩍
     if (S.count != null) {
@@ -562,12 +576,12 @@ window.PosePopCostume = function (app) {
   }
   function drawEdit() {
     const sh = S.shots[E.i], C = S.C, P = C.poses[E.i];
-    const cos = done[P.img], mask = C.mask && done[C.mask];
-    if (!cos || (C.mask && !mask)) return;
+    const mk = maskOf(C, E.i), cos = done[P.img], mask = mk && done[mk];
+    if (!cos || (mk && !mask)) return;
     paint(ex, C, E.i, (S.bg || C.kind === 'scene') && sh.cut ? sh.cut : sh.frame, sh.xf, ESC, cos, mask);
   }
   function zoomBy(k) {   // 얼굴 자리 가운데를 기준으로 키우고 줄이기
-    const xf = S.shots[E.i].xf, h = S.C.hole, hx = h.x + h.w / 2, hy = h.y + h.h / 2;
+    const xf = S.shots[E.i].xf, h = holeOf(S.C, E.i), hx = h.x + h.w / 2, hy = h.y + h.h / 2;
     xf.x = hx + (xf.x - hx) * k; xf.y = hy + (xf.y - hy) * k; xf.s *= k; drawEdit();
   }
   const EDIT = {
