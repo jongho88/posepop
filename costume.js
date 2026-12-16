@@ -46,6 +46,17 @@ window.PosePopCostume = function (app) {
       ],
     },
     {
+      id: 'tkd', title: 'BLACK BELT', name: { ko: '3D 태권소녀', en: '3D Taekwondo Girl' },
+      hole: { x: 315, y: 192, w: 202, h: 221 }, mask: 'costumes/tkd-hole.webp', fit: 0.92, dy: 0.06, shadeK: 0.45,
+      shade: '50,30,20', fill: '#f3d2b8', sheetBg: '#f3f8ff', foot: '#1d1d2b', style: 'pastel',
+      poses: [
+        { img: 'costumes/tkd-ready.webp', t: { ko: '준비!', en: 'Ready!' }, m: { ko: '눈빛 반짝!', en: 'Focused eyes!' }, c: '#ffd34d', bg: ['#e6f3ff', '#a8d4ff'] },
+        { img: 'costumes/tkd-kick.webp', t: { ko: '얍!', en: 'Hi-yah!' }, m: { ko: '기합 넣는 얼굴!', en: 'Shout face!' }, c: '#ff6b6b', bg: ['#fff0e0', '#ffc98f'] },
+        { img: 'costumes/tkd-board.webp', t: { ko: '격파!', en: 'Smash!' }, m: { ko: '힘주는 얼굴!', en: 'Power face!' }, c: '#ffb347', bg: ['#fff7d6', '#ffe08a'] },
+        { img: 'costumes/tkd-medal.webp', t: { ko: '금메달!', en: 'Gold!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#ffd34d', bg: ['#ffe8f0', '#ffc2d6'] },
+      ],
+    },
+    {
       id: 'bunny', title: 'BUNNY POP', name: { ko: '스티커 토끼', en: 'Sticker Bunny' },
       hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
       shade: '30,20,40', fill: '#ffe3ea', sheetBg: '#f4f0e8', foot: '#ff5c7a', style: 'memphis',
