@@ -80,14 +80,25 @@ window.PosePopCostume = function (app) {
     },
     {
       // 배경 여행: 온몸을 오려서 그림 배경 위에 스티커처럼 (img = 배경 그림)
-      id: 'trip', kind: 'scene', title: 'DREAM TRIP', name: { ko: '배경 여행', en: 'Dream Trip' },
+      id: 'trip', kind: 'scene', title: 'SPACE TRIP', name: { ko: '우주 여행', en: 'Space Trip' },
       hole: { x: 166, y: 380, w: 500, h: 760 },   // 사람이 서는 자리 (편집할 때 크기 기준)
       sheetBg: '#2b2560', foot: '#ffd93b',
       poses: [
         { img: 'scenes/rocket.webp', t: { ko: '출발!', en: 'Blast off!' }, m: { ko: '온몸이 나오게 만세!', en: 'Full body, arms up!' }, c: '#ffd93b' },
         { img: 'scenes/stars.webp', t: { ko: '우주 둥둥', en: 'Floating!' }, m: { ko: '팔 벌리고 둥둥~', en: 'Arms out, float~' }, c: '#ff9fe0', floor: 0.82 },
         { img: 'scenes/moon.webp', t: { ko: '달 도착!', en: 'Moon!' }, m: { ko: '깡총 뛰는 포즈!', en: 'Jump pose!' }, c: '#9fe3ff' },
-        { img: 'scenes/alien.webp', t: { ko: '외계인 친구!', en: 'Alien pal!' }, m: { ko: '손 흔들며 안녕~', en: 'Wave hello~' }, c: '#7dffb0', floor: 0.78 },
+        { img: 'scenes/alien.webp', t: { ko: '외계인!', en: 'Alien pal!' }, m: { ko: '손 흔들며 안녕~', en: 'Wave hello~' }, c: '#7dffb0', floor: 0.78 },
+      ],
+    },
+    {
+      id: 'xmas', kind: 'scene', title: 'MERRY CHRISTMAS', name: { ko: '크리스마스 마을', en: 'Christmas Town' },
+      hole: { x: 166, y: 380, w: 500, h: 760 },
+      sheetBg: '#7a1f2b', foot: '#ffe9a8',
+      poses: [
+        { img: 'scenes/xmas-village.webp', t: { ko: '크리스마스!', en: 'Merry Xmas!' }, m: { ko: '온몸이 나오게 만세!', en: 'Full body, arms up!' }, c: '#ffd93b' },
+        { img: 'scenes/xmas-sleigh.webp', t: { ko: '썰매 출발!', en: 'Sleigh ride!' }, m: { ko: '루돌프처럼 신나게!', en: 'Jump for joy!' }, c: '#ff6b6b' },
+        { img: 'scenes/xmas-room.webp', t: { ko: '선물 왔다!', en: 'Presents!' }, m: { ko: '깜짝 놀란 포즈!', en: 'Surprised pose!' }, c: '#7dffb0', floor: 0.84 },
+        { img: 'scenes/xmas-snowman.webp', t: { ko: '눈사람!', en: 'Snowman!' }, m: { ko: '눈사람처럼 팔 쭉!', en: 'Arms out like a snowman!' }, c: '#9fe3ff' },
       ],
     },
   ];
