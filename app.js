@@ -26,6 +26,15 @@
     get(k, d) { try { const v = localStorage.getItem('posepop.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('posepop.' + k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } },
   };
+  // 사용 횟수 세기: 무슨 일이 몇 번인지 숫자만 보낸다 (사진·이름·위치 없음). u는 이 기기에서 만든 임의 번호 (하루 사용자 수용)
+  const statUid = store.get('uid', '') || (() => { const u = Math.random().toString(36).slice(2, 12); store.set('uid', u); return u; })();
+  function stat(e, d) {
+    if (!CFG.signalUrl || /localhost|127\.0\.0\.1/.test(location.hostname)) return;
+    try {
+      const body = new Blob([JSON.stringify({ e, d: d || '', u: statUid })], { type: 'text/plain' });
+      navigator.sendBeacon(CFG.signalUrl.replace(/\/$/, '') + '/stat', body);
+    } catch { /* 못 보내도 그만 */ }
+  }
   let lang = store.get('lang', (navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en');
   let timerSec = store.get('timer', 5);
   let soundMode = store.get('sound', 'mid');
@@ -729,7 +738,7 @@
     pendingIndices = missing.length ? missing : [0, 1, 2, 3];
     updateStartButton(); renderSlots();
     if (!abortShoot && !missing.length) { scatterDecor(); duo.sessionDone();   // 다음에 다시 찍을 때는 새 자리에
-      await buildResult(); nav.go('result', { replace: true }); }
+      await buildResult(); nav.go('result', { replace: true }); stat('strip', theme.id); }
   }
 
   // ---------- 3. 결과 ----------
@@ -1029,7 +1038,7 @@
   }
   // 네컷 저장 (같이 찍기 중이면 친구에게도 알린다)
   async function shareFile() {
-    if (await exporter.save(stripPhoto)) duo.saved();
+    if (await exporter.save(stripPhoto)) { duo.saved(); stat('save', theme.id); }
   }
 
   // ---------- 5. 네컷 두 장 합치기 (4×6 인화) ----------
@@ -1096,7 +1105,7 @@
   $('#btnPickR').onclick = () => pickSide(1);
   $('#btnCombineSave').onclick = () => {
     if (!combine.photo) { toast(t('combineNeed')); return; }
-    exporter.save(combine.photo);
+    exporter.save(combine.photo).then((ok) => ok && stat('save4x6'));
   };
   $('#btnSettings').onclick = () => openCombine('none');
   // 사진 크게 보기 (zoom.js): 네컷 결과 / 4×6 종이
@@ -1130,6 +1139,7 @@
     if (!kakaoReady) { prepKakao(); return false; }
     try { Kakao.Share.sendDefault(o); return true; } catch (e) { console.warn(e); return false; }
   }
+  $('#btnKakao').addEventListener('click', () => stat('kakao'));
   $('#btnKakao').onclick = async () => {
     if (kakaoReady) {   // 주소 글씨 없이 그림·제목·[포즈팝 열기] 버튼 카드로 보내기
       try {
@@ -1291,7 +1301,7 @@
     icons: { retake: ICON_RETAKE, adjust: ICON_ADJUST },
     shutter: () => shutterSound(),
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
-    seg, store, toast, deco, exporter, nav,
+    seg, store, toast, deco, exporter, nav, stat,
   });
   // 촬영 화면 연결 버튼 이름: 지금 상태를 보여준다
   function updateConnectButton() {
@@ -1441,6 +1451,10 @@
   window.addEventListener('resize', () => { fitFrameNames(); placeTrack(); fitHeight(); });
   const hs = { on: false, x0: 0, y0: 0, t0: 0, dx: 0, decided: false };
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;   // 홈 화면 앱으로 열었나
+  stat('open');
+  if (standalone && !store.get('installedSeen', false)) { store.set('installedSeen', true); stat('install'); }
+  document.querySelectorAll('.print-places .pp-row').forEach((a) => a.addEventListener('click', () => stat('print', a.querySelector('b').textContent)));
+  document.querySelectorAll('.coffee-line').forEach((a) => a.addEventListener('click', () => stat('coffee')));
   document.addEventListener('touchstart', (e) => {
     if (screen !== 'home' || e.touches.length !== 1 || $('#remoteDlg').open) return;
     if (e.target.closest('.top, .lang')) return;

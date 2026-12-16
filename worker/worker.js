@@ -181,6 +181,62 @@ async function handleTurn(request, env) {
   return json(request, { iceServers, ttl: TURN_TTL });
 }
 
+// ---------- 사용 횟수 세기 ----------
+// 앱이 보내는 것은 "무슨 일이 몇 번" 숫자뿐 (사진·이름·위치 없음). 기기마다 앱이 만든 임의 번호(u)는 하루 사용자 수를 세는 데만 쓴다.
+// 관리자 페이지: https://posepop.pages.dev/admin.html  (열쇠 = ADMIN_KEY 비밀값, 없으면 NTFY_TOPIC)
+const STAT_EVENTS = ['open', 'install', 'strip', 'save', 'save4x6', 'char', 'char_save', 'print', 'kakao', 'coffee', 'duo'];
+export class Stats {
+  constructor(state) {
+    this.sql = state.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS counts (day TEXT, ev TEXT, n INTEGER, PRIMARY KEY (day, ev))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS users (day TEXT, u TEXT, PRIMARY KEY (day, u))`);
+  }
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === '/add') {
+      const { day, ev, u } = await request.json();
+      this.sql.exec(`INSERT INTO counts (day, ev, n) VALUES (?, ?, 1) ON CONFLICT (day, ev) DO UPDATE SET n = n + 1`, day, ev);
+      if (u) this.sql.exec(`INSERT OR IGNORE INTO users (day, u) VALUES (?, ?)`, day, u);
+      return new Response('ok');
+    }
+    // 읽기: 최근 N일의 날짜별 숫자 + 하루·한 달 사용자 수
+    const days = Math.min(400, Number(url.searchParams.get('days')) || 120);
+    const from = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+    const counts = this.sql.exec(`SELECT day, ev, n FROM counts WHERE day >= ? ORDER BY day`, from).toArray();
+    const daily = this.sql.exec(`SELECT day, COUNT(*) AS n FROM users WHERE day >= ? GROUP BY day ORDER BY day`, from).toArray();
+    const monthly = this.sql.exec(`SELECT substr(day, 1, 7) AS month, COUNT(DISTINCT u) AS n FROM users WHERE day >= ? GROUP BY month ORDER BY month`, from).toArray();
+    const total = this.sql.exec(`SELECT ev, SUM(n) AS n FROM counts GROUP BY ev`).toArray();
+    const people = this.sql.exec(`SELECT COUNT(DISTINCT u) AS n FROM users`).one().n;
+    return Response.json({ counts, daily, monthly, total, people, since: (this.sql.exec(`SELECT MIN(day) AS d FROM counts`).one() || {}).d });
+  }
+}
+const statsStub = (env) => env.STATS.get(env.STATS.idFromName('all'));
+async function handleStat(request, env) {
+  if (request.method === 'OPTIONS') return new Response(null, { headers: cors(request) });
+  let b = {};
+  try { b = JSON.parse(await request.text()); } catch { /* 빈 값 */ }
+  const e = String(b.e || ''), d = String(b.d || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20);
+  if (!STAT_EVENTS.includes(e)) return new Response('bad', { status: 400, headers: cors(request) });
+  const u = String(b.u || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
+  const day = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);   // 미 동부 날짜 기준
+  await statsStub(env).fetch('https://stats/add', { method: 'POST', body: JSON.stringify({ day, ev: d ? e + ':' + d : e, u: e === 'open' ? u : '' }) });
+  return new Response('ok', { headers: cors(request) });
+}
+async function handleStats(request, env, url) {
+  const key = env.ADMIN_KEY || env.NTFY_TOPIC;
+  if (!key || url.searchParams.get('k') !== key) return json(request, { error: 'key' }, 403);
+  const r = await statsStub(env).fetch('https://stats/read?days=' + (url.searchParams.get('days') || ''));
+  return json(request, await r.json());
+}
+async function weekStats(env) {   // 주간 알림에 붙일 지난 7일 숫자
+  try {
+    const d = await (await statsStub(env).fetch('https://stats/read?days=7')).json();
+    const sum = (p) => d.counts.filter((c) => c.ev === p || c.ev.startsWith(p + ':')).reduce((a, c) => a + c.n, 0);
+    const users = d.daily.reduce((a, x) => a + x.n, 0);
+    return `\n\n지난 7일 앱 사용\n열기(하루 사용자 합): ${users}\n네컷 촬영: ${sum('strip')} · 저장: ${sum('save')}\n4×6 인화용 저장: ${sum('save4x6')} · 인화 업체 누름: ${sum('print')}\n캐릭터·배경: ${sum('char')} · 저장: ${sum('char_save')}`;
+  } catch { return ''; }
+}
+
 // ---------- 매주 TURN 사용량 보고 (ntfy 폰 알림) ----------
 // 비밀값: CF_ACCOUNT_ID (계정 ID), CF_API_TOKEN (Account Analytics 읽기 전용 토큰), NTFY_TOPIC (ntfy 구독 주소 이름)
 // 매주 월요일 아침 자동 (wrangler.toml의 crons). 지금 바로 시험: /report?t=<NTFY_TOPIC>
@@ -212,6 +268,7 @@ async function sendReport(env) {
   } catch (e) {
     message = `사용량을 읽지 못했어요: ${String(e.message || e).slice(0, 160)}`; tags = 'x';
   }
+  message += await weekStats(env);
   await fetch('https://ntfy.sh/', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ topic: env.NTFY_TOPIC, title: '포즈팝 주간 사용량', message, tags: [tags], priority }),
@@ -221,7 +278,7 @@ async function sendReport(env) {
 
 export default {
   async scheduled(event, env, ctx) {
-    if (env.NTFY_TOPIC && env.CF_API_TOKEN && env.CF_ACCOUNT_ID) ctx.waitUntil(sendReport(env));
+    if (env.NTFY_TOPIC) ctx.waitUntil(sendReport(env));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -231,6 +288,8 @@ export default {
       return new Response('보냈어요:\n' + (await sendReport(env)), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     if (url.pathname === '/turn') return handleTurn(request, env);
+    if (url.pathname === '/stat') return handleStat(request, env);
+    if (url.pathname === '/stats') return handleStats(request, env, url);
     const pm = url.pathname.match(/^\/print\/(check|product|stores|upload|order|status)$/);
     if (pm) return handlePrint(request, env, pm[1]);
     const m = url.pathname.match(/^\/room\/([A-Z0-9]{4,12})$/);

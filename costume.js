@@ -465,6 +465,7 @@ window.PosePopCostume = function (app) {
     } finally { S.busy = false; S.count = null; setButtons(); }
     if (S.retake && S.i === 4) { await wait(400); app.nav.back(); return; }   // 다시 찍은 컷 → 4×6으로 (겹창 닫기)
     if (S.shots.every(Boolean)) {
+      if (app.stat) app.stat('char', S.C.id);
       if (S.bg && S.C.kind !== 'scene') { const seg = segOf(); if (seg.state !== 'ready') { app.toast(tx('bgWork')); try { await seg.load(); } catch {} } for (let i = 0; i < 4; i++) await renderShot(i); }
       finish();
     }
@@ -634,7 +635,7 @@ window.PosePopCostume = function (app) {
     await finish();
   };
 
-  const save = () => app.exporter.save(sheet);
+  const save = async () => { if (await app.exporter.save(sheet) && app.stat) app.stat('char_save', S.C.id); };
 
   $('#csShoot').onclick = shoot;
   $('#csBack').onclick = () => app.nav.back();
