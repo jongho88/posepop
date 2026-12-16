@@ -57,6 +57,17 @@ window.PosePopCostume = function (app) {
       ],
     },
     {
+      id: 'king', title: 'LITTLE KING', name: { ko: '3D 임금님', en: '3D Little King' },
+      hole: { x: 317, y: 284, w: 197, h: 183 }, mask: 'costumes/king-hole.webp', fit: 0.92, dy: 0.06, shadeK: 0.45,
+      shade: '60,20,10', fill: '#f3d2b8', sheetBg: '#fff6e8', foot: '#b8860b', style: 'pastel',
+      poses: [
+        { img: 'costumes/king-stand.webp', t: { ko: '짐이로다!', en: 'I am King!' }, m: { ko: '근엄한 얼굴!', en: 'Royal face!' }, c: '#ffd34d', bg: ['#fff3d6', '#ffd98a'] },
+        { img: 'costumes/king-order.webp', t: { ko: '여봐라!', en: 'Hear me!' }, m: { ko: '명령하는 얼굴!', en: 'Bossy face!' }, c: '#ff6b6b', bg: ['#ffe6e0', '#ffb8a8'] },
+        { img: 'costumes/king-throne.webp', t: { ko: '납시오~', en: 'All hail!' }, m: { ko: '흐뭇한 미소~', en: 'Proud smile~' }, c: '#ffb347', bg: ['#f5ecff', '#d7c2ff'] },
+        { img: 'costumes/king-manse.webp', t: { ko: '만세!', en: 'Hooray!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#7dffb0', bg: ['#e6ffe9', '#a8ecb5'] },
+      ],
+    },
+    {
       id: 'bunny', title: 'BUNNY POP', name: { ko: '스티커 토끼', en: 'Sticker Bunny' },
       hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
       shade: '30,20,40', fill: '#ffe3ea', sheetBg: '#f4f0e8', foot: '#ff5c7a', style: 'memphis',
