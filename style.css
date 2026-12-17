@@ -536,3 +536,8 @@ body.deco-on { overflow: hidden; }
 .cam-links { display: flex !important; justify-content: center; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 4px; }
 .text-link { background: none; border: 0; padding: 6px 2px; font-size: 13.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .text-link:disabled { opacity: .45; }
+
+/* 탭이 5개: 한 줄에 다 안 들어가면 옆으로 넘겨 보기 */
+#home .theme-tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+#home .theme-tabs::-webkit-scrollbar { display: none; }
+#home .theme-tabs button { flex: 1 0 auto; padding: 10px 14px; white-space: nowrap; }

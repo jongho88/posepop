@@ -68,7 +68,7 @@ window.PosePopCostume = function (app) {
       ],
     },
     {
-      id: 'bunny', title: 'BUNNY POP', name: { ko: '스티커 토끼', en: 'Sticker Bunny' },
+      id: 'bunny', tab: 'stickers', title: 'BUNNY POP', name: { ko: '스티커 토끼', en: 'Sticker Bunny' },
       hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
       shade: '30,20,40', fill: '#ffe3ea', sheetBg: '#f4f0e8', foot: '#ff5c7a', style: 'memphis',
       poses: [
@@ -79,7 +79,7 @@ window.PosePopCostume = function (app) {
       ],
     },
     {
-      id: 'puppy', title: 'PUPPY POP', name: { ko: '스티커 강아지', en: 'Sticker Puppy' },
+      id: 'puppy', tab: 'stickers', title: 'PUPPY POP', name: { ko: '스티커 강아지', en: 'Sticker Puppy' },
       hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
       shade: '30,20,40', fill: '#ffe9cf', sheetBg: '#f4f0e8', foot: '#c98a55', style: 'memphis',
       poses: [

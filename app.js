@@ -247,14 +247,14 @@
   // 첫 화면 탭: 소품 테마 / 꾸밈 프레임 (마지막으로 본 탭 기억)
   let homeTab = store.get('homeTab', 'props');
   const tabOf = (th) => (th.frame || th.plain) ? 'frames' : 'props';
-  const charTab = (C) => C.kind === 'scene' ? 'scenes' : 'chars';   // 배경 합성은 따로 '배경' 탭
+  const charTab = (C) => C.tab || (C.kind === 'scene' ? 'scenes' : 'chars');   // 스티커 그림은 '스티커' 탭, 배경 합성은 '배경' 탭
   function renderThemeTabs() {
     const box = $('#themeTabs'); box.innerHTML = '';
     const pill = document.createElement('span'); pill.className = 'tab-pill'; box.append(pill);   // 움직이는 물방울
-    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames'], ['chars', 'tabChars'], ['scenes', 'tabScenes']]) {
+    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames'], ['chars', 'tabChars'], ['stickers', 'tabStickers'], ['scenes', 'tabScenes']]) {
       const b = document.createElement('button'); b.type = 'button';
       if (id === homeTab) b.className = 'on';
-      const n = document.createElement('span'); n.className = 'n'; n.textContent = id === 'chars' || id === 'scenes' ? (costume ? costume.list.filter((C) => charTab(C) === id).length : 0) : THEMES.filter((th) => tabOf(th) === id).length;
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = ['chars', 'stickers', 'scenes'].includes(id) ? (costume ? costume.list.filter((C) => charTab(C) === id).length : 0) : THEMES.filter((th) => tabOf(th) === id).length;
       b.append(t(key) + ' ', n);
       b.onclick = () => { if (homeTab !== id) goTab(id); };
       box.append(b);
@@ -1387,7 +1387,7 @@
 
   // 첫 화면: 두 탭을 옆으로 나란히 놓고, 밀면 옆 페이지가 손가락을 따라 함께 들어온다
   // 위쪽 흰 물방울은 앞쪽 끝이 먼저 쭈욱 늘어나고 뒤쪽 끝이 따라붙으며 옆 탭으로 옮겨간다
-  const TABS = ['props', 'frames', 'chars', 'scenes'];
+  const TABS = ['props', 'frames', 'chars', 'stickers', 'scenes'];
   let curP = Math.max(0, TABS.indexOf(homeTab)), pAnim = 0;
   // 물방울: 양 끝이 각각 스프링. 가는 쪽 끝은 탄력 있게 먼저, 뒤쪽 끝은 느긋하게 따라오며 살짝 출렁이고 멈춘다
   const drop = { L: null, R: null, vL: 0, vR: 0, tL: 0, tR: 0, raf: 0, last: 0 };
@@ -1409,6 +1409,8 @@
     pill.style.transform = `translateX(${drop.L}px) scaleY(${1 - Math.min(0.2, stretch * 0.4)})`;   // 늘어날수록 홀쭉
     const mid = (drop.L + drop.R) / 2, bs = $$('#themeTabs button');
     bs.forEach((btn) => { const c = btn.offsetLeft + btn.offsetWidth / 2; btn.classList.toggle('on', Math.abs(c - mid) < btn.offsetWidth / 2); });
+    const box = $('#themeTabs');   // 탭이 한 화면에 다 안 들어가면: 물방울이 늘 보이게 탭 줄을 따라 넘긴다
+    if (box.scrollWidth > box.clientWidth + 2) box.scrollLeft = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, mid - box.clientWidth / 2));
   }
   function dropTick(now) {
     const dt = Math.min(0.032, (now - drop.last) / 1000 || 0.016); drop.last = now;
@@ -1461,7 +1463,7 @@
   document.querySelectorAll('.coffee-line').forEach((a) => a.addEventListener('click', () => stat('coffee')));
   document.addEventListener('touchstart', (e) => {
     if (screen !== 'home' || e.touches.length !== 1 || $('#remoteDlg').open) return;
-    if (e.target.closest('.top, .lang')) return;
+    if (e.target.closest('.top, .lang, #themeTabs')) return;   // 탭 줄은 옆으로 넘겨 보는 곳
     const x = e.touches[0].clientX;
     if (!standalone && (x < 24 || x > innerWidth - 24)) return;   // 사파리 자체 앞/뒤 스와이프와 겹치지 않게
     Object.assign(hs, { on: true, x0: x, y0: e.touches[0].clientY, t0: performance.now(), dx: 0, decided: false });
