@@ -90,6 +90,50 @@ window.PosePopCostume = function (app) {
       ],
     },
     {
+      id: 'cat', tab: 'stickers', title: 'KITTY POP', name: { ko: '스티커 고양이', en: 'Sticker Kitty' },
+      hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
+      shade: '30,20,40', fill: '#ffe2c2', sheetBg: '#f4f0e8', foot: '#ffb35c', style: 'memphis',
+      poses: [
+        { img: 'costumes/cat-1.webp', t: { ko: '냐옹!', en: 'Meow!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#ffd93b' },
+        { img: 'costumes/cat-2.webp', t: { ko: '생선 냠냠', en: 'Fishy!' }, m: { ko: '입 크게 냠!', en: 'Big bite!' }, c: '#4fd6a6' },
+        { img: 'costumes/cat-3.webp', t: { ko: '털실 놀이', en: 'Yarn ball!' }, m: { ko: '깜짝 놀란 얼굴!', en: 'Surprised face!' }, c: '#ff8fb4' },
+        { img: 'costumes/cat-4.webp', t: { ko: '사랑해', en: 'Love!' }, m: { ko: '윙크해 봐요!', en: 'Give a wink!' }, c: '#ff9fb8' },
+      ],
+    },
+    {
+      id: 'bear', tab: 'stickers', title: 'BEAR POP', name: { ko: '스티커 곰', en: 'Sticker Bear' },
+      hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
+      shade: '30,20,40', fill: '#f2dcc4', sheetBg: '#f4f0e8', foot: '#b0784a', style: 'memphis',
+      poses: [
+        { img: 'costumes/bear-1.webp', t: { ko: '곰곰!', en: 'Bear hug!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#ffd93b' },
+        { img: 'costumes/bear-2.webp', t: { ko: '꿀 냠냠', en: 'Honey!' }, m: { ko: '볼 빵빵!', en: 'Puff your cheeks!' }, c: '#ffb347' },
+        { img: 'costumes/bear-3.webp', t: { ko: '데굴데굴', en: 'Roll it!' }, m: { ko: '신나는 얼굴!', en: 'Excited face!' }, c: '#4fd6a6' },
+        { img: 'costumes/bear-4.webp', t: { ko: '사랑해', en: 'Love!' }, m: { ko: '윙크해 봐요!', en: 'Give a wink!' }, c: '#ff9fb8' },
+      ],
+    },
+    {
+      id: 'panda', tab: 'stickers', title: 'PANDA POP', name: { ko: '스티커 판다', en: 'Sticker Panda' },
+      hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
+      shade: '30,20,40', fill: '#f3f0ea', sheetBg: '#f4f0e8', foot: '#2b2733', style: 'memphis',
+      poses: [
+        { img: 'costumes/panda-1.webp', t: { ko: '판다다!', en: 'Panda!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#ffd93b' },
+        { img: 'costumes/panda-2.webp', t: { ko: '대나무 냠냠', en: 'Bamboo!' }, m: { ko: '오물오물~', en: 'Munch munch~' }, c: '#7ccf5a' },
+        { img: 'costumes/panda-3.webp', t: { ko: '공 받아!', en: 'Catch!' }, m: { ko: '깜짝 놀란 얼굴!', en: 'Surprised face!' }, c: '#ff8fb4' },
+        { img: 'costumes/panda-4.webp', t: { ko: '사랑해', en: 'Love!' }, m: { ko: '윙크해 봐요!', en: 'Give a wink!' }, c: '#ff9fb8' },
+      ],
+    },
+    {
+      id: 'penguin', tab: 'stickers', title: 'PENGUIN POP', name: { ko: '스티커 펭귄', en: 'Sticker Penguin' },
+      hole: { x: 280, y: 384, w: 272, h: 256 }, mask: null, fit: 0.6, dy: 0.08,
+      shade: '30,20,40', fill: '#e8eef8', sheetBg: '#f4f0e8', foot: '#ff9f2e', style: 'memphis',
+      poses: [
+        { img: 'costumes/penguin-1.webp', t: { ko: '펭펭!', en: 'Waddle!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#9fe3ff' },
+        { img: 'costumes/penguin-2.webp', t: { ko: '생선 냠냠', en: 'Fishy!' }, m: { ko: '입 크게 냠!', en: 'Big bite!' }, c: '#4fd6a6' },
+        { img: 'costumes/penguin-3.webp', t: { ko: '눈싸움!', en: 'Snowball!' }, m: { ko: '장난꾸러기 얼굴!', en: 'Silly face!' }, c: '#7fc8ff' },
+        { img: 'costumes/penguin-4.webp', t: { ko: '사랑해', en: 'Love!' }, m: { ko: '윙크해 봐요!', en: 'Give a wink!' }, c: '#ff9fb8' },
+      ],
+    },
+    {
       // 배경 여행: 온몸을 오려서 그림 배경 위에 스티커처럼 (img = 배경 그림)
       id: 'trip', kind: 'scene', title: 'SPACE TRIP', name: { ko: '우주 여행', en: 'Space Trip' },
       hole: { x: 166, y: 380, w: 500, h: 760 },   // 사람이 서는 자리 (편집할 때 크기 기준)
