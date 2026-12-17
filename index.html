@@ -36,20 +36,24 @@
 
   <!-- 2. 촬영 -->
   <section id="camera" class="screen" hidden>
-    <div class="stage"><canvas id="preview" width="720" height="540"></canvas><button id="btnDuoResend" class="duo-resend" type="button" hidden></button></div>
-    <div id="slots" class="slots"></div>
+    <div class="stage"><canvas id="preview" width="720" height="540"></canvas><button id="btnDuoResend" class="duo-resend" type="button" hidden></button>
+      <button id="btnCamBack" class="cs-round cs-back" type="button" aria-label="back">←</button>
+      <button id="btnCamFlip" class="cs-round cs-flip" type="button" aria-label="camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3.2l-1.6-2.2H8.8L7.2 7H4a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 4 20h16a1.5 1.5 0 0 0 1.5-1.5v-10A1.5 1.5 0 0 0 20 7z"/><path d="M9 12.6a3.2 3.2 0 0 1 5.6-1.6M15 14.4a3.2 3.2 0 0 1-5.6 1.6"/><path d="M14.8 9.4v1.8H13M9.2 17.6v-1.8H11"/></svg></button>
+      <div class="cam-chips"><button id="chipTimer" class="cam-chip" type="button"></button><button id="chipSound" class="cam-chip" type="button"></button></div>
+      <div class="meter cam-meter" id="meterWrap"><div class="meter-track"><div id="meterBar"></div><div id="meterLine"></div></div></div>
+    </div>
     <div class="colors" hidden></div>
-    <div class="meter" id="meterWrap"><span data-t="kimchi"></span><div class="meter-track"><div id="meterBar"></div><div id="meterLine"></div></div></div>
-    <button id="btnStart" class="shutter" type="button"><span class="dot"></span><span class="label"></span></button>
-    <div class="panel">
+    <div class="cam-bottom"><div id="slots" class="slots"></div><button id="btnStart" class="shutter" type="button"><span class="dot"></span><span class="label"></span></button></div>
+    <div class="panel" hidden>
       <div class="opt"><span data-t="timer"></span><div class="seg" id="segTimer"></div></div>
       <div class="opt"><span data-t="kimchi"></span><div class="seg" id="segSound"></div></div>
       <div class="opt"><span data-t="camera"></span><div class="seg" id="segCam"></div></div>
       <div class="opt" id="optFace"><span data-t="faceFollow"></span><div class="seg" id="segFace"></div></div>
     </div>
-    <div class="links">
-      <button id="btnRemote" class="link-btn" type="button"></button>
-      <button id="btnBack" class="link-btn" type="button"></button>
+    <div class="links cam-links">
+      <button id="btnFace" class="text-link" type="button"></button>
+      <button id="btnRemote" class="text-link" type="button"></button>
+      <button id="btnBack" class="link-btn" type="button" hidden></button>
     </div>
   </section>
 

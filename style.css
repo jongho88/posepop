@@ -301,7 +301,7 @@ dialog.settings .link-btn.wide { width: 100%; margin: 4px 0 2px; }
 /* 같이 찍기: 친구 폰은 꾸미기·컷 고치기 잠금 (방장 것이 그대로 보임) */
 /* 친구 폰은 방장 화면을 그대로 보는 창: 저장과 같이 찍기 끝내기만 남기고 나머지 버튼은 숨김 */
 body.duo-guest #result .panel.finish, body.duo-guest #result .colors, body.duo-guest #btnPrint, body.duo-guest #btnCombineFromResult,
-body.duo-guest #btnStart, body.duo-guest #camera .panel, body.duo-guest #btnBack,
+body.duo-guest #btnStart, body.duo-guest #camera .panel, body.duo-guest #btnBack, body.duo-guest #btnCamBack, body.duo-guest .cam-chips, body.duo-guest #btnFace,
 body.duo-guest #meterWrap, body.duo-guest .top-right { display: none !important; }
 body.duo-guest #camera .links { display: block; }
 body.duo-guest #btnRemote { width: 100%; }
@@ -518,3 +518,21 @@ body.deco-on { overflow: hidden; }
 .print-places .pp-row span { flex: 1; color: #7a6f80; font-size: 13px; }
 .print-places .pp-row i { font-style: normal; color: #b9aebf; font-size: 20px; line-height: 1; }
 .print-places .pp-note { font-size: 12px; color: #9a8fa0; margin-top: 4px; line-height: 1.4; }
+
+/* 소품·꾸밈 카메라: 캐릭터 카메라처럼 — 사진 위 뒤로·카메라 앞뒤·타이머·소리, 아래 한 줄 4컷 칸 + 촬영 버튼, 맨 아래 글씨 링크 */
+#camera .stage .cs-round { z-index: 2; }
+#camera .stage .cs-round:disabled { opacity: .45; }
+.cam-chips { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; z-index: 2; }
+.cam-chips.disabled { opacity: .45; pointer-events: none; }
+.cam-chip { border: 0; border-radius: 999px; background: rgba(255, 255, 255, .9); color: var(--ink); padding: 7px 11px; font-size: 12.5px; line-height: 1; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); cursor: pointer; white-space: nowrap; }
+.cam-meter { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; z-index: 1; transition: opacity .2s; }
+.cam-meter .meter-track { height: 5px; border-radius: 0; background: rgba(255, 255, 255, .35); }
+.cam-bottom { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; }
+.cam-bottom .slots { flex: 1; margin: 0; gap: 6px; }
+.cam-bottom .shutter, .cam-bottom .shutter.stop { margin: 0; flex: none; }
+.cam-bottom .shutter .dot { width: 70px; height: 70px; }
+.cam-bottom .shutter .dot::after { width: 52px; height: 52px; }
+.cam-bottom .shutter .label { font-size: 13px; white-space: nowrap; }
+.cam-links { display: flex !important; justify-content: center; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 4px; }
+.text-link { background: none; border: 0; padding: 6px 2px; font-size: 13.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.text-link:disabled { opacity: .45; }

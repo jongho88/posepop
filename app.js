@@ -603,21 +603,21 @@
     if (!duo.on && faceMode === 'on' && !theme.plain && (faces.state === 'loading' || face.list.length)) {
       const label = faces.state === 'loading' ? t('faceLoading') : t('faceCount', face.list.length);
       ctx.save(); ctx.font = `400 20px ${FONT}`; const lw = ctx.measureText(label).width;
-      ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(ctx, W - lw - 46, 14, lw + 32, 40, 20); ctx.fill();
-      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, W - lw / 2 - 30, 35); ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(ctx, W - lw - 46, H - 58, lw + 32, 40, 20); ctx.fill();
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, W - lw / 2 - 30, H - 38); ctx.restore();
     }
     // 컷 번호
     ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(ctx, 14, 14, 92, 40, 20); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(ctx, W / 2 - 46, 18, 92, 40, 20); ctx.fill();
     ctx.font = `400 22px ${FONT}`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(t('cutLabel', idx + 1), 60, 35);
+    ctx.fillText(t('cutLabel', idx + 1), W / 2, 39);
     ctx.restore();
     if (shooting && overlay.count != null) outlinedText(ctx, String(overlay.count), W / 2, H / 2, 170, theme.accent);
     if (!shooting && ok && !duo.on) {
       const msg = pendingIndices.length === 1 ? t('hintRetake', pendingIndices[0] + 1) : t(theme.plain ? 'hintPlain' : 'hintIdle');
       ctx.font = `400 22px ${FONT}`; const tw = ctx.measureText(msg).width;
-      ctx.fillStyle = 'rgba(74,63,85,.72)'; roundRect(ctx, W / 2 - tw / 2 - 16, H - 58, tw + 32, 40, 20); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, H - 38);
+      ctx.fillStyle = 'rgba(74,63,85,.72)'; roundRect(ctx, W / 2 - tw / 2 - 16, 68, tw + 32, 40, 20); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, 88);
     }
     const now = performance.now();
     if (overlay.shout > now) outlinedText(ctx, t('kimchiShout'), W / 2, H * 0.5, 96, theme.accent);
@@ -637,7 +637,7 @@
     if (screen === 'camera') {
       const th = SOUND_MARGIN[soundMode] || METER_MAX;
       const on = cam.mic && soundMode !== 'off';
-      $('#meterWrap').style.opacity = on ? 1 : 0.35;
+      $('#meterWrap').style.opacity = on ? 1 : 0;   // 소리 감지를 켰을 때만 사진 아래에 얇게
       $('#meterBar').style.width = on ? Math.min(100, level / METER_MAX * 100) + '%' : '0%';
       $('#meterBar').style.background = on && level > th ? '#f4877f' : '#8fd3a8';
       $('#meterLine').style.left = (th / METER_MAX * 100) + '%';
@@ -670,6 +670,10 @@
     b.classList.toggle('stop', shooting);
     $('#btnBack').disabled = shooting || duo.isGuest;
     $('#btnBack').textContent = duo.isGuest ? t('hostPicks') : t('back');
+    $('#btnCamBack').disabled = shooting || duo.isGuest;
+    $('#btnCamFlip').disabled = shooting;
+    $('.cam-chips').classList.toggle('disabled', shooting);
+    $('#btnFace').disabled = shooting;
     updateConnectButton();
     $('.panel').classList.toggle('disabled', shooting);
     remote.sendState();
@@ -1554,7 +1558,28 @@
     make($('#segCam'), [['user', t('front')], ['environment', t('rear')]], facing, setFacing);
     make($('#segFace'), [['off', t('off')], ['on', t('on')]], faceMode, (v) => { faceMode = v; store.set('face', v); if (v === 'on' && !theme.plain) loadFaceDetector(); });
     $('#optFace').hidden = theme.plain;
+    // 사진 위 작은 버튼 · 아래 글씨 링크 (위 설정과 같은 값)
+    $('#chipTimer').textContent = '⏱ ' + t('sec', timerSec);
+    $('#chipSound').textContent = (soundMode === 'off' ? '🔇 ' : '🎤 ') + t('soundChip') + ' ' + t(soundMode);
+    $('#btnFace').textContent = '🙂 ' + t('faceFollow') + ' · ' + t(faceMode === 'on' ? 'onState' : 'offState');
+    $('#btnFace').hidden = theme.plain;
   }
+  const cycle = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
+  $('#chipTimer').onclick = () => { if (shooting) return; timerSec = cycle([3, 5, 10], timerSec); store.set('timer', timerSec); renderSegs(); };
+  $('#chipSound').onclick = () => {
+    if (shooting) return;
+    const wasOff = soundMode === 'off'; soundMode = cycle(['off', 'low', 'mid', 'high'], soundMode); store.set('sound', soundMode);
+    if (wasOff !== (soundMode === 'off')) { stopCamera(); startCamera(); }   // 마이크를 켜고 끄려면 다시 연결
+    renderSegs();
+  };
+  $('#btnFace').onclick = () => {
+    if (shooting) return;
+    faceMode = faceMode === 'on' ? 'off' : 'on'; store.set('face', faceMode);
+    if (faceMode === 'on' && !theme.plain) loadFaceDetector();
+    renderSegs();
+  };
+  $('#btnCamFlip').onclick = () => { if (!shooting) { setFacing(facing === 'user' ? 'environment' : 'user'); renderSegs(); } };
+  $('#btnCamBack').onclick = () => { if (!shooting && !duo.isGuest) nav.back(); };
   document.addEventListener('click', () => { $$('#cutHits .cut-hit.on').forEach((h) => h.classList.remove('on')); });
   $('#btnBack').onclick = () => nav.back();
   $('#btnRemote').onclick = () => {
