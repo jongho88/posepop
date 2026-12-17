@@ -57,6 +57,17 @@ window.PosePopCostume = function (app) {
       ],
     },
     {
+      id: 'ballet', title: 'TINY DANCER', name: { ko: '3D 발레소녀', en: '3D Ballerina' },
+      hole: { x: 327, y: 138, w: 177, h: 209 }, mask: 'costumes/ballet-hole-1.webp', fit: 0.92, dy: 0.06, shadeK: 0.45,
+      shade: '60,30,40', fill: '#f3d2b8', sheetBg: '#fff4f8', foot: '#e46a9a', style: 'pastel',
+      poses: [
+        { img: 'costumes/ballet-1.webp', t: { ko: '사뿐사뿐', en: 'Tip-toe' }, m: { ko: '우아하게 미소~', en: 'Graceful smile~' }, c: '#ff9fc8', bg: ['#fff0f6', '#ffc8dd'] },
+        { img: 'costumes/ballet-2.webp', hole: { x: 338, y: 152, w: 158, h: 186 }, mask: 'costumes/ballet-hole-2.webp', t: { ko: '발끝으로!', en: 'On pointe!' }, m: { ko: '턱 살짝 들고~', en: 'Chin up~' }, c: '#c9a8ff', bg: ['#f5efff', '#d8c6ff'] },
+        { img: 'costumes/ballet-3.webp', hole: { x: 333, y: 136, w: 168, h: 199 }, mask: 'costumes/ballet-hole-3.webp', t: { ko: '빙그르르', en: 'Twirl!' }, m: { ko: '신나는 얼굴!', en: 'Happy face!' }, c: '#9fe3ff', bg: ['#eaf8ff', '#b8e6ff'] },
+        { img: 'costumes/ballet-4.webp', hole: { x: 349, y: 178, w: 144, h: 172 }, mask: 'costumes/ballet-hole-4.webp', t: { ko: '브라보!', en: 'Bravo!' }, m: { ko: '활짝 웃어요!', en: 'Big smile!' }, c: '#ffd34d', bg: ['#fff6e0', '#ffe1a8'] },
+      ],
+    },
+    {
       id: 'king', title: 'LITTLE KING', name: { ko: '3D 임금님', en: '3D Little King' },
       hole: { x: 317, y: 284, w: 197, h: 183 }, mask: 'costumes/king-hole.webp', fit: 0.92, dy: 0.06, shadeK: 0.45,
       shade: '60,20,10', fill: '#f3d2b8', sheetBg: '#fff6e8', foot: '#b8860b', style: 'pastel',
