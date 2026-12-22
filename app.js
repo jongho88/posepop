@@ -99,7 +99,8 @@
     if (!img) {
       img = new Image();
       img.decoding = 'async';
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PROPS[name].svg(lang));
+      const def = PROPS[name];
+      img.src = def.src || ('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(def.svg(lang)));
       imgCache.set(key, img);
     }
     return img;
