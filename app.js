@@ -86,7 +86,7 @@
     },
   });
   const exporter = window.PosePopExport({ t: (k) => t(k), toast: (m) => toast(m), version: APP_VERSION });   // 사진 만들기 · 저장 (네컷 · 4×6 · 캐릭터)
-  let msgCard = null;   // 4번째 칸을 글 카드로: { text } (사진은 그대로 남겨둔다)
+  let notes = [null, null, null, null];   // 칸을 글 카드로: { text } (찍은 사진은 그대로 남겨둔다)
   let stripDeco = [];   // 꾸미기: 네컷 위에 붙인 스티커 · 펜 · 글씨 (deco.js)
 
   const video = $('#video');
@@ -138,6 +138,7 @@
     done: svgIcon('<path d="M20 6 9 17l-5-5"/>'),
   };
   const ICON_PEN = svgIcon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>');
+  const ICON_PHOTO = svgIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/>');
   const ICON_ADJUST = svgIcon('<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>');
   function frameHex(th = theme) {
     if (th.frame) { const F = FRAMES[th.frame]; return F && F.bgs && F.bgs.includes(frameBgs[th.id]) ? frameBgs[th.id] : th.bg; }
@@ -404,7 +405,7 @@
     theme = cuts ? { ...th, cuts } : th.pool ? { ...th, cuts: pickCuts(th) } : th;
     shots = [null, null, null, null];
     pendingIndices = [0, 1, 2, 3];
-    sessionDate = new Date(); customTitle = ''; stripDeco = []; msgCard = null;
+    sessionDate = new Date(); customTitle = ''; stripDeco = []; notes = [null, null, null, null];
     scatterDecor();
     await preloadTheme(th);
     renderSlots();
@@ -923,19 +924,6 @@
       b.onclick = async () => { if (photoFilter === f) return; photoFilter = f; store.set('filter', f); renderFinish(); await buildResult(); };
       fseg.append(b);
     }
-    const ms = $('#segMsg');
-    if (ms) {
-      ms.innerHTML = '';
-      for (const [on, k] of [[false, 'cut4Photo'], [true, 'cut4Msg']]) {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = t(k);
-        if (on === !!msgCard) b.className = 'on';
-        b.onclick = async () => {
-          if (on) { openMsg(); return; }
-          if (!msgCard) return; msgCard = null; await buildResult();
-        };
-        ms.append(b);
-      }
-    }
     const inp = $('#captionInput');
     inp.placeholder = theme && theme.title ? theme.title[lang] : '';
     if (document.activeElement !== inp) inp.value = customTitle;
@@ -967,7 +955,7 @@
     while (out.length && !out[out.length - 1].trim()) out.pop();
     return out;
   }
-  function drawMsgCard(ctx, w, h, th, date, inFrame) {
+  function drawMsgCard(ctx, w, h, th, date, inFrame, text) {
     const bg = frameHex(th);
     // 종이: 테마 색을 살짝 섞은 크림색 + 줄 노트
     ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, w, h);
@@ -984,7 +972,7 @@
       }
     }
     // 글
-    const text = (msgCard && msgCard.text || '').trim();
+    text = (text || '').trim();
     const ink = isDark(th.accent || INK) ? (th.accent || INK) : INK;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const maxW = w * (inFrame ? 0.62 : 0.8), maxH = h * (inFrame ? 0.5 : 0.62);
@@ -1004,15 +992,15 @@
     if (inFrame) ctx.fillText(formatDate(date), w / 2, h * 0.8);
     else { ctx.textAlign = 'left'; ctx.fillText(formatDate(date), w * 0.07, h * 0.87); }
   }
-  function openMsg() {
+  function openMsg(i) {
     const dlg = $('#msgDlg'), inp = $('#msgInput');
-    inp.placeholder = t('msgPh'); inp.value = msgCard ? msgCard.text : '';
+    inp.placeholder = t('msgPh'); inp.value = notes[i] ? notes[i].text : '';
     $('#msgDlg').querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     $('#msgCancel').onclick = () => dlg.close();
     $('#msgOk').onclick = async () => {
       const v = inp.value.split('\n').slice(0, 3).join('\n').trim();
       dlg.close();
-      msgCard = v ? { text: v } : null;
+      notes[i] = v ? { text: v } : null;
       await buildResult();
     };
     dlg.showModal(); setTimeout(() => inp.focus(), 50);
@@ -1033,7 +1021,7 @@
       const r = { x: pad, y: top + i * (ch + gap), w: cw, h: ch, k };
       ctx.save(); F.back(ctx, i, r, S); ctx.restore();
       ctx.save(); ctx.beginPath(); F.shape(ctx, i, r.x, r.y, r.w, r.h); ctx.clip();
-      if (i === 3 && msgCard) { ctx.translate(r.x, r.y); drawMsgCard(ctx, cw, ch, th, date, true); }
+      if (notes[i]) { ctx.translate(r.x, r.y); drawMsgCard(ctx, cw, ch, th, date, true, notes[i].text); }
       else if (s) { ctx.translate(r.x, r.y); ctx.drawImage(filtered(withBg(s.photo, th), s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
       ctx.save(); F.front(ctx, i, r, S); ctx.restore();
@@ -1061,7 +1049,7 @@
       ctx.save();
       roundRect(ctx, pad, y, cw, ch, 24); ctx.clip();
       ctx.translate(pad, y);
-      if (i === 3 && msgCard) drawMsgCard(ctx, cw, ch, th, date, false);
+      if (notes[i]) drawMsgCard(ctx, cw, ch, th, date, false, notes[i].text);
       else if (s) { ctx.drawImage(filtered(withBg(s.photo, th), s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
     });
@@ -1096,7 +1084,8 @@
     renderFinish();
     await preloadTheme(theme);
     if (photoFilter === 'soft') await prepareFaces(shots);   // 뽀샤시는 얼굴 부분만
-    if (msgCard && document.fonts) await Promise.race([document.fonts.load('60px "Nanum Pen Script"', msgCard.text + '0123456789.'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+    const noteText = notes.map((n) => n ? n.text : '').join('');
+    if (noteText && document.fonts) await Promise.race([document.fonts.load('60px "Nanum Pen Script"', noteText + '0123456789.'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
     stripCanvas = composeStrip();
     if (stripDeco.length) { await deco.prepare(stripDeco); deco.render(stripCanvas.getContext('2d'), stripDeco); }
     const photo = await exporter.make(stripCanvas, { date: sessionDate, title: titleOf(theme) });
@@ -1112,24 +1101,22 @@
       const hit = document.createElement('div'); hit.className = 'cut-hit';
       Object.assign(hit.style, { left: pad / W * 100 + '%', top: (top + i * (ch + gap)) / H * 100 + '%', width: cw / W * 100 + '%', height: ch / H * 100 + '%' });
       const menu = document.createElement('div'); menu.className = 'cut-menu';
-      if (i === 3 && msgCard) {
-        const pe = document.createElement('button'); pe.type = 'button'; pe.innerHTML = ICON_PEN;
-        pe.setAttribute('aria-label', t('msgEdit')); pe.title = t('msgEdit');
-        pe.onclick = (e) => { e.stopPropagation(); openMsg(); };
-        menu.append(pe);
-        hit.append(menu);
-        hit.onclick = (e) => { e.stopPropagation(); tip.hidden = true; const was = hit.classList.contains('on'); box.querySelectorAll('.cut-hit').forEach((h) => h.classList.remove('on')); if (!was) hit.classList.add('on'); };
-        box.append(hit); return;
-      }
+      const btn = (icon, label, fn, short = label) => { const x = document.createElement('button'); x.type = 'button'; x.innerHTML = icon; x.setAttribute('aria-label', label); x.title = label; x.dataset.l = short; x.onclick = (e) => { e.stopPropagation(); fn(); }; menu.append(x); };
+      if (notes[i]) {   // 글 카드 칸: 글 고치기 · 사진으로 되돌리기
+        btn(ICON_PEN, t('msgEdit'), () => openMsg(i));
+        btn(ICON_PHOTO, t('toPhoto'), async () => { notes[i] = null; await buildResult(); }, t('toPhotoShort'));
+      } else {
       const r = document.createElement('button'); r.type = 'button'; r.innerHTML = ICON_RETAKE;
-      r.setAttribute('aria-label', t('retake')); r.title = t('retake');
+      r.setAttribute('aria-label', t('retake')); r.title = t('retake'); r.dataset.l = t('retake');
       r.onclick = (e) => { e.stopPropagation(); pendingIndices = [i]; updateStartButton(); renderSlots(); nav.go('camera', { replace: true }); };
       menu.append(r);
       if (!theme.plain) {
         const ad = document.createElement('button'); ad.type = 'button'; ad.innerHTML = ICON_ADJUST;
-        ad.setAttribute('aria-label', t('adjust')); ad.title = t('adjust');
+        ad.setAttribute('aria-label', t('adjust')); ad.title = t('adjust'); ad.dataset.l = t('adjustShort');
         ad.onclick = (e) => { e.stopPropagation(); openEdit(i); };
         menu.append(ad);
+      }
+      btn(ICON_PEN, t('toNote'), () => openMsg(i), t('toNoteShort'));
       }
       hit.append(menu);
       hit.onclick = (e) => {
@@ -1485,7 +1472,7 @@
       onGo: () => nav.leave(),
     });
   }
-  function leaveToHome() { shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3]; stripDeco = []; msgCard = null; return 'home'; }
+  function leaveToHome() { shots = [null, null, null, null]; pendingIndices = [0, 1, 2, 3]; stripDeco = []; notes = [null, null, null, null]; return 'home'; }
 
   // 첫 화면: 두 탭을 옆으로 나란히 놓고, 밀면 옆 페이지가 손가락을 따라 함께 들어온다
   // 위쪽 흰 물방울은 앞쪽 끝이 먼저 쭈욱 늘어나고 뒤쪽 끝이 따라붙으며 옆 탭으로 옮겨간다
