@@ -955,7 +955,9 @@
     while (out.length && !out[out.length - 1].trim()) out.pop();
     return out;
   }
-  function drawMsgCard(ctx, w, h, th, date, inFrame, text) {
+  const NOTE_K = { s: 0.75, m: 1, l: 1.3 };   // 글씨 크기: 작게 · 보통 · 크게
+  function drawMsgCard(ctx, w, h, th, date, inFrame, text, size = 'm') {
+    const K = NOTE_K[size] || 1;
     const bg = frameHex(th);
     // 종이: 테마 색을 살짝 섞은 크림색 + 줄 노트
     ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, w, h);
@@ -975,8 +977,8 @@
     text = (text || '').trim();
     const ink = isDark(th.accent || INK) ? (th.accent || INK) : INK;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const maxW = w * (inFrame ? 0.62 : 0.8), maxH = h * (inFrame ? 0.5 : 0.62);
-    let fs = Math.round(h * 0.2), lines;
+    const big = K > 1 ? 1.08 : 1, maxW = w * (inFrame ? 0.64 : 0.86) * big, maxH = h * (inFrame ? 0.54 : 0.7) * big;
+    let fs = Math.round(h * 0.26 * K), lines;
     for (;;) {   // 글씨를 줄여 가며 3줄 안에 들어가는 크기 찾기
       ctx.font = `${fs}px ${HAND}`;
       lines = msgLines(ctx, text, maxW);
@@ -995,12 +997,24 @@
   function openMsg(i) {
     const dlg = $('#msgDlg'), inp = $('#msgInput');
     inp.placeholder = t('msgPh'); inp.value = notes[i] ? notes[i].text : '';
+    let size = notes[i] ? notes[i].size || 'm' : store.get('noteSize', 'm');
+    const seg = $('#msgSize'); seg.innerHTML = '';
+    const pv = { s: 20, m: 26, l: 34 };
+    for (const k of ['s', 'm', 'l']) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '가';
+      b.style.fontSize = (k === 's' ? 14 : k === 'm' ? 19 : 25) + 'px';
+      b.setAttribute('aria-label', t('size_' + k));
+      b.onclick = () => { size = k; seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); inp.style.fontSize = pv[k] + 'px'; };
+      if (k === size) { b.className = 'on'; inp.style.fontSize = pv[k] + 'px'; }
+      seg.append(b);
+    }
     $('#msgDlg').querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     $('#msgCancel').onclick = () => dlg.close();
     $('#msgOk').onclick = async () => {
       const v = inp.value.split('\n').slice(0, 3).join('\n').trim();
       dlg.close();
-      notes[i] = v ? { text: v } : null;
+      notes[i] = v ? { text: v, size } : null;
+      store.set('noteSize', size);
       await buildResult();
     };
     dlg.showModal(); setTimeout(() => inp.focus(), 50);
@@ -1021,7 +1035,7 @@
       const r = { x: pad, y: top + i * (ch + gap), w: cw, h: ch, k };
       ctx.save(); F.back(ctx, i, r, S); ctx.restore();
       ctx.save(); ctx.beginPath(); F.shape(ctx, i, r.x, r.y, r.w, r.h); ctx.clip();
-      if (notes[i]) { ctx.translate(r.x, r.y); drawMsgCard(ctx, cw, ch, th, date, true, notes[i].text); }
+      if (notes[i]) { ctx.translate(r.x, r.y); drawMsgCard(ctx, cw, ch, th, date, true, notes[i].text, notes[i].size); }
       else if (s) { ctx.translate(r.x, r.y); ctx.drawImage(filtered(withBg(s.photo, th), s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
       ctx.save(); F.front(ctx, i, r, S); ctx.restore();
@@ -1049,7 +1063,7 @@
       ctx.save();
       roundRect(ctx, pad, y, cw, ch, 24); ctx.clip();
       ctx.translate(pad, y);
-      if (notes[i]) drawMsgCard(ctx, cw, ch, th, date, false, notes[i].text);
+      if (notes[i]) drawMsgCard(ctx, cw, ch, th, date, false, notes[i].text, notes[i].size);
       else if (s) { ctx.drawImage(filtered(withBg(s.photo, th), s.photo), 0, 0, cw, ch); drawProps(ctx, s.props, cw, ch); }
       ctx.restore();
     });

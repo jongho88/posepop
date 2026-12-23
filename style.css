@@ -206,6 +206,8 @@ dialog.ask p { margin: 0 0 18px; font-size: 14px; color: var(--muted); line-heig
 .ask-stay { background: var(--soft, #f5efea); color: var(--ink); }
 .ask-go { background: var(--primary); color: #fff; }
 dialog.msg textarea { width: 100%; box-sizing: border-box; margin: 4px 0 14px; padding: 12px; border: 1.5px solid #e4dcd4; border-radius: 14px; font: 26px/1.25 'Nanum Pen Script', var(--sans); color: var(--ink); resize: none; text-align: center; }
+dialog.msg .msg-size { display: flex; align-items: center; justify-content: space-between; margin: -4px 2px 16px; font-size: 14px; color: var(--muted); }
+dialog.msg .msg-size .seg button { min-width: 48px; line-height: 1; padding: 6px 10px; font-family: 'Nanum Pen Script', var(--sans); }
 dialog.msg textarea:focus { outline: none; border-color: var(--primary); }
 dialog.ask[open] { animation: askIn .16s ease-out; }
 @keyframes askIn { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
