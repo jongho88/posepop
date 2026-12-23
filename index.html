@@ -64,6 +64,7 @@
     <div class="panel finish">
       <div class="opt"><span data-t="bgLabel"></span><div class="seg" id="segBg"></div></div>
       <div class="opt"><span data-t="filter"></span><div class="seg" id="segFilter"></div></div>
+      <div class="opt" id="optMsg"><span data-t="cut4"></span><div class="seg" id="segMsg"></div></div>
       <div class="opt"><span data-t="caption"></span><input id="captionInput" type="text" maxlength="16" autocomplete="off" enterkeyhint="done"></div>
     </div>
     <button id="btnDeco" class="big deco-btn" type="button"></button>
@@ -303,6 +304,11 @@
   <button id="btnSettingsClose" class="dlg-x" type="button" aria-label="close">✕</button>
   <h3 data-t="settings"></h3>
   <button id="btnCombineHome" class="link-btn wide" type="button"></button>
+</dialog>
+<dialog id="msgDlg" class="ask msg">
+  <h3 data-t="msgTitle"></h3>
+  <textarea id="msgInput" rows="3" maxlength="60"></textarea>
+  <div class="ask-btns"><button id="msgCancel" class="ask-stay" type="button" data-t="msgCancel"></button><button id="msgOk" class="ask-go" type="button" data-t="msgOk"></button></div>
 </dialog>
 <dialog id="leaveDlg" class="ask">
   <h3 id="leaveTitle"></h3>
