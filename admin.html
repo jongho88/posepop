@@ -52,7 +52,7 @@
   const out = $('#out');
   const LABEL = {
     open: '앱 열기', install: '홈 화면 설치', strip: '네컷 촬영', save: '네컷 저장', save4x6: '4×6 인화용 저장',
-    char: '캐릭터·배경 촬영', char_save: '캐릭터·배경 저장', print: '인화 업체 누름', kakao: '카톡으로 알리기', coffee: '커피 한 잔',
+    char: '캐릭터·배경 촬영', char_save: '캐릭터·배경 저장', single: '한 컷 촬영', single_save: '한 컷 저장', print: '인화 업체 누름', kakao: '카톡으로 알리기', coffee: '커피 한 잔',
   };
   const NAME = {   // 세부 이름 (테마·캐릭터·업체)
     dino: '공룡', princess: '공주', hero: '슈퍼히어로', tkd: '태권소녀', king: '임금님', ballet: '발레소녀', bunny: '토끼', puppy: '강아지', cat: '고양이', bear: '곰', panda: '판다', penguin: '펭귄', trip: '우주 여행', xmas: '크리스마스 마을',
@@ -142,7 +142,7 @@
       if (!rows.length) return '';
       return `<tr><td colspan="2"><b>${LABEL[ev]}</b></td></tr>` + rows.map(([k, n]) => `<tr><td>&nbsp;&nbsp;${esc(NAME[k] || k)}</td><td>${fmt(n)}</td></tr>`).join('');
     };
-    const det = ['print', 'char', 'char_save', 'strip', 'save'].map(block).join('');
+    const det = ['print', 'char', 'char_save', 'single', 'single_save', 'strip', 'save'].map(block).join('');
     if (det) h += `<section><h2>무엇을 많이 썼나 (30일)</h2><table>${det}</table></section>`;
 
     // 전체 합계

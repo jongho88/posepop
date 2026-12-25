@@ -31,7 +31,7 @@
   <!-- 1. 테마 고르기 -->
   <section id="home" class="screen">
     <div class="tabs-bar"><div id="themeTabs" class="seg theme-tabs"></div></div>
-    <div id="themesView" class="themes-view"><div id="themesTrack" class="themes-track"><div class="themes" data-tab="props"></div><div class="themes" data-tab="frames"></div><div class="themes" data-tab="chars"></div><div class="themes" data-tab="stickers"></div><div class="themes" data-tab="scenes"></div></div></div>
+    <div id="themesView" class="themes-view"><div id="themesTrack" class="themes-track"><div class="themes" data-tab="props"></div><div class="themes" data-tab="frames"></div><div class="themes" data-tab="single"></div><div class="themes" data-tab="chars"></div><div class="themes" data-tab="stickers"></div><div class="themes" data-tab="scenes"></div></div></div>
   </section>
 
   <!-- 2. 촬영 -->
@@ -108,6 +108,44 @@
   </section>
 
   <!-- 4. 소품 조정 -->
+  <!-- 한 컷: 프레임 하나에 사진 한 장 (single.js) -->
+  <section id="single" class="screen" hidden>
+    <div id="sgLive">
+      <div class="sg-stage"><div class="cs-frame">
+        <canvas id="sgCanvas" width="480" height="720"></canvas>
+        <button id="sgBack" class="cs-round cs-back" type="button" aria-label="back">←</button>
+        <div id="sgOrient" class="seg sg-orient"></div>
+        <button id="sgFlip" class="cs-round cs-flip" type="button" aria-label="camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3.2l-1.6-2.2H8.8L7.2 7H4a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 4 20h16a1.5 1.5 0 0 0 1.5-1.5v-10A1.5 1.5 0 0 0 20 7z"/><path d="M9 12.6a3.2 3.2 0 0 1 5.6-1.6M15 14.4a3.2 3.2 0 0 1-5.6 1.6"/><path d="M14.8 9.4v1.8H13M9.2 17.6v-1.8H11"/></svg></button>
+      </div></div>
+      <div class="sg-bottom">
+        <button id="sgAlbum" class="sg-album" type="button"></button>
+        <button id="sgShoot" class="shutter" type="button"><span class="dot"></span><span class="label"></span></button>
+      </div>
+      <input id="sgFile" type="file" accept="image/*" hidden>
+    </div>
+    <div id="sgDone" hidden>
+      <div class="sg-sheet"><div id="sgBox" class="sg-box"><img id="sgImg" alt="PosePop"><div id="sgTip" class="tip"></div><button id="sgZoom" class="zoom-btn" type="button" aria-label="zoom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></button></div></div>
+      <div class="panel sg-panel">
+        <div class="opt"><span data-t="sgOrientLabel"></span><div id="sgOrient2" class="seg"></div></div>
+        <div class="opt sg-frames-row"><span data-t="sgFrame"></span><div id="sgFrames" class="sg-frames"></div></div>
+        <div class="opt" id="sgPolaRow" hidden><span data-t="frameColor"></span><div id="sgPolaBg" class="sg-swatches"></div></div>
+        <div class="opt"><span data-t="caption"></span><input id="sgTitle" maxlength="24" autocomplete="off"></div>
+      </div>
+      <button id="sgDeco" class="big deco-btn" type="button"></button>
+      <button id="sgSave" class="big dark" type="button"></button>
+      <div class="print-places">
+        <div class="pp-title" data-t="ppTitle"></div>
+        <a class="pp-row" href="https://photos.walmart.com/" target="_blank" rel="noopener"><b>Walmart</b><span data-t="ppWalmart"></span><i>›</i></a>
+        <a class="pp-row" href="https://www.cvs.com/photo/prints" target="_blank" rel="noopener"><b>CVS</b><span data-t="ppCvs"></span><i>›</i></a>
+        <a class="pp-row" href="https://photo.walgreens.com/" target="_blank" rel="noopener"><b>Walgreens</b><span data-t="ppWalgreens"></span><i>›</i></a>
+        <div class="pp-note" data-t="ppNote"></div>
+      </div>
+      <button id="sgAgain" class="big outline" type="button"></button>
+      <button id="sgAlbum2" class="big outline" type="button"></button>
+      <button id="sgHome" class="link-btn wide" type="button"></button>
+    </div>
+  </section>
+
   <!-- 캐릭터: 얼굴은 카메라, 몸은 캐릭터 그림 (costume.js) -->
   <section id="costume" class="screen" hidden>
     <div id="csLive">
@@ -357,6 +395,7 @@
 <script src="export.js"></script>
 <script src="deco.js"></script>
 <script src="costume.js"></script>
+<script src="single.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

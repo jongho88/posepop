@@ -50,6 +50,7 @@
   // ---------- 상태 ----------
   let theme = THEMES[0];
   let costume = null;   // 캐릭터 (costume.js) — 아래에서 만든다
+  let single = null;    // 한 컷 (single.js) — 아래에서 만든다
   let screen = 'home';
   let shots = [null, null, null, null];     // { photo: canvas, props: [...] }
   let sessionDate = new Date();
@@ -82,6 +83,12 @@
         ask: () => costume.unsaved(),
         askLeave: () => { costume.stop(); askLeave(costume.done(), () => costume.save()); },
         back: () => { costume.stop(); return 'home'; },
+      },
+      single: {
+        camera: true, swipe: () => !single.busy(),
+        ask: () => single.unsaved(),
+        askLeave: () => { single.stop(); askLeave(single.done(), () => single.save()); },
+        back: () => { single.stop(); return 'home'; },
       },
     },
   });
@@ -211,6 +218,7 @@
     else if (nav.usesCamera(name)) { startCamera(); requestWakeLock(); loadFaceDetector(); }
     else if (!remote.active && !duo.on) { releaseWakeLock(); camIdleTimer = setTimeout(() => { if (!camScreen() && !remote.active && !duo.on) stopCamera(); }, 60000); }
     if (name !== 'costume' && costume) costume.leave();
+    if (name !== 'single' && single) single.leave();
   }
 
   const camScreen = () => nav.usesCamera(screen);   // 카메라를 쓰는 화면 (화면 표의 camera)
@@ -244,6 +252,7 @@
     if (screen === 'result') buildResult();
     if (screen === 'combine') drawCombine();
     if (costume) costume.refreshText();
+    if (single) single.refreshText();
     remote.refresh();
   }
 
@@ -255,10 +264,10 @@
   function renderThemeTabs() {
     const box = $('#themeTabs'); box.innerHTML = '';
     const pill = document.createElement('span'); pill.className = 'tab-pill'; box.append(pill);   // 움직이는 물방울
-    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames'], ['chars', 'tabChars'], ['stickers', 'tabStickers'], ['scenes', 'tabScenes']]) {
+    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames'], ['single', 'tabSingle'], ['chars', 'tabChars'], ['stickers', 'tabStickers'], ['scenes', 'tabScenes']]) {
       const b = document.createElement('button'); b.type = 'button';
       if (id === homeTab) b.className = 'on';
-      const n = document.createElement('span'); n.className = 'n'; n.textContent = ['chars', 'stickers', 'scenes'].includes(id) ? (costume ? costume.list.filter((C) => charTab(C) === id).length : 0) : THEMES.filter((th) => tabOf(th) === id).length;
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = id === 'single' ? (single ? single.list().length : 0) : ['chars', 'stickers', 'scenes'].includes(id) ? (costume ? costume.list.filter((C) => charTab(C) === id).length : 0) : THEMES.filter((th) => tabOf(th) === id).length;
       b.append(t(key) + ' ', n);
       b.onclick = () => { if (homeTab !== id) goTab(id); };
       box.append(b);
@@ -292,6 +301,15 @@
       card.onclick = () => { nav.go('costume'); costume.open(C.id); };
       $(`#themesTrack > .themes[data-tab="${charTab(C)}"]`).append(card);
       queueThumb(cv, charTab(C), 'char|' + C.id, async (c, off) => { await charReady; await costume.drawThumb(off, C); });
+    }
+    if (single) for (const th of single.list()) {   // 한 컷: 프레임 하나에 사진 한 장
+      const card = document.createElement('button'); card.type = 'button'; card.className = 'theme-card char-card';
+      const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
+      const name = document.createElement('div'); name.className = 'name'; name.textContent = single.name(th);
+      card.append(cv, name);
+      card.onclick = () => { nav.go('single'); single.open(th.id); };
+      $('#themesTrack > .themes[data-tab="single"]').append(card);
+      queueThumb(cv, 'single', 'single1|' + th.id, async (c) => { await charReady; await single.drawThumb(c, th); });
     }
     const tabCount = {};
     THEMES.forEach((th) => {
@@ -1410,6 +1428,19 @@
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
     seg, store, toast, deco, exporter, nav, stat,
   });
+  // 한 컷 (single.js): 프레임 하나에 사진 한 장 (카메라 또는 앨범)
+  single = window.PosePopSingle({
+    video, t, lang: () => lang, screen: () => screen,
+    mirror: () => facing === 'user', timer: () => timerSec,
+    flipCam: () => setFacing(facing === 'user' ? 'environment' : 'user'),
+    sampleFace: () => CHAR_IMG.joy,
+    frameThemes: () => THEMES.filter((th) => th.frame && FRAMES[th.frame]),
+    frameHex: (th) => frameHex(th), formatDate: (d) => formatDate(d),
+    shutter: () => shutterSound(),
+    zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
+    store, toast, deco, exporter, nav, stat,
+  });
+  renderThemes();
   // 촬영 화면 연결 버튼 이름: 지금 상태를 보여준다
   function updateConnectButton() {
     $('#btnRemote').textContent = duo.on ? t(duo.isHost ? 'duoActive' : 'duoLeave') : remote.linked ? t('remoteLinkedBtn') : t('connect');
@@ -1490,7 +1521,7 @@
 
   // 첫 화면: 두 탭을 옆으로 나란히 놓고, 밀면 옆 페이지가 손가락을 따라 함께 들어온다
   // 위쪽 흰 물방울은 앞쪽 끝이 먼저 쭈욱 늘어나고 뒤쪽 끝이 따라붙으며 옆 탭으로 옮겨간다
-  const TABS = ['props', 'frames', 'chars', 'stickers', 'scenes'];
+  const TABS = ['props', 'frames', 'single', 'chars', 'stickers', 'scenes'];
   let curP = Math.max(0, TABS.indexOf(homeTab)), pAnim = 0;
   // 물방울: 양 끝이 각각 스프링. 가는 쪽 끝은 탄력 있게 먼저, 뒤쪽 끝은 느긋하게 따라오며 살짝 출렁이고 멈춘다
   const drop = { L: null, R: null, vL: 0, vR: 0, tL: 0, tR: 0, raf: 0, last: 0 };
@@ -1733,5 +1764,5 @@
     inAppGate(() => { if (dc && /^[A-Z0-9]{4,10}$/.test(dc)) duo.join(dc); }); }
 
   // 테스트용 훅
-  window.__posepop = { get face() { return face; }, get theme() { return theme; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES, get bg() { return bgMode; }, get seg() { return seg.state; }, duo, remote, get costume() { return costume; } };
+  window.__posepop = { get face() { return face; }, get theme() { return theme; }, get shots() { return shots; }, get screen() { return screen; }, get level() { return level; }, get ambient() { return ambientDb; }, chooseTheme, THEMES, get bg() { return bgMode; }, get seg() { return seg.state; }, duo, remote, get costume() { return costume; }, get single() { return single; } };
 })();

@@ -184,7 +184,7 @@ async function handleTurn(request, env) {
 // ---------- 사용 횟수 세기 ----------
 // 앱이 보내는 것은 "무슨 일이 몇 번" 숫자뿐 (사진·이름·위치 없음). 기기마다 앱이 만든 임의 번호(u)는 하루 사용자 수를 세는 데만 쓴다.
 // 관리자 페이지: https://posepop.pages.dev/admin.html  (열쇠 = ADMIN_KEY 비밀값, 없으면 NTFY_TOPIC)
-const STAT_EVENTS = ['open', 'install', 'strip', 'save', 'save4x6', 'char', 'char_save', 'print', 'kakao', 'coffee', 'duo'];
+const STAT_EVENTS = ['open', 'install', 'strip', 'save', 'save4x6', 'char', 'char_save', 'print', 'kakao', 'coffee', 'duo', 'single', 'single_save'];
 export class Stats {
   constructor(state) {
     this.sql = state.storage.sql;
@@ -233,7 +233,7 @@ async function weekStats(env) {   // 주간 알림에 붙일 지난 7일 숫자
     const d = await (await statsStub(env).fetch('https://stats/read?days=7')).json();
     const sum = (p) => d.counts.filter((c) => c.ev === p || c.ev.startsWith(p + ':')).reduce((a, c) => a + c.n, 0);
     const users = d.daily.reduce((a, x) => a + x.n, 0);
-    return `\n\n지난 7일 앱 사용\n열기(하루 사용자 합): ${users}\n네컷 촬영: ${sum('strip')} · 저장: ${sum('save')}\n4×6 인화용 저장: ${sum('save4x6')} · 인화 업체 누름: ${sum('print')}\n캐릭터·배경: ${sum('char')} · 저장: ${sum('char_save')}`;
+    return `\n\n지난 7일 앱 사용\n열기(하루 사용자 합): ${users}\n네컷 촬영: ${sum('strip')} · 저장: ${sum('save')}\n4×6 인화용 저장: ${sum('save4x6')} · 인화 업체 누름: ${sum('print')}\n캐릭터·배경: ${sum('char')} · 저장: ${sum('char_save')}\n한 컷: ${sum('single')} · 저장: ${sum('single_save')}`;
   } catch { return ''; }
 }
 
