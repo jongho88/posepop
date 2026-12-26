@@ -114,7 +114,6 @@
       <div class="sg-stage"><div class="cs-frame">
         <canvas id="sgCanvas" width="480" height="720"></canvas>
         <button id="sgBack" class="cs-round cs-back" type="button" aria-label="back">←</button>
-        <div id="sgOrient" class="seg sg-orient"></div>
         <button id="sgFlip" class="cs-round cs-flip" type="button" aria-label="camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3.2l-1.6-2.2H8.8L7.2 7H4a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 4 20h16a1.5 1.5 0 0 0 1.5-1.5v-10A1.5 1.5 0 0 0 20 7z"/><path d="M9 12.6a3.2 3.2 0 0 1 5.6-1.6M15 14.4a3.2 3.2 0 0 1-5.6 1.6"/><path d="M14.8 9.4v1.8H13M9.2 17.6v-1.8H11"/></svg></button>
       </div></div>
       <div class="sg-bottom">
@@ -126,11 +125,11 @@
     <div id="sgDone" hidden>
       <div class="sg-sheet"><div id="sgBox" class="sg-box"><img id="sgImg" alt="PosePop"><div id="sgTip" class="tip"></div><button id="sgZoom" class="zoom-btn" type="button" aria-label="zoom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></button></div></div>
       <div class="panel sg-panel">
-        <div class="opt"><span data-t="sgOrientLabel"></span><div id="sgOrient2" class="seg"></div></div>
         <div class="opt sg-frames-row"><span data-t="sgFrame"></span><div id="sgFrames" class="sg-frames"></div></div>
         <div class="opt" id="sgPolaRow" hidden><span data-t="frameColor"></span><div id="sgPolaBg" class="sg-swatches"></div></div>
         <div class="opt"><span data-t="caption"></span><input id="sgTitle" maxlength="24" autocomplete="off"></div>
       </div>
+      <button id="sgRetouch" class="big rt-btn" type="button"></button>
       <button id="sgDeco" class="big deco-btn" type="button"></button>
       <button id="sgSave" class="big dark" type="button"></button>
       <div class="print-places">
@@ -201,6 +200,23 @@
   </section>
 </main>
 
+
+<!-- 얼굴 보정 (retouch-ui.js) -->
+<div id="retouch" class="deco rt" hidden>
+  <div class="deco-top">
+    <button id="rtBack" class="deco-ib" type="button" aria-label="back">←</button>
+    <h2 id="rtTitle"></h2>
+    <button id="rtDone" class="deco-done" type="button"></button>
+  </div>
+  <div id="rtStage" class="deco-stage"><canvas id="rtCanvas" width="10" height="10"></canvas><p id="rtMsg" class="rt-msg" role="status"></p></div>
+  <div id="rtTools" class="rt-tools">
+    <div class="rt-line"><div id="rtTabs" class="seg"></div><button id="rtCmp" class="rt-cmp" type="button"></button></div>
+    <div id="rtChips" class="rt-chips"></div>
+    <div id="rtSlide" class="rt-slide"><input id="rtVal" type="range" min="0" max="100"><output id="rtNum"></output></div>
+    <div id="rtLips" class="rt-lips" hidden></div>
+    <div id="rtTap" class="rt-tap" hidden><span id="rtTapHint"></span><button id="rtUndo" type="button"></button></div>
+  </div>
+</div>
 
 <!-- 꾸미기: 스티커 · 펜 · 글씨 (deco.js) -->
 <div id="deco" class="deco" hidden>
@@ -395,6 +411,8 @@
 <script src="export.js"></script>
 <script src="deco.js"></script>
 <script src="costume.js"></script>
+<script src="retouch.js"></script>
+<script src="retouch-ui.js"></script>
 <script src="single.js"></script>
 <script src="app.js"></script>
 </body>

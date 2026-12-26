@@ -1,5 +1,5 @@
-/* 포즈팝 한 컷 — 프레임 하나에 사진 한 장. 4×6 세로(1200×1800) 또는 가로(1800×1200)
- * 카메라로 찍거나 앨범 사진을 불러와서, 꾸밈 프레임(frames.js)을 씌우고 꾸미기(deco.js)까지.
+/* 포즈팝 한 컷 — 프레임 하나에 사진 한 장. 4×6 세로(1200×1800)
+ * 카메라로 찍거나 앨범 사진을 불러와서, 꾸밈 프레임(frames.js)을 씌우고 얼굴 보정(retouch.js · retouch-ui.js), 꾸미기(deco.js)까지.
  *   const single = PosePopSingle(app)
  *   single.list → 첫 화면 카드 (폴라로이드 + 꾸밈 프레임들)   single.open(id)   single.drawThumb(ctx, item)
  */
@@ -10,10 +10,7 @@ window.PosePopSingle = function (app) {
   const INK = '#4a3f55';
   const FONT = '"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif';
   // 사진 창 자리 (frames.js 의 footer 는 창 바로 아래 fy 기준으로 +130 · +240 에 글을 쓴다)
-  const SIZE = {
-    v: { W: 1200, H: 1800, win: { x: 80, y: 80, w: 1040, h: 1370 } },
-    h: { W: 1800, H: 1200, win: { x: 90, y: 70, w: 1620, h: 830 } },
-  };
+  const Z = { W: 1200, H: 1800, win: { x: 80, y: 80, w: 1040, h: 1370 } };
   const tx = (k) => app.t(k);
 
   // ---------- 폴라로이드 (한 컷 전용 기본 프레임) ----------
@@ -44,21 +41,22 @@ window.PosePopSingle = function (app) {
 
   // ---------- 상태 ----------
   const S = {
-    th: POLA, o: app.store.get('sgOrient', 'v') === 'h' ? 'h' : 'v',
+    th: POLA,
+    raw: null, rt: null,   // 보정 전 사진 · 보정 설정
     photo: null, pos: null, from: 'cam', title: '', deco: [], date: new Date(),
     busy: false, count: null, flash: 0, raf: 0, lay: null, layKey: '',
   };
   let out = null;   // 저장할 사진 (export.js)
 
-  function info(th = S.th, o = S.o) {
-    const Z = SIZE[o], F = frameOf(th);
+  function info(th = S.th) {
+    const F = frameOf(th);
     const bg = th === POLA ? (app.store.get('sgPolaBg', polaroid.bg)) : app.frameHex(th);
     const title = S.title.trim() || th.title[app.lang()];
-    return { Z, F, S2: { INK, FONT, HAND, lang: app.lang(), bg, title, date: app.formatDate(S.date) } };
+    return { F, S2: { INK, FONT, HAND, lang: app.lang(), bg, title, date: app.formatDate(S.date) } };
   }
   // 바탕 + 뒤 꾸밈 / 앞 꾸밈 + 아래 글 — 배율 k 로 미리 그려 두기
-  function layers(th, o, k) {
-    const { Z, F, S2 } = info(th, o), { W, H, win } = Z;
+  function layers(th, k) {
+    const { F, S2 } = info(th), { W, H, win } = Z;
     const r = { ...win, k: win.w / 992 };
     const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); const x = c.getContext('2d'); x.scale(k, k); return [c, x]; };
     const [under, ux] = mk(), [over, ox] = mk();
@@ -66,7 +64,7 @@ window.PosePopSingle = function (app) {
     ux.save(); F.back(ux, 0, r, S2); ux.restore();
     ox.save(); F.front(ox, 0, r, S2); ox.restore();
     ox.save(); F.footer(ox, W, win.y + win.h, S2); ox.restore();
-    return { under, over, k, Z, F };
+    return { under, over, k, F };
   }
   // 사진을 창에 꽉 차게 (pos: 사용자가 옮긴 자리 { dx, dy, s })
   function drawPhoto(x, src, win, mirror, pos) {
@@ -81,7 +79,7 @@ window.PosePopSingle = function (app) {
     x.restore();
   }
   function compose(L, src, mirror, pos) {
-    const { Z, F, k } = L, { win } = Z;
+    const { F, k } = L, { win } = Z;
     const c = document.createElement('canvas'); c.width = L.under.width; c.height = L.under.height;
     const x = c.getContext('2d');
     x.drawImage(L.under, 0, 0);
@@ -96,7 +94,7 @@ window.PosePopSingle = function (app) {
   // ---------- 첫 화면 카드 (400×300) ----------
   async function drawThumb(c, th) {
     const face = app.sampleFace();
-    const L = layers(th, 'v', 0.155);
+    const L = layers(th, 0.155);
     const img = compose(L, face && face.width ? face : null, false, { dx: 0, dy: 0.12, s: 0.9 });
     c.fillStyle = '#f4efe9'; c.fillRect(0, 0, 400, 300);
     const h = 280, w = h * 2 / 3, x0 = (400 - w) / 2;
@@ -107,15 +105,15 @@ window.PosePopSingle = function (app) {
   // ---------- 촬영 화면 ----------
   const live = $('#sgCanvas'), lx = live.getContext('2d');
   function liveLayers() {
-    const key = S.th.id + S.o + app.lang() + S.title;
-    if (S.layKey !== key) { S.lay = layers(S.th, S.o, S.o === 'v' ? 0.4 : 0.4); S.layKey = key; live.width = S.lay.under.width; live.height = S.lay.under.height; fitLive(); }
+    const key = S.th.id + app.lang() + S.title;
+    if (S.layKey !== key) { S.lay = layers(S.th, 0.4); S.layKey = key; live.width = S.lay.under.width; live.height = S.lay.under.height; fitLive(); }
     return S.lay;
   }
   function open(id) {
     S.th = list().find((x) => x.id === id) || POLA;
-    S.photo = null; S.pos = null; S.deco = []; S.title = ''; S.date = new Date(); S.busy = false; S.count = null; S.layKey = '';
+    S.photo = S.raw = S.rt = null; S.pos = null; S.deco = []; S.title = ''; S.date = new Date(); S.busy = false; S.count = null; S.layKey = '';
     $('#sgLive').hidden = false; $('#sgDone').hidden = true;
-    setText(); renderOrient();
+    setText();
     liveLayers();
     cancelAnimationFrame(S.raf); S.raf = requestAnimationFrame(tick);
   }
@@ -160,7 +158,7 @@ window.PosePopSingle = function (app) {
       if (app.mirror()) { fx.translate(fr.width, 0); fx.scale(-1, 1); }   // 보이던 그대로 (거울) 저장
       fx.drawImage(v, 0, 0);
       S.flash = 1; app.shutter();
-      S.photo = fr; S.pos = null; S.from = 'cam'; S.date = new Date();
+      S.photo = S.raw = fr; S.rt = null; S.pos = null; S.from = 'cam'; S.date = new Date();
       await wait(250);
       if (app.stat) app.stat('single', S.th.id);
       await finish();
@@ -176,7 +174,7 @@ window.PosePopSingle = function (app) {
       const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      S.photo = c; S.pos = null; S.from = 'album'; S.date = new Date(file.lastModified || Date.now());
+      S.photo = S.raw = c; S.rt = null; S.pos = null; S.from = 'album'; S.date = new Date(file.lastModified || Date.now());
       if (app.stat) app.stat('single', S.th.id);
       await finish();
     } catch (e) { console.error(e); app.toast(tx('sgAlbumFail')); }
@@ -184,7 +182,7 @@ window.PosePopSingle = function (app) {
 
   // ---------- 완성 ----------
   function composeFull(withDeco = true) {
-    const L = layers(S.th, S.o, 1);
+    const L = layers(S.th, 1);
     const c = compose(L, S.photo, false, S.pos);
     if (withDeco && S.deco.length) app.deco.render(c.getContext('2d'), S.deco);
     return c;
@@ -198,29 +196,10 @@ window.PosePopSingle = function (app) {
     if (out) out.release();
     out = photo; out.for = S.photo;
     $('#sgImg').src = out.url;
-    $('#sgBox').classList.toggle('wide', S.o === 'h');
     $('#sgTip').hidden = !!app.store.get('sgTipSeen', false);   // 한 번 끌어 보면 다시는 안 보여 준다
     $('#sgLive').hidden = true; $('#sgDone').hidden = false;
-    renderOrient(); renderFrames(); renderPolaBg();
+    renderFrames(); renderPolaBg();
     window.scrollTo(0, 0);
-  }
-  function setOrient(o) {
-    if (S.o === o) return;
-    if (S.deco.length) { S.deco = []; app.toast(tx('sgDecoReset')); }
-    S.o = o; S.pos = null; app.store.set('sgOrient', o);
-    renderOrient();
-    if (!$('#sgDone').hidden) finish(); else liveLayers();
-  }
-  function renderOrient() {
-    for (const box of [$('#sgOrient'), $('#sgOrient2')]) {
-      box.innerHTML = '';
-      for (const [o, k] of [['v', 'sgPortrait'], ['h', 'sgLandscape']]) {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = tx(k);
-        if (o === S.o) b.className = 'on';
-        b.onclick = (e) => { e.stopPropagation(); setOrient(o); };
-        box.append(b);
-      }
-    }
   }
   // 완성 화면: 다른 프레임으로 바꿔 보기
   function renderFrames() {
@@ -254,7 +233,7 @@ window.PosePopSingle = function (app) {
     down: () => { if (!S.photo || $('#sgDone').hidden) return false; $('#sgTip').hidden = true; app.store.set('sgTipSeen', true); return true; },
     begin: () => { const p = S.pos || { dx: 0, dy: 0, s: 1 }; pb = { ...p }; },
     move: ({ k, c, c0 }) => {
-      const { W, H, win } = SIZE[S.o];
+      const { W, H, win } = Z;
       const s = Math.min(4, Math.max(1, pb.s * k));
       S.pos = { s, dx: pb.dx + (c[0] - c0[0]) * W / win.w, dy: pb.dy + (c[1] - c0[1]) * H / win.h };
       clampPos(); quick(); moved = true;
@@ -263,7 +242,7 @@ window.PosePopSingle = function (app) {
     wheel: (k) => { const p = S.pos || { dx: 0, dy: 0, s: 1 }; S.pos = { ...p, s: Math.min(4, Math.max(1, p.s * k)) }; clampPos(); finish(); },
   });
   function clampPos() {   // 사진이 창 밖으로 빠져서 빈칸이 생기지 않게
-    const p = S.pos, src = S.photo, { win } = SIZE[S.o];
+    const p = S.pos, src = S.photo, { win } = Z;
     const s = Math.max(win.w / src.width, win.h / src.height) * p.s;
     const mx = Math.max(0, (src.width * s - win.w) / 2 / win.w), my = Math.max(0, (src.height * s - win.h) / 2 / win.h);
     p.dx = Math.min(mx, Math.max(-mx, p.dx)); p.dy = Math.min(my, Math.max(-my, p.dy));
@@ -273,7 +252,7 @@ window.PosePopSingle = function (app) {
     if (qk) return;
     qk = requestAnimationFrame(() => {
       qk = 0;
-      const L = layers(S.th, S.o, 0.35), c = compose(L, S.photo, false, S.pos);
+      const L = layers(S.th, 0.35), c = compose(L, S.photo, false, S.pos);
       img.src = c.toDataURL('image/jpeg', 0.8);
     });
   }
@@ -282,7 +261,7 @@ window.PosePopSingle = function (app) {
     $('#sgShoot .label').textContent = tx('sgShoot');
     $('#sgAlbum').textContent = tx('sgAlbum');
     $('#sgAlbum2').textContent = tx('sgAlbum2');
-    $('#sgDeco').textContent = tx('deco'); $('#sgSave').textContent = tx('save');
+    $('#sgRetouch').textContent = tx('rtOpen'); $('#sgDeco').textContent = tx('deco'); $('#sgSave').textContent = tx('save');
     $('#sgAgain').textContent = tx('sgAgain'); $('#sgHome').textContent = tx('sgHome');
     $('#sgTip').textContent = tx('sgTip');
     $('#sgTitle').placeholder = S.th.title[app.lang()];
@@ -295,7 +274,10 @@ window.PosePopSingle = function (app) {
   $('#sgAlbum').onclick = () => $('#sgFile').click();
   $('#sgAlbum2').onclick = () => $('#sgFile').click();
   $('#sgFile').onchange = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; loadAlbum(f); };
-  $('#sgAgain').onclick = () => { S.photo = null; S.pos = null; S.deco = []; $('#sgDone').hidden = true; $('#sgLive').hidden = false; S.layKey = ''; liveLayers(); requestAnimationFrame(fitLive); };
+  $('#sgRetouch').onclick = () => {   // 늘 보정 전 사진에서 다시 시작해서 여러 번 고쳐도 흐려지지 않는다
+    if (S.raw) app.retouch.open(S.raw, S.rt, (canvas, set) => { S.photo = canvas; S.rt = set; finish(); });
+  };
+  $('#sgAgain').onclick = () => { S.photo = S.raw = S.rt = null; S.pos = null; S.deco = []; $('#sgDone').hidden = true; $('#sgLive').hidden = false; S.layKey = ''; liveLayers(); requestAnimationFrame(fitLive); };
   $('#sgHome').onclick = () => app.nav.back();
   $('#sgSave').onclick = save;
   $('#sgDeco').onclick = () => app.deco.open(composeFull(false), S.deco, (items) => { S.deco = items; finish(); });
@@ -311,7 +293,7 @@ window.PosePopSingle = function (app) {
     done: () => !!S.photo,
     save: () => save(),
     stop: () => { S.busy = false; S.count = null; },
-    refreshText: () => { setText(); renderOrient(); if (!$('#sgDone').hidden) { renderFrames(); finish(); } else S.layKey = ''; },
+    refreshText: () => { setText(); if (!$('#sgDone').hidden) { renderFrames(); finish(); } else S.layKey = ''; },
     _state: S,
   };
 };

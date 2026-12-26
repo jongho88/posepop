@@ -552,13 +552,11 @@ body.deco-on { overflow: hidden; }
 /* ---------- 한 컷 (single.js) ---------- */
 .sg-stage { position: relative; display: flex; justify-content: center; }
 .sg-stage canvas { display: block; max-width: 100%; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px rgba(74, 63, 85, .16); }
-.sg-orient { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, .88); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
 .sg-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 4px 4px; }
 .sg-bottom .shutter { margin: 0; flex: none; }
 .sg-album { border: 1.5px solid #e4dcd4; background: #fff; color: var(--ink); font-weight: 800; font-size: 15px; padding: 12px 18px; border-radius: 16px; cursor: pointer; }
 .sg-sheet { display: flex; justify-content: center; margin: 4px 0 14px; }
 .sg-box { position: relative; width: min(100%, calc(66vh * 2 / 3)); }
-.sg-box.wide { width: 100%; }
 .sg-box img { width: 100%; display: block; border-radius: 6px; box-shadow: 0 8px 24px rgba(74, 63, 85, .22); touch-action: none; cursor: grab; }
 .sg-panel { margin-bottom: 14px; }
 .sg-frames-row { align-items: flex-start; }
@@ -573,3 +571,28 @@ body.deco-on { overflow: hidden; }
 #sgDone .big { margin-bottom: 10px; }
 #sgTip { left: 50%; top: auto; bottom: 30%; transform: translateX(-50%) rotate(-3deg); }
 #sgTip::before, #sgTip::after { left: 46%; }
+
+/* 얼굴 보정 (retouch-ui.js) — 바탕 틀은 꾸미기(.deco)와 같다 */
+.big.rt-btn { background: linear-gradient(100deg, #ffd9cf, #ffc9d6 60%, #ffe3c4); border-color: transparent; color: var(--ink); }
+.big.rt-btn:active { transform: scale(.98); }
+.rt .deco-stage { position: relative; }
+.rt .deco-stage canvas { max-width: 100%; max-height: 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.rt-msg { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: 86%; margin: 0; padding: 7px 14px; border-radius: 12px; background: rgba(74, 63, 85, .84); color: #fff; font-size: 14px; font-weight: 700; text-align: center; pointer-events: none; }
+.rt-msg:empty { display: none; }
+.rt-tools { min-height: 224px; padding: 8px 14px calc(env(safe-area-inset-bottom) + 10px); max-width: 560px; width: 100%; margin: 0 auto; }
+.rt-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rt-line .seg button { padding: 9px 11px; }
+.rt-cmp { flex: none; border: 1.5px solid #e4dcd4; background: #fff; border-radius: 12px; padding: 9px 11px; font-size: 13.5px; font-weight: 800; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.rt-chips { display: flex; gap: 7px; overflow-x: auto; margin: 10px -14px 0; padding: 2px 14px; scrollbar-width: none; }
+.rt-chips::-webkit-scrollbar { display: none; }
+.rt-chips button { flex: none; min-height: 42px; border: 1.5px solid #e4dcd4; background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 14.5px; font-weight: 800; }
+.rt-chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.rt-chips small { margin-left: 5px; font-size: 12.5px; opacity: .75; }
+.rt-slide, .rt-tap, .rt-lips { display: flex; align-items: center; gap: 12px; min-height: 46px; margin-top: 4px; }
+.rt-slide input { flex: 1; min-width: 0; height: 44px; accent-color: var(--primary); }
+.rt-slide output { width: 34px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rt-tap { justify-content: space-between; font-size: 14.5px; font-weight: 700; }
+.rt-tap button { border: 1.5px solid #e4dcd4; background: #fff; border-radius: 12px; padding: 9px 14px; font-weight: 800; }
+.rt-tap button:disabled { opacity: .4; }
+.rt-lips button { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1.5px #e4dcd4; }
+.rt-lips button.on { box-shadow: 0 0 0 3px var(--ink); }

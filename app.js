@@ -1428,6 +1428,7 @@
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
     seg, store, toast, deco, exporter, nav, stat,
   });
+  const retouch = window.PosePopRetouchUI({ t, nav });   // 얼굴 보정 (한 컷)
   // 한 컷 (single.js): 프레임 하나에 사진 한 장 (카메라 또는 앨범)
   single = window.PosePopSingle({
     video, t, lang: () => lang, screen: () => screen,
@@ -1438,7 +1439,7 @@
     frameHex: (th) => frameHex(th), formatDate: (d) => formatDate(d),
     shutter: () => shutterSound(),
     zoom: (url) => url && window.PosePopZoom.open(url, t('zoomHint')),
-    store, toast, deco, exporter, nav, stat,
+    retouch, store, toast, deco, exporter, nav, stat,
   });
   renderThemes();
   // 촬영 화면 연결 버튼 이름: 지금 상태를 보여준다

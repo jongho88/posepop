@@ -17,6 +17,8 @@
 | `index.html`, `style.css`, `app.js` | 촬영 앱 |
 | `themes.js` | 테마와 소품 일러스트 (SVG) — 테마 추가는 여기서 |
 | `viewer.html`, `viewer.js` | 다른 폰에서 보는 화면 |
+| `retouch.js`, `retouch-ui.js` | 한 컷 얼굴 보정 (피부·화장·모양, 점 지우기) — 폰 안에서만 처리 |
+| `lib/face/` | 얼굴 점 찾기 도구 (MediaPipe Face Mesh 0.4.1633559619, Apache License 2.0, 일부 수정) — 보정을 처음 열 때만 내려받음 |
 | `config.js` | 중계 서버 주소 설정 |
 | `qr.js` | QR코드 생성 (qrcode-terminal에 들어 있는 QRCode 코드, Apache License 2.0) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | 홈 화면 앱(PWA) 설정 |
