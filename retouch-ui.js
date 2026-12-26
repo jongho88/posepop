@@ -13,7 +13,7 @@ window.PosePopRetouchUI = function (app) {
     rtMake: ['lip', 'blush', 'eye', 'liner', 'shadow', 'brow', 'contour'],
     rtShape: ['big', 'jaw', 'nose', 'face'],
   };
-  // 세기 100일 때의 값. 처음에는 절반(50)으로 시작하고 '세기' 막대로 조절한다. 룩마다 특징 하나씩만 다르게
+  // 세기 100일 때의 값. 룩마다 START 세기로 시작하고 '세기' 막대로 조절한다. 룩마다 특징 하나씩만 다르게
   //        피부결 잡티 톤 다크 치아 눈 라인 섀도 눈썹 입술 볼 음영   (모양은 룩에 넣지 않는다 — 원하는 사람만 직접)
   const LOOKS = {
     none:    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -22,7 +22,9 @@ window.PosePopRetouchUI = function (app) {
     fresh:   [30, 50, 14, 30, 16, 16, 0, 0, 0, 56, 64, 0, 'coral'],      // 발그레한 볼 + 코랄 입술
     chic:    [30, 50, 0, 30, 10, 40, 76, 50, 36, 50, 0, 64, 'mlbb'],     // 또렷한 눈매 + 음영 + 누드 입술
   };
-  const setLook = (v, id) => { if (v.amt == null) v.amt = 50; LOOKS[id].forEach((x, i) => { if (i < 12) v[KEYS[i]] = Math.round(x * v.amt / 100); else v.lipColor = x; }); v.look = id; };
+  const START = { none: 0, natural: 30, pure: 40, fresh: 50, chic: 60 };
+  // amts: 이 사진에서 직접 바꾼 세기 (룩마다 따로 기억)
+  const setLook = (v, id) => { v.amts = v.amts || {}; v.amt = v.amts[id] == null ? START[id] : v.amts[id]; LOOKS[id].forEach((x, i) => { if (i < 12) v[KEYS[i]] = Math.round(x * v.amt / 100); else v.lipColor = x; }); v.look = id; };
   const fresh = () => { const v = { lipColor: 'rose', taps: [] }; for (const k of KEYS) v[k] = 0; setLook(v, 'natural'); return v; };
 
   const root = $('#retouch'), cv = $('#rtCanvas'), cx = cv.getContext('2d', { willReadFrequently: true });
@@ -118,14 +120,14 @@ window.PosePopRetouchUI = function (app) {
     $('#rtSlide').hidden = c ? c === 'tap' : !lookOn(); $('#rtAmt').hidden = !!c; $('#rtAmt').textContent = t('rtAmt'); $('#rtTap').hidden = c !== 'tap'; $('#rtLips').hidden = c !== 'lip';
     $('#rtUndo').disabled = !v.taps.length;
     if (c && c !== 'tap') { $('#rtVal').value = v[c]; $('#rtNum').textContent = v[c]; $('#rtVal').setAttribute('aria-label', t('rt_' + c)); }
-    if (lookOn()) { $('#rtVal').value = v.amt == null ? 50 : v.amt; $('#rtNum').textContent = $('#rtVal').value; $('#rtVal').setAttribute('aria-label', t('rtAmt')); }
+    if (lookOn()) { $('#rtVal').value = v.amt == null ? START[v.look] : v.amt; $('#rtNum').textContent = $('#rtVal').value; $('#rtVal').setAttribute('aria-label', t('rtAmt')); }
     if (c === 'lip') $('#rtLips').replaceChildren(...Object.entries(window.PosePopRetouch.LIPS).map(([id, rgb]) => {
       const b = btn('', v.lipColor === id, () => { v.lipColor = id; v.look = ''; ui(); draw(); }); b.style.background = `rgb(${rgb})`; b.setAttribute('aria-label', t('rtl_' + id)); return b;
     }));
   }
   $('#rtVal').oninput = (e) => {
     const c = cur(); if (c === 'tap') return;
-    if (!c) { if (lookOn()) { D.v.amt = +e.target.value; setLook(D.v, D.v.look); $('#rtNum').textContent = D.v.amt; draw(); } return; }
+    if (!c) { if (lookOn()) { (D.v.amts = D.v.amts || {})[D.v.look] = +e.target.value; setLook(D.v, D.v.look); $('#rtNum').textContent = D.v.amt; draw(); } return; }
     D.v[c] = +e.target.value; D.v.look = ''; $('#rtNum').textContent = D.v[c]; const n = $('#rtChips .on small'); if (n) n.textContent = D.v[c]; draw();
   };
   $('#rtUndo').onclick = () => { D.v.taps.pop(); ui(); draw(); };
