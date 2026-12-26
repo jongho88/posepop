@@ -264,7 +264,7 @@
   function renderThemeTabs() {
     const box = $('#themeTabs'); box.innerHTML = '';
     const pill = document.createElement('span'); pill.className = 'tab-pill'; box.append(pill);   // 움직이는 물방울
-    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames'], ['single', 'tabSingle'], ['chars', 'tabChars'], ['stickers', 'tabStickers'], ['scenes', 'tabScenes']]) {
+    for (const [id, key] of [['props', 'tabProps'], ['frames', 'tabFrames'], ['chars', 'tabChars'], ['stickers', 'tabStickers'], ['single', 'tabSingle'], ['scenes', 'tabScenes']]) {
       const b = document.createElement('button'); b.type = 'button';
       if (id === homeTab) b.className = 'on';
       const n = document.createElement('span'); n.className = 'n'; n.textContent = id === 'single' ? (single ? single.list().length : 0) : ['chars', 'stickers', 'scenes'].includes(id) ? (costume ? costume.list.filter((C) => charTab(C) === id).length : 0) : THEMES.filter((th) => tabOf(th) === id).length;
@@ -1522,7 +1522,7 @@
 
   // 첫 화면: 두 탭을 옆으로 나란히 놓고, 밀면 옆 페이지가 손가락을 따라 함께 들어온다
   // 위쪽 흰 물방울은 앞쪽 끝이 먼저 쭈욱 늘어나고 뒤쪽 끝이 따라붙으며 옆 탭으로 옮겨간다
-  const TABS = ['props', 'frames', 'single', 'chars', 'stickers', 'scenes'];
+  const TABS = ['props', 'frames', 'chars', 'stickers', 'single', 'scenes'];
   let curP = Math.max(0, TABS.indexOf(homeTab)), pAnim = 0;
   // 물방울: 양 끝이 각각 스프링. 가는 쪽 끝은 탄력 있게 먼저, 뒤쪽 끝은 느긋하게 따라오며 살짝 출렁이고 멈춘다
   const drop = { L: null, R: null, vL: 0, vR: 0, tL: 0, tR: 0, raf: 0, last: 0 };
