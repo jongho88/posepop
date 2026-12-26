@@ -16,10 +16,10 @@ window.PosePopRetouchUI = function (app) {
   //        피부결 잡티 톤 다크 치아 눈 라인 섀도 눈썹 입술 볼 음영   (모양은 룩에 넣지 않는다 — 원하는 사람만 직접)
   const LOOKS = {
     none:    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    natural: [55, 70, 35, 55, 40, 35, 0, 0, 0, 25, 20, 0],
-    pure:    [70, 80, 55, 70, 50, 45, 20, 15, 15, 40, 35, 15, 'rose'],
-    fresh:   [60, 75, 45, 60, 50, 50, 30, 35, 20, 60, 55, 20, 'coral'],
-    chic:    [65, 80, 30, 65, 45, 55, 75, 50, 45, 80, 15, 60, 'red'],
+    natural: [35, 60, 18, 35, 20, 15, 0, 0, 0, 10, 8, 0],
+    pure:    [42, 65, 28, 42, 25, 20, 8, 5, 5, 20, 14, 5, 'rose'],
+    fresh:   [38, 62, 24, 38, 25, 22, 10, 10, 6, 28, 20, 6, 'coral'],
+    chic:    [40, 65, 16, 40, 22, 25, 28, 16, 14, 34, 6, 18, 'mlbb'],
   };
   const setLook = (v, id) => { LOOKS[id].forEach((x, i) => { if (i < 12) v[KEYS[i]] = x; else v.lipColor = x; }); v.look = id; };
   const fresh = () => { const v = { lipColor: 'rose', taps: [] }; for (const k of KEYS) v[k] = 0; setLook(v, 'natural'); return v; };
